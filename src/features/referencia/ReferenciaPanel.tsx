@@ -238,6 +238,10 @@ export function ReferenciaPanel({ onImport }: { onImport: () => void }) {
   // dan los `partList` anidados (no hay que calcularla). Solo en modo navegación
   // (en búsqueda se pinta la lista plana de resultados).
   const renderNode = (node: RefContainer, depth: number): React.ReactNode => {
+    // Un grupo sin ninguna partida en su subárbol no se pinta: no hay nada que
+    // copiar. El BCCA declara 2.906 grupos y 1.177 llegan vacíos del propio
+    // fichero (sus ~D no existen: huecos de la clasificación de la Junta).
+    if ((subtreeCount.get(node.id) ?? 0) === 0) return null;
     const open = !!expanded[node.id];
     const directPs = bySub.get(node.id) ?? [];
     const kids = node.children ?? [];
