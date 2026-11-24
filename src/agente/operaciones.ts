@@ -13,6 +13,11 @@
      · Tocar una partida CERTIFICADA (su medición, su cantidad o borrarla) exige
        `forzar: true`: el técnico tiene que haberlo pedido.
      · Sin «contenedor activo»: `crear_partida` dice su capítulo.
+     · `copiar_de_base` nombra la base por su ruta en el disco y la partida por
+       su código. Quien aplica el lote (`agente/editar`) lee la base y le pega la
+       partida entera (`copia`): así el motor no toca el disco y el diario lleva
+       todo lo que hace falta para repetirla en la app. Un agente no puede pasar
+       `copia` (sería un precio inventado); solo el diario (`interno`).
    =========================================================================== */
 import {
   CERT_AMBITOS,
@@ -26,6 +31,7 @@ import {
   type OpLinea,
   type PartidaField,
 } from '../ai/ops';
+import type { RefCopyItem } from '../core/refdata';
 
 /** Campos de la ficha de la obra que puede cambiar `editar_obra`: los de «Datos
  *  de la obra» (`features/obra/ObraModal`), los del edificio y las notas. */
@@ -66,7 +72,13 @@ export const OP_KINDS_AGENTE = [
   'set_porcentajes',
   'set_coef_k',
   'editar_obra',
+  'copiar_de_base',
 ] as const;
+
+/** Qué hacer con un recurso de la base que ya está en la obra a otro precio o
+ *  con otra unidad: quedarse con el de la obra o meter el de la base aparte. */
+export const COLISIONES = ['fusionar', 'aparte'] as const;
+export type Colision = (typeof COLISIONES)[number];
 
 export const TODAS_LAS_OPS = [...OP_KINDS, ...OP_KINDS_AGENTE] as const;
 export type OpAgenteKind = (typeof TODAS_LAS_OPS)[number];
@@ -116,7 +128,18 @@ export type OperacionAgente =
   | { op: 'borrar_lineas'; ref: string; indices: number[]; forzar?: boolean }
   | { op: 'set_porcentajes'; gg?: number; bi?: number; iva?: number; ci?: number }
   | { op: 'set_coef_k'; valor: number }
-  | { op: 'editar_obra'; campo: CampoObra; valor: string | number | null };
+  | { op: 'editar_obra'; campo: CampoObra; valor: string | number | null }
+  | {
+      op: 'copiar_de_base';
+      /** Ruta absoluta del .bc3, .zip u obra de donde se copia. */
+      base: string;
+      /** Código de la partida en la base (o su id, si el código se repite). */
+      partida: string;
+      capitulo: string;
+      colision?: Colision;
+      /** La partida ya leída de la base (la pone `agente/editar`, no el agente). */
+      copia?: RefCopyItem;
+    };
 
 /** Error de forma de una op del lote: cuál (desde 0) y por qué. */
 export interface ErrorForma {
@@ -232,7 +255,33 @@ const CAMPOS: Record<OpAgenteKind, readonly string[]> = {
   set_porcentajes: ['gg', 'bi', 'iva', 'ci'],
   set_coef_k: ['valor'],
   editar_obra: ['campo', 'valor'],
+  copiar_de_base: ['base', 'partida', 'capitulo', 'colision'],
 };
+
+/** ¿Ruta absoluta? (Windows o POSIX; sin `node:path`: esto corre también en la app.) */
+const esAbsoluta = (r: string): boolean => /^(?:[a-zA-Z]:[\\/]|[\\/])/.test(r);
+
+/** La partida pegada a un `copiar_de_base` del diario: se comprueba su forma. */
+function copia(o: Obj): RefCopyItem {
+  const c = o.copia;
+  if (!isObj(c) || typeof c.sourceName !== 'string' || !isObj(c.partida))
+    throw new Forma('falta «copia», la partida leída de la base');
+  const p = c.partida;
+  for (const k of ['id', 'code', 'title', 'ud'])
+    if (typeof p[k] !== 'string') throw new Forma(`«copia.partida.${k}» tiene que ser un texto`);
+  if (typeof p.precio !== 'number' || !Number.isFinite(p.precio))
+    throw new Forma('«copia.partida.precio» tiene que ser un número');
+  if (!Array.isArray(p.items)) throw new Forma('«copia.partida.items» tiene que ser una lista');
+  for (const it of p.items)
+    if (
+      !isObj(it) ||
+      typeof it.code !== 'string' ||
+      typeof it.type !== 'string' ||
+      typeof it.cantidad !== 'number'
+    )
+      throw new Forma('«copia.partida.items» tiene un recurso mal escrito');
+  return c as unknown as RefCopyItem;
+}
 
 /** Copia `o` sin las claves `undefined` (los opcionales que no vinieron). */
 function limpio<T extends Obj>(o: T): T {
@@ -240,14 +289,15 @@ function limpio<T extends Obj>(o: T): T {
   return o;
 }
 
-function leerUna(raw: unknown): OperacionAgente {
+function leerUna(raw: unknown, interno: boolean): OperacionAgente {
   if (!isObj(raw)) throw new Forma('no es un objeto');
   const kind = raw.op;
   if (typeof kind !== 'string' || !(TODAS_LAS_OPS as readonly string[]).includes(kind)) {
     throw new Forma(`«op» no es una operación conocida (son: ${TODAS_LAS_OPS.join(', ')})`);
   }
   const op = kind as OpAgenteKind;
-  const permitidos = CAMPOS[op];
+  const permitidos =
+    interno && op === 'copiar_de_base' ? [...CAMPOS[op], 'copia'] : CAMPOS[op];
   for (const k of Object.keys(raw)) {
     if (k !== 'op' && !permitidos.includes(k)) {
       throw new Forma(
@@ -388,14 +438,27 @@ function leerUna(raw: unknown): OperacionAgente {
       }
       return { op, campo, valor: texto(o, 'valor', true) ?? '' };
     }
+    case 'copiar_de_base': {
+      const base = texto(o, 'base')!;
+      if (!esAbsoluta(base)) throw new Forma(`«base» tiene que ser una ruta absoluta (${base})`);
+      return limpio({
+        op,
+        base,
+        partida: texto(o, 'partida')!.trim(),
+        capitulo: texto(o, 'capitulo')!,
+        colision: o.colision === undefined ? undefined : uno(o, 'colision', COLISIONES),
+        copia: interno ? copia(o) : undefined,
+      });
+    }
   }
 }
 
 /**
  * Lee un lote de operaciones con validación ESTRICTA. Si alguna está mal, no
- * devuelve ninguna: el lote se aplica entero o no se aplica.
+ * devuelve ninguna: el lote se aplica entero o no se aplica. `interno` es para
+ * las del diario, que ya se aplicaron: admite la `copia` de `copiar_de_base`.
  */
-export function leerOperaciones(raw: unknown): LecturaOps {
+export function leerOperaciones(raw: unknown, opciones: { interno?: boolean } = {}): LecturaOps {
   if (!Array.isArray(raw))
     return {
       ok: false,
@@ -410,7 +473,7 @@ export function leerOperaciones(raw: unknown): LecturaOps {
   const errores: ErrorForma[] = [];
   raw.forEach((r, indice) => {
     try {
-      ops.push(leerUna(r));
+      ops.push(leerUna(r, opciones.interno === true));
     } catch (e) {
       if (!(e instanceof Forma)) throw e;
       errores.push({

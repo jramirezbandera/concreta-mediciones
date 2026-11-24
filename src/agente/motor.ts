@@ -36,6 +36,7 @@ import type { MedLine, Partida, Rates, SubChapter } from '../core/types';
 import type { NewMedLine, ObraState } from '../store';
 import type { CertModo, LineaField, OpLinea, PartidaField } from '../ai/ops';
 import { conIds } from '../core/id';
+import { detectCollisions, type Resolution } from '../core/refdata';
 import { anclar, type Ancla } from './anclas';
 import { CAMPOS_OBRA_NUMERO, type OperacionAgente } from './operaciones';
 
@@ -688,6 +689,8 @@ function aplicarUna(t: Tienda, op: OperacionAgente): Omit<ReciboLote, 'indice' |
         return omitida('Coeficiente K', 'fijar K', 'no cambió');
       return aplicada('Coeficiente K', `K → ${fmtNum(op.valor)}`);
     }
+    case 'copiar_de_base':
+      return copiarDeBase(t, op);
     case 'editar_obra': {
       const label = `Ficha · ${op.campo}`;
       if ((CAMPOS_OBRA_NUMERO as readonly string[]).includes(op.campo)) {
@@ -704,6 +707,57 @@ function aplicarUna(t: Tienda, op: OperacionAgente): Omit<ReciboLote, 'indice' |
       return aplicada(label, `→ ${op.valor || '(vacío)'}`);
     }
   }
+}
+
+/**
+ * `copiar_de_base`: la partida de la base (ya leída: `op.copia`) al capítulo,
+ * como la copia el panel Referencia: con su descompuesto, el precio de la base y
+ * el chip BASE. Si un recurso suyo ya está en la obra a otro precio o con otra
+ * unidad, no se elige en silencio: sin `colision` se dice cuáles y se para.
+ */
+function copiarDeBase(
+  t: Tienda,
+  op: Extract<OperacionAgente, { op: 'copiar_de_base' }>,
+): Omit<ReciboLote, 'indice' | 'op'> {
+  const st = t.getState();
+  const label = `«${op.copia?.partida.title ?? op.partida}»`;
+  if (!op.copia) return noEncontrada(label, 'copiar de base', `no se ha leído la base ${op.base}`);
+  const que = `copiar de ${op.copia.sourceName}`;
+  const hit = contenedor(st, op.capitulo);
+  if (!hit) return noEncontrada(label, que, `no encuentro el capítulo «${op.capitulo}»`);
+  const items = [op.copia];
+  const choques = detectCollisions(items, st.recursos);
+  if (choques.length && !op.colision) {
+    const lista = choques
+      .map(
+        (c) =>
+          `${c.code} (en la obra ${fmtEur(c.existing.precio)}/${c.existing.ud || 'ud'}, en la base ${fmtEur(c.incoming.precio)}/${c.incoming.ud || 'ud'})`,
+      )
+      .join('; ');
+    return omitida(
+      label,
+      que,
+      `${choques.length === 1 ? 'un recurso ya está' : `${choques.length} recursos ya están`} en la obra con otro precio o unidad: ${lista}. ` +
+        'Pregunta al técnico y repite con colision: "fusionar" (se quedan los de la obra) o "aparte" (los de la base, con otro código)',
+    );
+  }
+  const resolucion: Resolution | undefined = choques.length
+    ? Object.fromEntries(choques.map((c) => [c.code, op.colision === 'aparte' ? 'fork' : 'merge']))
+    : undefined;
+  const chId = hit.chapter.id;
+  const subId = hit.node === hit.chapter ? null : hit.node.id;
+  const antes = new Set((st.partidas[chId] ?? []).map((p) => p.id));
+  t.getState().copyRefPartidas(items, { chId, subId }, false, resolucion, 'base');
+  const nueva = (t.getState().partidas[chId] ?? []).find((p) => !antes.has(p.id));
+  if (!nueva) return omitida(label, que, 'la copia no tuvo efecto');
+  return {
+    ...aplicada(
+      partidaLabel(nueva.pos, nueva.title),
+      `copiada de ${op.copia.sourceName} a ${hit.node.code} ${hit.node.title} (${fmtEur(nueva.precio)}/${nueva.ud || 'ud'})`,
+      nueva.id,
+    ),
+    ref: nueva.pos,
+  };
 }
 
 /**

@@ -1,6 +1,6 @@
 ---
 name: mediciones
-description: Montar, medir y revisar el presupuesto de una obra de Concreta Mediciones (capítulos, partidas, líneas de medición, precios, certificaciones) con las herramientas del MCP concreta-mediciones, sobre un fichero <obra>.mediciones.json en la carpeta de la obra. Úsala cuando haya que crear o cambiar partidas o mediciones, leer el presupuesto o comprobar qué le falta.
+description: Montar, medir y revisar el presupuesto de una obra de Concreta Mediciones (capítulos, partidas, líneas de medición, precios, certificaciones) con las herramientas del MCP concreta-mediciones, sobre un fichero <obra>.mediciones.json en la carpeta de la obra. Úsala cuando haya que crear o cambiar partidas o mediciones, buscar y copiar partidas de una base de precios (BCCA, Extremadura…), leer el presupuesto o comprobar qué le falta.
 ---
 
 # Concreta Mediciones: el presupuesto de una obra
@@ -9,7 +9,7 @@ Trabajas sobre **un fichero `<obra>.mediciones.json`** en la carpeta de la obra.
 
 ## Reglas
 
-1. **Los precios no salen de tu memoria.** Un precio lo da el técnico o sale de una base de precios que te haya pasado. Si no lo tienes, crea la partida sin precio y dilo al final: `validar` la lista como «sin precio».
+1. **Los precios no salen de tu memoria.** Un precio lo da el técnico o sale de una base de precios: búscala con `buscar_base` y cópiala con `copiar_de_base`. Si no lo tienes, crea la partida sin precio y dilo al final: `validar` la lista como «sin precio».
 2. **Las mediciones no se inventan.** Cada línea sale de una cota que te da el técnico o de un documento que has leído, y su `comentario` dice de dónde: «Planta baja · eje A (plano A-02)». Si una cifra no se lee o falta, pregunta. Medir sobre el plano calibrado lo hace el técnico en la app.
 3. **Lee justo antes de cambiar.** El técnico puede haber cambiado la obra desde la app: no trabajes de memoria con números de partida o de línea de hace un rato. «Esta partida», «aquí» o «estas líneas» se resuelven con `seleccion`, nunca adivinando.
 4. **El fichero no se toca a mano.** Ni con herramientas de ficheros ni con scripts: solo con `editar`. Tiene datos que dependen unos de otros (la numeración, el precio del descompuesto, lo certificado) y una edición a mano los rompe sin aviso.
@@ -22,8 +22,9 @@ Trabajas sobre **un fichero `<obra>.mediciones.json`** en la carpeta de la obra.
 1. **La obra.** `obra` con la carpeta te dice qué fichero es, cómo se llama y qué tiene. Si no hay ninguno, `nueva_obra` lo crea; si hay varios, pregunta cuál.
 2. **Lo que tiene abierto el técnico.** Si habla de «esta partida», «este capítulo» o «estas líneas», `seleccion` te da la partida abierta (su número, su `id`, su título y las líneas que tiene elegidas), el capítulo, la certificación en curso y el plano. Nombra la partida por su `id`: vale aunque la numeración cambie. Si `alDia` es false o trae `avisos`, el técnico tiene cambios que aún no han llegado al fichero; si la partida no está en el fichero (`enElFichero: false`), espera un par de segundos y vuelve a pedirla. Con `abierta: false`, pregúntale a cuál se refiere.
 3. **Lo que hay.** `resumen` (importes y capítulos) y `arbol` (capítulos, subcapítulos y partidas con su cantidad, precio e importe). Para una partida concreta, `partida`, con sus líneas una a una y su descompuesto. `buscar` encuentra partidas por texto o código.
-4. **Cambiarlo.** `editar` con una lista de operaciones. Van en orden, todas o ninguna: si una falla, no se guarda nada y el resultado dice cuál y por qué. Corrígela y repite el lote.
-5. **Comprobarlo.** `validar` da los errores (no debería haber ninguno) y los avisos de lo que falta (partidas sin precio, sin medición, sin unidad, capítulos vacíos). Al terminar, cuenta al técnico lo que has hecho y lo que queda.
+4. **De una base de precios.** `buscar_base` y `copiar_de_base` (abajo, «Las bases de precios»).
+5. **Cambiarlo.** `editar` con una lista de operaciones. Van en orden, todas o ninguna: si una falla, no se guarda nada y el resultado dice cuál y por qué. Corrígela y repite el lote.
+6. **Comprobarlo.** `validar` da los errores (no debería haber ninguno) y los avisos de lo que falta (partidas sin precio, sin medición, sin unidad, capítulos vacíos). Al terminar, cuenta al técnico lo que has hecho y lo que queda.
 
 ## Las referencias
 
@@ -58,6 +59,7 @@ Trabajas sobre **un fichero `<obra>.mediciones.json`** en la carpeta de la obra.
 { "op": "crear_certificacion", "periodo": "octubre 2026" }
 { "op": "certificar", "ref": "1.1.1", "valor": 6, "modo": "origen" }
 { "op": "certificar_100", "ambito": "capitulo", "ref": "1" }
+{ "op": "copiar_de_base", "base": "D:/Bases/BCCA2023_V02.bc3", "partida": "01ALH00005", "capitulo": "1" }
 ```
 
 - **Líneas.** `comentario` y las dimensiones `uds`, `largo`, `ancho` y `alto`. Una dimensión que no se da cuenta como 1 (una línea sin ninguna vale 0), y un 0 anula la línea. El parcial es su producto, y la cantidad de la partida, la suma de sus líneas.
@@ -72,7 +74,26 @@ Trabajas sobre **un fichero `<obra>.mediciones.json`** en la carpeta de la obra.
 - **`certificar`** va sobre la certificación en curso, que es la última. `modo` es `origen` (la cantidad acumulada hasta hoy) o `esta` (la de este periodo).
 - **`certificar_100`** completa al 100 % un `ambito`: `obra`, `capitulo` (con `ref`) o `subarbol` (con `ref`).
 
-Sin `codigo`, una partida nueva lleva uno libre (P001, P002…). Si la partida sale de una base de precios, pon su código.
+- **`copiar_de_base`** copia una partida de una base (`base`, la ruta que dio `buscar_base`; `partida`, su código) al `capitulo`. `colision` es `fusionar` o `aparte` (abajo).
+
+Sin `codigo`, una partida nueva lleva uno libre (P001, P002…). Si la partida sale de una base de precios, cópiala con `copiar_de_base` en vez de escribirla con `crear_partida`.
+
+## Las bases de precios
+
+Las bases que el técnico tiene en la app (en el navegador) no se ven desde aquí. Se leen de su fichero en el ordenador:
+
+- **un `.bc3`** (BCCA, Extremadura, CYPE…, o cualquier banco FIEBDC-3);
+- **el `.zip` oficial** que trae uno (el del BCCA, tal como se descarga);
+- **otra obra** (`*.mediciones.json`), para copiar de un presupuesto anterior;
+- **una carpeta** con varias de esas (sin entrar en sus subcarpetas).
+
+Pregúntale al técnico dónde las tiene la primera vez, y no vuelvas a preguntarlo.
+
+1. **Buscar.** `buscar_base` con las `bases` y hasta 4 `consultas` de palabras clave, una por partida buscada: «demolición muro capuchina», «solería gres porcelánico». No hace falta que case con todas: si ninguna partida tiene todas las palabras, da las que fallan en una (y lo dice con `parcial`). Cada resultado trae su `base`, `codigo`, `titulo`, `ud`, `precio`, `ruta` (el capítulo de la base) y el principio de la `descripcion`.
+2. **Elegir.** Si hay varias que valen (manual o mecánica, m² o m³), enséñaselas al técnico con su precio y que elija. No elijas por él una variante que cambia el precio.
+3. **Copiar.** `copiar_de_base` en `editar`, con la `base` y el `codigo` del resultado. La partida llega con su descompuesto, la descripción y el precio de la base, y marcada como de base (BASE). Luego mídela con `agregar_lineas` como cualquier otra.
+   - Si el resultado trae `id`, la base tiene otra partida distinta con el mismo código: pon el `id` en `partida`.
+   - Si un recurso del descompuesto ya está en la obra con otro precio o unidad (el peón de otra base, por ejemplo), la copia se para y dice cuál. Pregúntale al técnico y repite con `colision`: `fusionar` deja el recurso de la obra; `aparte` mete el de la base con otro código (`O01~2`). El precio de la partida es el de la base en los dos casos.
 
 ## La app
 

@@ -53,6 +53,7 @@ describe('el servidor', () => {
       'arbol',
       'partida',
       'buscar',
+      'buscar_base',
       'validar',
       'editar',
       'seleccion',
@@ -60,6 +61,7 @@ describe('el servidor', () => {
     ]);
     const por = Object.fromEntries(tools.map((t) => [t.name, t]));
     expect(por.resumen!.annotations?.readOnlyHint).toBe(true);
+    expect(por.buscar_base!.annotations?.readOnlyHint).toBe(true);
     expect(por.editar!.annotations?.readOnlyHint).toBe(false);
     expect(por.editar!.inputSchema.required).toEqual(['obra', 'operaciones']);
   });

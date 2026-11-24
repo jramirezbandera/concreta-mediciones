@@ -80,7 +80,11 @@ export function leerEntrada(texto: string): EntradaDiario | null {
   const autor = o.autor as Autor | undefined;
   if (!autor || !esTexto(autor.sesion)) return null;
   // Las operaciones se validan otra vez, como las de un agente: el fichero es de fuera.
-  const l = leerOperaciones(o.pasos.map((p) => (p as { op?: unknown })?.op));
+  // `interno`: un `copiar_de_base` trae la partida que se copió (la app no ve la base).
+  const l = leerOperaciones(
+    o.pasos.map((p) => (p as { op?: unknown })?.op),
+    { interno: true },
+  );
   if (!l.ok) return null;
   const pasos: PasoLote[] = [];
   for (const [i, p0] of o.pasos.entries()) {

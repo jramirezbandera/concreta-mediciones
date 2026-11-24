@@ -25,6 +25,8 @@ import { CARPETA_DERIVADOS, SUFIJO_OBRA, nombreAppJson, nombreFicheroObra } from
 import type { Autor } from './diario';
 import { leerEstadoApp, seleccionPara } from './seleccion';
 import { TODAS_LAS_OPS } from './operaciones';
+import { buscarEnBases } from './bases';
+import { MAX_CONSULTAS, terminos } from '../ai/referenciaBusqueda';
 import { validarObra } from './validar';
 import GUIA from './guia.md?raw';
 
@@ -93,6 +95,20 @@ function ruta(a: Args, k: string): string {
   if (!isAbsolute(v))
     throw new Fallo('argumentos', `«${k}» tiene que ser una ruta absoluta (${v})`);
   return resolve(v);
+}
+
+/** Una lista de textos no vacíos (de 1 a `max`). */
+function textos(a: Args, k: string, max = Infinity): string[] {
+  const v = a[k];
+  if (v === undefined || v === null) throw new Fallo('argumentos', `falta «${k}»`);
+  if (!Array.isArray(v) || v.length === 0)
+    throw new Fallo('argumentos', `«${k}» tiene que ser una lista no vacía`);
+  if (v.length > max) throw new Fallo('argumentos', `«${k}» admite ${max} como mucho`);
+  return v.map((x, i) => {
+    if (typeof x !== 'string' || !x.trim())
+      throw new Fallo('argumentos', `el ${i + 1}.º de «${k}» tiene que ser un texto no vacío`);
+    return x;
+  });
 }
 
 function textoArg(a: Args, k: string, opcional = false): string | undefined {
@@ -289,6 +305,49 @@ export const ORDENES: Orden[] = [
     ejecutar: (a) => {
       const c = cargar(a);
       return { ok: true, fichero: c.fichero, ...buscarEnObra(c.st, textoArg(a, 'texto')!) };
+    },
+  },
+  {
+    nombre: 'buscar_base',
+    descripcion:
+      'Busca partidas en bases de precios del disco: un .bc3 (BCCA, Extremadura, CYPE…), el .zip oficial que lo trae u otra obra (*.mediciones.json); o una carpeta con varias. ' +
+      `Hasta ${MAX_CONSULTAS} consultas de palabras clave («demolición muro capuchina»). Da cada resultado con su base, código, título, ud, precio, capítulo de la base y el principio de la descripción. ` +
+      'Cópialo a la obra con la operación copiar_de_base de editar (base y código). Las bases de la app no se ven desde aquí: pregúntale al técnico dónde tiene el .bc3.',
+    entrada: obj(
+      {
+        bases: {
+          type: 'array',
+          minItems: 1,
+          items: { type: 'string' },
+          description:
+            'Rutas absolutas de las bases: ficheros .bc3, .zip o *.mediciones.json, o carpetas que los tengan.',
+        },
+        consultas: {
+          type: 'array',
+          minItems: 1,
+          maxItems: MAX_CONSULTAS,
+          items: { type: 'string' },
+          description:
+            'Palabras clave, una consulta por partida buscada («demolición muro capuchina», «solería gres porcelánico»).',
+        },
+      },
+      ['bases', 'consultas'],
+    ),
+    soloLectura: true,
+    ejecutar: (a) => {
+      const bases = textos(a, 'bases').map((b) => {
+        if (!isAbsolute(b))
+          throw new Fallo('argumentos', `«bases» lleva rutas absolutas (${b})`);
+        return resolve(b);
+      });
+      const consultas = textos(a, 'consultas', MAX_CONSULTAS);
+      for (const c of consultas)
+        if (!terminos(c).length)
+          throw new Fallo('argumentos', `«${c}» no tiene palabras que buscar`);
+      const r = buscarEnBases(bases, consultas);
+      if (!r.fuentes.length)
+        throw new Fallo('base', 'no se ha podido leer ninguna base', { fallidas: r.fallidas });
+      return { ok: true, ...r };
     },
   },
   {

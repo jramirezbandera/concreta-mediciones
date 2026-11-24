@@ -26,7 +26,8 @@ import {
   type ObraData,
 } from '../store';
 import { aplicarLote, type ReciboLote } from './motor';
-import { leerOperaciones, type ErrorForma } from './operaciones';
+import { leerOperaciones, type ErrorForma, type OperacionAgente } from './operaciones';
+import { partidaDeBase } from './bases';
 import { escribirDiario, escribirObra, leerObra } from './fichero';
 import { compararObras } from './cambios';
 import { VERSION_DIARIO, type Autor } from './diario';
@@ -57,7 +58,15 @@ export type ResultadoEditar =
   | {
       ok: false;
       fichero: string;
-      motivo: 'forma' | 'lectura' | 'sello' | 'version' | 'lote' | 'conflicto' | 'escritura';
+      motivo:
+        | 'forma'
+        | 'base'
+        | 'lectura'
+        | 'sello'
+        | 'version'
+        | 'lote'
+        | 'conflicto'
+        | 'escritura';
       mensaje: string;
       errores?: ErrorForma[];
       recibos?: ReciboLote[];
@@ -95,6 +104,24 @@ export function editarObra(
       errores: lectura.errores,
     };
   }
+  // Las partidas de `copiar_de_base`, leídas de su base una vez: no cambian
+  // entre intentos, y así el motor y el diario no dependen del disco.
+  const ops: OperacionAgente[] = [];
+  for (const [i, op] of lectura.ops.entries()) {
+    if (op.op !== 'copiar_de_base') {
+      ops.push(op);
+      continue;
+    }
+    const p = partidaDeBase(op.base, op.partida);
+    if (!p.ok)
+      return {
+        ok: false,
+        fichero,
+        motivo: 'base',
+        mensaje: `la operación ${i + 1} (copiar_de_base) no se pudo preparar: ${p.mensaje}. No se ha aplicado ninguna.`,
+      };
+    ops.push({ ...op, copia: p.copia });
+  }
   for (let intento = 1; intento <= INTENTOS; intento++) {
     const l = leerObra(fichero);
     if (!l.ok) return { ok: false, fichero, motivo: 'lectura', mensaje: l.mensaje };
@@ -111,7 +138,7 @@ export function editarObra(
     if (aviso) return { ok: false, fichero, motivo: 'version', mensaje: aviso };
 
     cargarEnStore(l.data);
-    const r = aplicarLote(useObraStore, lectura.ops);
+    const r = aplicarLote(useObraStore, ops);
     if (!r.ok) {
       const fallo = r.recibos.at(-1);
       return {

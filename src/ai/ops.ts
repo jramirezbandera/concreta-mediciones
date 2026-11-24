@@ -34,7 +34,8 @@ export const OP_KINDS = [
 ] as const;
 
 /** Ops de REFERENCIA, solo del asistente de la app (el agente MCP no ve las bases
- *  del navegador): buscar en las bases y obras guardadas, y copiar lo encontrado.
+ *  del navegador: lee las suyas del disco, con `buscar_base` y `copiar_de_base`):
+ *  buscar en las bases y obras guardadas, y copiar lo encontrado.
  *  `buscar_referencia` no toca la obra: la resuelve el chat y le devuelve los
  *  resultados al modelo en el turno siguiente (ver `ai/referencia`). */
 export const OP_KINDS_REFERENCIA = ['buscar_referencia', 'copiar_referencia'] as const;

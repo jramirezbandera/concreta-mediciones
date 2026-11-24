@@ -41,6 +41,7 @@ export function anclar(st: St, op: OperacionAgente): Ancla {
     case 'crear_subcapitulo':
       return { op: { ...op, padre: idContenedor(st, op.padre) } };
     case 'crear_partida':
+    case 'copiar_de_base':
       return { op: { ...op, capitulo: idContenedor(st, op.capitulo) } };
     case 'renombrar':
     case 'borrar_contenedor':
