@@ -36,14 +36,20 @@ import {
   planTurn,
   prepareImage,
   applyProposals,
+  buscarReferencia,
+  fuentesDisponibles,
   runChatTurn,
+  textoBusqueda,
+  textoFuentesDisponibles,
   selectActiveKey,
   useAiSettings,
   type AiImageAttachment,
   type ApplyResult,
   type DiscardedOp,
   type PlanResult,
+  type Busqueda,
   type Proposal,
+  type ResultadoRef,
   type Seal,
 } from '../../ai';
 import { selectTotalConIva, useObraStore, useToastStore } from '../../store';
@@ -61,10 +67,13 @@ interface ReportRow {
 }
 interface Report {
   rows: ReportRow[];
+  /** Texto para el modelo, si no basta con las filas (resultados de una búsqueda). */
+  modelText?: string;
 }
 
 type ChatItem =
-  | { kind: 'user'; text: string; images?: AiImageAttachment[] }
+  /** `auto`: turno que manda la app sola para seguir tras una búsqueda (no se pinta). */
+  | { kind: 'user'; text: string; images?: AiImageAttachment[]; auto?: true }
   | { kind: 'assistant'; reply: string; rawEnvelope: string }
   | { kind: 'report'; report: Report }
   | { kind: 'error'; message: string };
@@ -81,6 +90,41 @@ interface Pending {
   seal: Seal;
 }
 
+/** Rondas de búsqueda en referencia que encadena la app sola por mensaje del usuario. */
+const MAX_RONDAS_BUSQUEDA = 3;
+/** Texto del turno automático que sigue a una búsqueda. */
+const SIGUE_BUSQUEDA = '(La app ha hecho la búsqueda: arriba tienes los resultados. Contesta al usuario con ellos.)';
+
+/** Filas del informe de una búsqueda (lo que ve el usuario; el modelo ve `textoBusqueda`). */
+function busquedaReport(b: Busqueda): Report {
+  const rows: ReportRow[] = [];
+  const total = b.fuentes.reduce((n, f) => n + f.partidas, 0);
+  if (!b.fuentes.length) {
+    rows.push({
+      tone: 'warn',
+      text: 'No hay bases de precios ni otras obras donde buscar',
+      reason: 'añade una base con «Añadir base de referencia…» en el panel Referencia',
+    });
+  }
+  const porId = new Map(b.resultados.map((r) => [r.id, r]));
+  for (const c of b.consultas) {
+    const n = c.ids.length;
+    const primero = n ? porId.get(c.ids[0]!) : undefined;
+    rows.push({
+      tone: n ? 'ok' : 'warn',
+      text: `Busqué «${c.consulta}»: ${n ? `${n} resultado${n === 1 ? '' : 's'}` : 'nada'}`,
+      reason: primero ? `p.ej. ${primero.entrada.code} ${primero.entrada.title}` : undefined,
+    });
+  }
+  if (b.fuentes.length)
+    rows.push({
+      tone: 'ok',
+      text: `En ${b.fuentes.length} fuente${b.fuentes.length === 1 ? '' : 's'} (${total.toLocaleString('es-ES')} partidas)`,
+    });
+  for (const f of b.fallidas) rows.push({ tone: 'warn', text: `No pude leer «${f}»` });
+  return { rows, modelText: textoBusqueda(b) };
+}
+
 /** Umbral (ms) tras el cual la espera avisa de red lenta. */
 const SLOW_MS = 8000;
 
@@ -94,6 +138,10 @@ const CHIPS: Chip[] = [
   {
     label: 'Añade una línea de 3×2 a la partida abierta',
     when: (s) => s.openPartidaId != null,
+  },
+  {
+    label: '¿Hay en las bases una demolición de muro a la capuchina?',
+    when: () => fuentesDisponibles().some((f) => f.kind === 'base'),
   },
   { label: '¿Cuánto suma la obra?' },
   { label: '¿Cuánto llevo certificado?', when: (s) => s.certs.length > 0 },
@@ -143,6 +191,7 @@ function applyReport(apply: ApplyResult): Report {
 /** Informe en texto plano para devolvérselo al modelo (ver buildChatTurns). */
 const TONE_MARK: Record<Tone, string> = { ok: '✓', warn: '✗', danger: '✗' };
 function reportText(report: Report): string {
+  if (report.modelText) return report.modelText;
   return report.rows.map((r) => `${TONE_MARK[r.tone]} ${r.text}${r.reason ? ` — ${r.reason}` : ''}`).join('\n');
 }
 
@@ -193,6 +242,7 @@ export function AsistenteChat() {
   const [images, setImages] = useState<PendingImage[]>([]);
   const [dragOver, setDragOver] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [buscando, setBuscando] = useState(false);
   const [slow, setSlow] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
@@ -205,6 +255,10 @@ export function AsistenteChat() {
   const pendingImagesRef = useRef<AiImageAttachment[]>([]);
   const lastUserTextRef = useRef('');
   const imageIdRef = useRef(0);
+  // Resultados de las búsquedas en referencia de esta conversación (R1, R2…): los
+  // usa `copiar_referencia`. Los ids no se repiten dentro de la conversación.
+  const resultadosRef = useRef(new Map<string, ResultadoRef>());
+  const siguienteResultadoRef = useRef(1);
   const logRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -246,7 +300,7 @@ export function AsistenteChat() {
     if (el) el.scrollTop = el.scrollHeight;
   }, [items, busy, pending]);
 
-  const runRequest = useCallback((turnItems: ChatItem[], userText: string) => {
+  const runRequest = useCallback((turnItems: ChatItem[], userText: string, ronda = 0) => {
     lastUserTextRef.current = userText;
     const { activeKey } = selectActiveKey();
     if (!activeKey) {
@@ -262,7 +316,7 @@ export function AsistenteChat() {
     const seal = currentSeal();
     const state = useObraStore.getState();
     const snapshot = buildObraSnapshot(state, selectTotalConIva(state));
-    const system = buildChatSystem(snapshot);
+    const system = buildChatSystem(snapshot, textoFuentesDisponibles(fuentesDisponibles()));
     // Los informes de ejecución viajan como TEXTO plegado en el siguiente turno
     // user: así el modelo sabe qué ops se aplicaron de verdad y cuáles no.
     const turns = buildChatTurns(
@@ -295,14 +349,43 @@ export function AsistenteChat() {
             rawEnvelope: JSON.stringify({ reply: env.reply, ops: env.ops }),
           },
         ];
-        const hasOps = (env.ops && env.ops.length > 0) || env.discarded.length > 0;
-        if (hasOps) {
-          const plan = planTurn(env.ops ?? [], seal);
+        // Las búsquedas en referencia no tocan la obra: se resuelven aquí y sus
+        // resultados vuelven al modelo en un turno automático (ver ai/referencia).
+        const busquedas = (env.ops ?? []).flatMap((o) => (o.op === 'buscar_referencia' ? [o.consulta] : []));
+        const ops = (env.ops ?? []).filter((o) => o.op !== 'buscar_referencia');
+        if (ops.length > 0 || env.discarded.length > 0) {
+          const plan = planTurn(ops, seal, resultadosRef.current);
           next.push({ kind: 'report', report: planReport(plan, env.discarded) });
           offerUndo(plan.applied.length);
           setPending(plan.proposals.length > 0 ? { proposals: plan.proposals, seal } : null);
         }
+        if (busquedas.length === 0) {
+          setItems(next);
+          return;
+        }
+        if (ronda >= MAX_RONDAS_BUSQUEDA) {
+          next.push({
+            kind: 'report',
+            report: { rows: [{ tone: 'warn', text: `No busqué más: ya van ${MAX_RONDAS_BUSQUEDA} búsquedas para este mensaje` }] },
+          });
+          setItems(next);
+          return;
+        }
         setItems(next);
+        setBuscando(true);
+        return buscarReferencia(busquedas, siguienteResultadoRef.current).then((b) => {
+          if (reqIdRef.current !== reqId) return; // cancelada mientras buscaba
+          setBuscando(false);
+          for (const r of b.resultados) resultadosRef.current.set(r.id, r);
+          siguienteResultadoRef.current += b.resultados.length;
+          const seguir: ChatItem[] = [
+            ...next,
+            { kind: 'report', report: busquedaReport(b) },
+            { kind: 'user', text: SIGUE_BUSQUEDA, auto: true },
+          ];
+          setItems(seguir);
+          runRequest(seguir, userText, ronda + 1);
+        });
       })
       .catch((err: unknown) => {
         if (reqIdRef.current !== reqId) return;
@@ -314,6 +397,7 @@ export function AsistenteChat() {
         if (reqIdRef.current === reqId) {
           setBusy(false);
           setSlow(false);
+          setBuscando(false);
           window.clearTimeout(slowTimerRef.current);
         }
       });
@@ -463,6 +547,15 @@ export function AsistenteChat() {
     window.clearTimeout(slowTimerRef.current);
     setBusy(false);
     setSlow(false);
+    setBuscando(false);
+    // Cancelar la continuación de una búsqueda solo quita ese turno automático: el
+    // mensaje del usuario ya tuvo respuesta, no se devuelve al composer.
+    const last = itemsRef.current[itemsRef.current.length - 1];
+    if (last?.kind === 'user' && last.auto) {
+      setItems((prev) => prev.slice(0, -1));
+      inputRef.current?.focus();
+      return;
+    }
     // Devuelve el texto y las imágenes del turno en vuelo al composer y quita ese
     // turno del log (para reintentar sin reescribir ni re-adjuntar).
     setItems((prev) => (prev[prev.length - 1]?.kind === 'user' ? prev.slice(0, -1) : prev));
@@ -549,8 +642,9 @@ export function AsistenteChat() {
             <h3 className={styles.emptyTitle}>¿Qué necesitas de esta obra?</h3>
             <p className={styles.emptyDesc}>
               Puedo resolver dudas y actuar sobre tu presupuesto: crear partidas, dictar mediciones,
-              editar precios… También puedes adjuntar una foto de tu hoja de mediciones y la leo. Los
-              cambios sobre datos existentes te los muestro antes de aplicar.
+              editar precios… También busco partidas en tus bases de precios y otras obras, y te traigo
+              la que encaje. Puedes adjuntar una foto de tu hoja de mediciones y la leo. Los cambios
+              sobre datos existentes te los muestro antes de aplicar.
             </p>
             <div className={styles.chips}>
               {CHIPS.filter((c) => !c.when || c.when(useObraStore.getState())).map((c) => (
@@ -568,6 +662,7 @@ export function AsistenteChat() {
         ) : (
           items.map((it, i) => {
             if (it.kind === 'user') {
+              if (it.auto) return null;
               return (
                 <div key={i} className={`${styles.row} ${styles.rowUser}`}>
                   <span className={styles.role}>Tú</span>
@@ -625,7 +720,13 @@ export function AsistenteChat() {
         {busy && (
           <div className={styles.waiting} role="status">
             <Icon name="loader" size={14} className={styles.spin} />
-            <span>{slow ? 'La red va lenta, sigo esperando…' : 'Consultando al asistente…'}</span>
+            <span>
+              {buscando
+                ? 'Buscando en las bases de precios…'
+                : slow
+                  ? 'La red va lenta, sigo esperando…'
+                  : 'Consultando al asistente…'}
+            </span>
             <button type="button" className={styles.linkBtn} onClick={cancel}>
               Cancelar
             </button>

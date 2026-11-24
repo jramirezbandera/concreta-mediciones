@@ -33,7 +33,16 @@ export const OP_KINDS = [
   'crear_certificacion',
 ] as const;
 
-export type OpKind = (typeof OP_KINDS)[number];
+/** Ops de REFERENCIA, solo del asistente de la app (el agente MCP no ve las bases
+ *  del navegador): buscar en las bases y obras guardadas, y copiar lo encontrado.
+ *  `buscar_referencia` no toca la obra: la resuelve el chat y le devuelve los
+ *  resultados al modelo en el turno siguiente (ver `ai/referencia`). */
+export const OP_KINDS_REFERENCIA = ['buscar_referencia', 'copiar_referencia'] as const;
+
+/** Todas las ops que puede emitir el asistente de la app. */
+export const OP_KINDS_ASISTENTE = [...OP_KINDS, ...OP_KINDS_REFERENCIA] as const;
+
+export type OpKind = (typeof OP_KINDS_ASISTENTE)[number];
 
 /** Campo editable de una partida por `editar_partida`. */
 export type PartidaField = 'titulo' | 'ud' | 'codigo' | 'descripcion';
@@ -100,7 +109,11 @@ export type Operation =
   // F-A4 · certificación (siempre tarjeta):
   | { op: 'certificar'; ref: string; valor: number; modo: CertModo }
   | { op: 'certificar_100'; ambito: CertAmbito; ref?: string }
-  | { op: 'crear_certificacion'; periodo?: string };
+  | { op: 'crear_certificacion'; periodo?: string }
+  // Referencia (solo la app):
+  | { op: 'buscar_referencia'; consulta: string }
+  /** `ref` = id de un resultado de búsqueda («R3»); `capitulo` = destino (ausente = activo). */
+  | { op: 'copiar_referencia'; ref: string; capitulo?: string };
 
 /**
  * Clasificación directa/tarjeta (árbol de decisión del plan). El criterio no es
@@ -114,5 +127,11 @@ export type Operation =
  * (`certificar`, `certificar_100`, `crear_certificacion`) son SIEMPRE tarjeta.
  */
 export function isDirect(op: OpKind): boolean {
-  return op === 'crear_capitulo' || op === 'crear_subcapitulo' || op === 'crear_partida' || op === 'agregar_lineas';
+  return (
+    op === 'crear_capitulo' ||
+    op === 'crear_subcapitulo' ||
+    op === 'crear_partida' ||
+    op === 'agregar_lineas' ||
+    op === 'copiar_referencia'
+  );
 }

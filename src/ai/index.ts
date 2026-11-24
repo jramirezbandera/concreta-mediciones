@@ -11,5 +11,6 @@ export * from './validate';
 export * from './snapshot';
 export * from './prompt';
 export * from './executor';
+export * from './referencia';
 export { runChatTurn } from './chat';
 export { chatRaw } from './providers/gemini';

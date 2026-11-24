@@ -31,7 +31,7 @@ import { lineParcial, partidaCantidad, partidaImporte } from '../core/medicion';
 import { findNode, findPartidaById, resolveContainerRef, resolvePartidaRef, type FoundNode } from '../core/tree';
 import type { MedLine, Partida } from '../core/types';
 import { getActiveObraId, useSessionStore } from '../persist';
-import { ALL, copyTargetOf, useObraStore, type ObraState } from '../store';
+import { ALL, copyTargetOf, selectCopyContra, useObraStore, type ObraState } from '../store';
 import {
   LINEA_FIELD,
   PARTIDA_FIELD,
@@ -57,6 +57,7 @@ import {
   type Recibo,
 } from '../agente/motor';
 import { type LineaField, type Operation, type OpLinea } from './ops';
+import type { ResultadoRef } from './referencia';
 
 export type { OpReceipt } from '../agente/motor';
 
@@ -212,7 +213,12 @@ let proposalSeq = 0;
  * las de consecuencia como PROPUESTAS para la tarjeta. Comprueba antes el gate de
  * readonly y el sello; si fallan, no muta nada.
  */
-export function planTurn(ops: Operation[], seal: Seal): PlanResult {
+export function planTurn(
+  ops: Operation[],
+  seal: Seal,
+  /** Resultados de las búsquedas en referencia de la conversación (R1, R2…), para `copiar_referencia`. */
+  resultados: ReadonlyMap<string, ResultadoRef> = new Map(),
+): PlanResult {
   const res: PlanResult = {
     applied: [],
     skipped: [],
@@ -242,7 +248,7 @@ export function planTurn(ops: Operation[], seal: Seal): PlanResult {
   let lastCreated: { id: string; chapterId: string; subId: string | null } | null = null;
 
   for (const op of capped) {
-    const created = dispatch(op, res);
+    const created = dispatch(op, res, resultados);
     if (created) lastCreated = created;
   }
 
@@ -259,7 +265,7 @@ export function planTurn(ops: Operation[], seal: Seal): PlanResult {
 function ensureChapterForPartidas(ops: Operation[], res: PlanResult): void {
   const st = useObraStore.getState();
   if (st.chapters.length > 0) return;
-  if (!ops.some((o) => o.op === 'crear_partida')) return;
+  if (!ops.some((o) => o.op === 'crear_partida' || o.op === 'copiar_referencia')) return;
   const title = 'Capítulo 1';
   st.addChapter(title);
   res.createdChapter = title;
@@ -270,8 +276,13 @@ function ensureChapterForPartidas(ops: Operation[], res: PlanResult): void {
 function dispatch(
   op: Operation,
   res: PlanResult,
+  resultados: ReadonlyMap<string, ResultadoRef>,
 ): { id: string; chapterId: string; subId: string | null } | null {
   switch (op.op) {
+    case 'buscar_referencia':
+      return null; // la resuelve el chat antes de llegar aquí (no toca la obra)
+    case 'copiar_referencia':
+      return applyCopiarReferencia(op, res, resultados);
     case 'crear_capitulo':
     case 'crear_subcapitulo':
     case 'crear_partida':
@@ -394,6 +405,77 @@ function applyCrearPartida(
   const r = crearPartidaEn(T, chId, subId, contLabel, op);
   anotar(r, res);
   return r.id ? { id: r.id, chapterId: chId, subId } : null;
+}
+
+/**
+ * `copiar_referencia`: copia un resultado de búsqueda (R3) al presupuesto igual
+ * que el panel Referencia: con su descompuesto, su precio de la base y el chip
+ * BASE (o P.C. en Certificaciones). Pasa por el preflight de colisión del store:
+ * si un recurso choca con uno de la obra a otro precio, se abre el diálogo de
+ * siempre y la copia espera a que el usuario elija.
+ */
+function applyCopiarReferencia(
+  op: Extract<Operation, { op: 'copiar_referencia' }>,
+  res: PlanResult,
+  resultados: ReadonlyMap<string, ResultadoRef>,
+): { id: string; chapterId: string; subId: string | null } | null {
+  const r = resultados.get(op.ref.toUpperCase());
+  if (!r) {
+    res.notFound.push({
+      status: 'no-encontrada',
+      label: `Resultado ${op.ref}`,
+      detail: 'copiar de referencia',
+      reason: `no tengo el resultado ${op.ref}: busca antes con buscar_referencia`,
+    });
+    return null;
+  }
+  const st = useObraStore.getState();
+  const label = `«${r.partida.title}»`;
+  let chId: string;
+  let subId: string | null;
+  let contLabel: string;
+  if (op.capitulo) {
+    const hit = resolveContainerRef(st.chapters, op.capitulo);
+    if (!hit) {
+      res.notFound.push({ status: 'no-encontrada', label, detail: 'copiar de referencia', reason: `no encuentro el capítulo «${op.capitulo}»` });
+      return null;
+    }
+    chId = hit.chapter.id;
+    subId = hit.node === hit.chapter ? null : hit.node.id;
+    contLabel = `${hit.node.code} ${hit.node.title}`;
+  } else {
+    const t = copyTargetOf(st.chapters, st.active);
+    if (!t.chId) {
+      res.skipped.push({ status: 'omitida', label, detail: 'copiar de referencia', reason: 'no hay ningún capítulo donde copiarla' });
+      return null;
+    }
+    chId = t.chId;
+    subId = t.subId;
+    contLabel = t.label;
+  }
+  const antes = new Set((st.partidas[chId] ?? []).map((p) => p.id));
+  st.requestCopyRefPartidas([{ sourceName: r.fuente.name, partida: r.partida }], { chId, subId }, selectCopyContra(st), 'base');
+  const after = useObraStore.getState();
+  const nueva = (after.partidas[chId] ?? []).find((p) => !antes.has(p.id));
+  if (nueva) {
+    res.applied.push({
+      status: 'aplicada',
+      label: partidaLabel(nueva.pos, nueva.title),
+      detail: `copiada de ${r.fuente.name} a ${contLabel} (${fmtEur(nueva.precio)}/${nueva.ud || 'ud'})`,
+    });
+    return { id: nueva.id, chapterId: chId, subId };
+  }
+  if (after.pendingCopy) {
+    res.skipped.push({
+      status: 'omitida',
+      label,
+      detail: `copiar de ${r.fuente.name}`,
+      reason: 'algún recurso ya existe en la obra con otro precio: elige en el diálogo si fusionarlo o crear uno aparte, y se copiará',
+    });
+    return null;
+  }
+  res.skipped.push({ status: 'omitida', label, detail: 'copiar de referencia', reason: 'la copia no tuvo efecto' });
+  return null;
 }
 
 /* ---- propuestas (fase 1: resolver refs a ids estables + diff) --------------- */

@@ -16,7 +16,7 @@ import {
   CERT_MODOS,
   LINEA_DIMS,
   LINEA_FIELDS,
-  OP_KINDS,
+  OP_KINDS_ASISTENTE,
   PARTIDA_FIELDS,
   type CertAmbito,
   type CertModo,
@@ -83,7 +83,7 @@ function normalizeLineas(raw: unknown): OpLinea[] {
 }
 
 function isOpKind(v: unknown): v is OpKind {
-  return typeof v === 'string' && (OP_KINDS as readonly string[]).includes(v);
+  return typeof v === 'string' && (OP_KINDS_ASISTENTE as readonly string[]).includes(v);
 }
 
 /**
@@ -198,6 +198,19 @@ function narrowOp(op: OpKind, o: Record<string, unknown>): Operation {
       const out: Extract<Operation, { op: 'crear_certificacion' }> = { op };
       const periodo = str(o.periodo);
       if (periodo) out.periodo = periodo;
+      return out;
+    }
+    case 'buscar_referencia': {
+      const consulta = str(o.consulta) ?? str(o.titulo) ?? (typeof o.valor === 'string' ? str(o.valor) : undefined);
+      if (!consulta) throw 'falta la consulta (palabras a buscar)';
+      return { op, consulta: consulta.trim() };
+    }
+    case 'copiar_referencia': {
+      const ref = str(o.ref);
+      if (!ref) throw 'falta el id del resultado a copiar (R1, R2…)';
+      const out: Extract<Operation, { op: 'copiar_referencia' }> = { op, ref: ref.trim() };
+      const capitulo = str(o.capitulo);
+      if (capitulo) out.capitulo = capitulo;
       return out;
     }
   }

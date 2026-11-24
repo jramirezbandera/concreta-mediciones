@@ -19,7 +19,7 @@
    Se pasa a Gemini como `responseJsonSchema` (structured output). Gemini admite
    `type` array (`['string','null']`) y enums, así que el schema va sin convertir.
    =========================================================================== */
-import { OP_KINDS } from './ops';
+import { OP_KINDS_ASISTENTE } from './ops';
 
 /** `name` del `json_schema` de OpenAI (Responses API). Debe casar `^[a-zA-Z0-9_]+$`. */
 export const CHAT_FORMAT_NAME = 'asistente_concreta';
@@ -44,7 +44,7 @@ const LINEA_SCHEMA = closedObject({
  * validación en `validate.ts`.
  */
 const OP_SCHEMA = closedObject({
-  op: { type: 'string', enum: [...OP_KINDS], description: 'Tipo de operación.' },
+  op: { type: 'string', enum: [...OP_KINDS_ASISTENTE], description: 'Tipo de operación.' },
   // Referencias / destinos (posición "1.2.3" de partida, código de contenedor).
   ref: { type: ['string', 'null'], description: 'Posición de la partida objetivo, p.ej. "1.2".' },
   capitulo: { type: ['string', 'null'], description: 'Código del capítulo o subcapítulo destino.' },
@@ -76,6 +76,11 @@ const OP_SCHEMA = closedObject({
     description: 'certificar_100: ámbito a completar.',
   },
   periodo: { type: ['string', 'null'], description: 'crear_certificacion: periodo de la nueva cert.' },
+  // Referencia.
+  consulta: {
+    type: ['string', 'null'],
+    description: 'buscar_referencia: palabras clave a buscar en las bases de precios y obras guardadas.',
+  },
 });
 
 /** Envelope canónico de respuesta `{reply, ops}`. `ops` null = turno conversacional. */
