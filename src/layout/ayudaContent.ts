@@ -91,6 +91,7 @@ export type AnclaAyuda =
   | 'planos-herramientas'
   | 'planos-medir'
   | 'planos-calibrar'
+  | 'planos-cad'
   | 'planos-escala'
   | 'planos-retocadas'
   | 'planos-revisiones'
@@ -139,6 +140,18 @@ export const AYUDA_PLANOS: SeccionAyuda[] = [
       'Si la página no tiene escala pero su texto la trae («E 1:50»), el aviso de arriba ofrece «Usar 1:50» sin pasar por calibrar.',
       'Al calibrar una página, si hay otras sin escala del mismo tamaño, el aviso ofrece «Usar 1:50 en otras páginas…»: salen marcadas las que dicen la misma escala; las que no dicen ninguna, márcalas tú si van a la misma. También está en el menú ⋯.',
       'Recuento funciona sin escala.',
+    ],
+  },
+  {
+    id: 'planos-cad',
+    titulo: 'El dibujo en DWG o DXF',
+    puntos: [
+      'También puedes adjuntar el dibujo del proyecto en DWG o en DXF, igual que un PDF. Cada hoja (cada marco) del dibujo es una página, con su título en el selector de páginas.',
+      'Llega con su escala: no hay que calibrar. Sale del tamaño del marco y de las unidades del dibujo. Si el dibujo no tiene marcos y no se sabe en qué unidades está, llega sin escala y lo dice: calíbralo con una medida conocida, como un PDF.',
+      'Se mide con las mismas herramientas (Longitud, Superficie, Rectángulo y Recuento), y las líneas entran igual.',
+      'El botón de capas de la barra enciende y apaga las capas del dibujo; tiene un buscador, «Todas» y «Ninguna». Solo cambia lo que se ve.',
+      'Las líneas que midió Claude sobre ese dibujo salen marcadas en su hoja, con el número de la línea y una «?» mientras sean propuestas. En el presupuesto, el número de la línea ofrece «Ver en plano».',
+      'Lo que todavía no se ve: los sombreados, las imágenes insertadas y las referencias externas (otros DWG enlazados). Si falta una referencia, se avisa al adjuntar.',
     ],
   },
   {

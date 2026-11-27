@@ -396,8 +396,9 @@ export type Punto = [number, number];
 /** Un plano adjunto a la obra (sus bytes van aparte, por `huella`). */
 export interface PlanoMeta {
   id: string;
-  /** 'imagen' llega en la Etapa B. */
-  tipo: 'pdf' | 'imagen';
+  /** 'imagen' llega en la Etapa B. 'cad' es un dibujo DWG o DXF: cada hoja
+   *  (marco) del dibujo es una página, con su escala puesta al adjuntarlo. */
+  tipo: 'pdf' | 'imagen' | 'cad';
   /** Nombre editable («Planta primera»). */
   nombre: string;
   /** Nombre original del fichero. */

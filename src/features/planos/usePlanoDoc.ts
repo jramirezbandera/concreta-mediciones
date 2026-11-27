@@ -4,7 +4,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { leerBytes } from '../../persist/planos';
 import { usePlanoUiStore } from '../../store/planoUiStore';
-import { motorPdf } from './motor';
+import type { PlanoMeta } from '../../core/types';
+import { motorDe } from './motor';
 import { ErrorPdf, type DocPdf, type PaginaPdf, type TextoPdf } from './pdfTipos';
 
 export type EstadoDoc =
@@ -13,7 +14,12 @@ export type EstadoDoc =
   | { estado: 'error'; texto: string }
   | { estado: 'listo'; doc: DocPdf };
 
-export function usePlanoDoc(huella: string, archivo: string, intento = 0): EstadoDoc {
+export function usePlanoDoc(
+  huella: string,
+  archivo: string,
+  intento = 0,
+  tipo: PlanoMeta['tipo'] = 'pdf',
+): EstadoDoc {
   const [e, setE] = useState<EstadoDoc>({ estado: 'cargando' });
   const gen = useRef(0);
   useEffect(() => {
@@ -35,7 +41,7 @@ export function usePlanoDoc(huella: string, archivo: string, intento = 0): Estad
         return;
       }
       try {
-        const d = await motorPdf().abrir(bytes, { signal: ac.signal });
+        const d = await motorDe(tipo).abrir(bytes, { signal: ac.signal });
         if (mia !== gen.current || ac.signal.aborted) {
           d.cerrar(); // llegó tarde
           return;
@@ -52,7 +58,7 @@ export function usePlanoDoc(huella: string, archivo: string, intento = 0): Estad
       ac.abort();
       doc?.cerrar();
     };
-  }, [huella, archivo, intento]);
+  }, [huella, archivo, intento, tipo]);
   return e;
 }
 

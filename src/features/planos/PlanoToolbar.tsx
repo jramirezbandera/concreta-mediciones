@@ -4,6 +4,7 @@
    son un `radiogroup`; una deshabilitada sigue enfocable (`aria-disabled`) y al
    pulsarla dice su motivo. Restar es un conmutador (`aria-pressed`).
    =========================================================================== */
+import type { ReactNode } from 'react';
 import { Icon, type IconName } from '../../components';
 import type { Armada } from '../../core/planoCiclo';
 import { NOMBRE_HERRAMIENTA } from '../../core/planoMedida';
@@ -29,6 +30,7 @@ export function PlanoToolbar({
   onRestar,
   onZoom,
   onAjustar,
+  extra,
 }: {
   armada: Armada;
   calibrando: boolean;
@@ -40,6 +42,8 @@ export function PlanoToolbar({
   onRestar: () => void;
   onZoom: (f: number) => void;
   onAjustar: () => void;
+  /** [C1] Lo propio del documento (las capas de un dibujo CAD), antes del zoom. */
+  extra?: ReactNode;
 }) {
   const tip = (nombre: string, tecla: string, motivo?: string | null) =>
     `${nombre} (${tecla})${motivo ? ` — ${motivo}` : ''}`;
@@ -102,6 +106,7 @@ export function PlanoToolbar({
         <Icon name="minus" size={16} />
       </button>
       <span className={styles.toolFill} />
+      {extra}
       <button type="button" className={`tcol ${styles.tool}`} title="Alejar (−)" aria-label="Alejar" onClick={() => onZoom(1 / 1.25)}>
         <Icon name="zoomOut" size={16} />
       </button>

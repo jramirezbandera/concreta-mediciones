@@ -103,6 +103,34 @@ const lineasConOrigen = (d: ObraData) =>
     .flatMap((p) => p.med)
     .filter((l) => l.origen);
 
+describe('copia .zip con un dibujo CAD (C1)', () => {
+  it('el DXF va con su extensión y vuelve al restaurar', async () => {
+    const dibujo = new TextEncoder().encode('  0\nSECTION\n  2\nENTITIES\n  0\nENDSEC\n  0\nEOF\n')
+      .buffer as ArrayBuffer;
+    await obraGuardada(bytesPdf('planta primera'), [{ nombre: 'Proyecto', bytes: dibujo }]);
+    const hDibujo = await huellaDe(dibujo);
+    const zip = await copiaZip();
+    const copia = await leerCopiaZip(zip);
+    expect(copia.pdfs.get(hDibujo)?.nombre).toBe(`planos/${hDibujo}.dxf`);
+    expect([...copia.pdfs.values()].filter((e) => e.nombre.endsWith('.pdf'))).toHaveLength(1);
+
+    await planos.__resetPlanosForTests(); // otro navegador: sin los planos
+    const res = await restaurarZipSobreActiva(copia);
+    expect(res.kind).toBe('ok');
+    expect(await planos.tienePlano(hDibujo)).toBe(true);
+    expect(new Uint8Array((await planos.leerBytes(hDibujo))!).length).toBe(dibujo.byteLength);
+  });
+
+  it('la misma huella con dos extensiones se rechaza', async () => {
+    const h = await obraGuardada(bytesPdf('planta primera'));
+    const z = new EscritorZip();
+    await z.anadir('obra.json', new TextEncoder().encode(JSON.stringify(toSerializable(state()))), true);
+    await z.anadir(`planos/${h}.pdf`, new Uint8Array(bytesPdf('planta primera')), false);
+    await z.anadir(`planos/${h}.dwg`, new Uint8Array(bytesPdf('planta primera')), false);
+    await expect(leerCopiaZip(z.cerrar())).rejects.toThrow(/Nombre repetido/);
+  });
+});
+
 describe('copia .zip: exportar → borrar los PDF → restaurar', () => {
   it('vuelven la obra, el PDF, las escalas y las líneas con su procedencia', async () => {
     const h = await obraGuardada(bytesPdf('planta primera'));

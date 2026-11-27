@@ -34,7 +34,8 @@ import {
   type EventoCiclo,
   type FormaEnCurso,
 } from '../../core/planoCiclo';
-import { escalaDe, etiquetaDe, origenLegible, planoLegible } from '../../core/planoDatos';
+import { escalaDe, etiquetaDe, origenCadLegible, origenLegible, planoLegible } from '../../core/planoDatos';
+import { ACEPTA_PLANOS } from '../../core/planoTipo';
 import {
   areaLazo,
   cifra,
@@ -94,7 +95,10 @@ import {
   type ContextoVisor,
   type MotivoVisor,
 } from './herramientas';
-import { PlanoLienzo, type Ancla, type LienzoApi } from './PlanoLienzo';
+import { esDeEstePlano } from './cadMarcas';
+import { esDocCad } from './cadTipos';
+import { CapasCad } from './CapasCad';
+import { PlanoLienzo, type Ancla, type LienzoApi, type MarcaCapa } from './PlanoLienzo';
 import { PlanoToolbar } from './PlanoToolbar';
 import { SelectorPartida } from './SelectorPartida';
 import { usePaginaPdf, usePlanoDoc, useTextosPagina } from './usePlanoDoc';
@@ -200,12 +204,39 @@ export function PlanoViewer({
   const pantallaCompleta = usePlanoUiStore((s) => s.pantallaCompleta);
 
   const [intentoDoc, setIntentoDoc] = useState(0);
-  const docE = usePlanoDoc(plano.huella, plano.archivo, intentoDoc);
+  const docE = usePlanoDoc(plano.huella, plano.archivo, intentoDoc, plano.tipo);
   const doc = docE.estado === 'listo' ? docE.doc : null;
   const info = usePaginaPdf(doc, pagina);
+  // [C1] Un dibujo CAD: sus capas (las ocultas no se pintan) y los títulos de sus hojas.
+  const docCad = esDocCad(doc) ? doc : null;
+  const capasCad = useMemo(() => docCad?.capas() ?? [], [docCad]);
+  const [capasOcultas, setCapasOcultas] = useState<{ doc: unknown; ocultas: Set<string>; rev: number } | null>(null);
+  const ocultas = useMemo(
+    () =>
+      capasOcultas && capasOcultas.doc === docCad
+        ? capasOcultas.ocultas
+        : new Set(capasCad.filter((c) => c.oculta).map((c) => c.nombre)),
+    [capasOcultas, docCad, capasCad],
+  );
+  const revisionPintado = capasOcultas && capasOcultas.doc === docCad ? capasOcultas.rev : 0;
+  const cambiarCapas = useCallback(
+    (nuevas: Set<string>) => {
+      if (!docCad) return;
+      docCad.ocultar(nuevas);
+      setCapasOcultas((x) => ({ doc: docCad, ocultas: nuevas, rev: (x?.rev ?? 0) + 1 }));
+    },
+    [docCad],
+  );
+  useEffect(() => {
+    if (docCad) usePlanoUiStore.getState().setTitulos(plano.id, docCad.titulos());
+  }, [docCad, plano.id]);
   // Texto de la página [A1]: escala del cajetín y propuestas de etiqueta y comentario.
   const textosPagina = useTextosPagina(doc, pagina);
-  const cajetin = useMemo(() => (textosPagina ? escalaDeclarada(textosPagina) : null), [textosPagina]);
+  // En un dibujo CAD la escala sale del dibujo: el cajetín no opina.
+  const cajetin = useMemo(
+    () => (textosPagina && plano.tipo !== 'cad' ? escalaDeclarada(textosPagina) : null),
+    [textosPagina, plano.tipo],
+  );
   const declarada = cajetin?.tipo === 'una' ? cajetin.n : null;
   const etiquetaSugerida = useMemo(() => (textosPagina ? etiquetaPropuesta(textosPagina) : null), [textosPagina]);
   const escala = escalaDe(plano, pagina);
@@ -771,6 +802,35 @@ export function PlanoViewer({
     return () => clearTimeout(t);
   }, [destacar, plano.id, plano.huella, pagina, pintado.estado, partida, avisar]);
 
+  // [C1] «Ver en plano» de una línea que midió el agente sobre el dibujo: va a su
+  // hoja, encuadra lo que contó y lo destaca.
+  useEffect(() => {
+    if (!destacar || destacar.planoId !== plano.id || !docCad || pintado.estado !== 'listo') return;
+    const l = partida?.med.find((x) => x.id === destacar.lineId);
+    const o = l?.origen;
+    if (!l || !origenCadLegible(o)) return;
+    const ms = o.ids?.length ? docCad.marcas(o.ids) : [];
+    if (!ms.length) {
+      avisar(
+        o.ids?.length
+          ? 'Lo que midió esta línea no está en este dibujo: puede ser otra versión.'
+          : 'Esta línea midió demasiados elementos para marcarlos uno a uno.',
+        'info',
+      );
+      return;
+    }
+    const m = ms.find((x) => x.pagina === pagina) ?? ms[0]!;
+    if (m.pagina !== pagina) {
+      usePlanoUiStore.getState().setPagina(m.pagina); // al pintarse esa hoja, este efecto vuelve
+      return;
+    }
+    lienzoApi.current?.encuadrar(m.caja);
+    setDestacada(l.id);
+    if (o.plano.huella !== plano.huella) avisar('Esta línea se midió sobre otra versión del dibujo.', 'info');
+    const t = setTimeout(() => setDestacada(null), 1500);
+    return () => clearTimeout(t);
+  }, [destacar, plano.id, plano.huella, pagina, pintado.estado, partida, avisar, docCad]);
+
   useEffect(() => {
     if (!remedir || !partida) return;
     const l = partida.med.find((x) => x.id === remedir.lineId);
@@ -1004,6 +1064,18 @@ export function PlanoViewer({
     () => (partida ? formasDeLineas(partida.med, plano.id, pagina) : []),
     [partida, plano.id, pagina],
   );
+  // [C1] Lo que midió el agente sobre este dibujo con las líneas de la partida abierta.
+  const marcas: MarcaCapa[] = useMemo(() => {
+    if (!docCad || !partida) return [];
+    return partida.med.flatMap((l, i) => {
+      const o = l.origen;
+      if (!origenCadLegible(o) || !o.ids?.length || !esDeEstePlano(o, plano)) return [];
+      const m = docCad.marcas(o.ids).find((x) => x.pagina === pagina);
+      return m
+        ? [{ lineId: l.id, numero: i + 1, trazos: m.trazos, puntos: m.puntos, propuesta: !!o.propuesta }]
+        : [];
+    });
+  }, [docCad, partida, plano, pagina]);
   // Tras pintar, en reposo: las vecinas y las páginas con escala o medidas.
   const precarga = useMemo(
     () =>
@@ -1206,6 +1278,7 @@ export function PlanoViewer({
         onRestar={() => usePlanoUiStore.getState().setRestar(!restar)}
         onZoom={(f) => lienzoApi.current?.zoom(f)}
         onAjustar={() => lienzoApi.current?.ajustar()}
+        extra={docCad && <CapasCad capas={capasCad} ocultas={ocultas} onCambio={cambiarCapas} />}
       />
 
       <div className={styles.lienzoWrap}>
@@ -1253,6 +1326,8 @@ export function PlanoViewer({
             }
             onPintado={(est, causa) => setPintado({ estado: est, causa })}
             precargar={precarga}
+            marcas={marcas}
+            revision={revisionPintado}
           />
         )}
         {doc && pintado.estado === 'pintando' && <div className={styles.pintando}>Pintando…</div>}
@@ -1818,7 +1893,7 @@ function NoDisponible({ plano, soloLectura }: { plano: PlanoMeta; soloLectura: b
       <input
         ref={ref}
         type="file"
-        accept="application/pdf,.pdf"
+        accept={ACEPTA_PLANOS}
         hidden
         aria-label="Adjuntar el PDF de este plano"
         onChange={(e) => {

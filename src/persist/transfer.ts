@@ -8,7 +8,8 @@
      schemaVersion) → `ObraData`. Errores LEGIBLES (`malformado` / versión
      desconocida). La operación es DESTRUCTIVA (reemplaza el proyecto), así que la
      confirmación + el backup previo viven en la UI (ProjectBackup).
-   · [A1] Copia .zip con planos (§9.2): `obra.json` + `planos/<huella>.pdf`.
+   · [A1] Copia .zip con planos (§9.2): `obra.json` + `planos/<huella>.pdf`
+     (o `.dwg` / `.dxf`, si el plano es un dibujo CAD).
      Los MISMOS topes al exportar (antes de empezar) y al importar (contando
      lo descomprimido de verdad). Al importar se rechazan los nombres
      desconocidos y los repetidos; la huella de cada PDF se comprueba al
@@ -16,6 +17,7 @@
    =========================================================================== */
 import { fmtNum } from '../core/money';
 import { excedeTopes, huellasEnUso, planoLegible } from '../core/planoDatos';
+import { MIME_PLANO, tipoDeBytes } from '../core/planoTipo';
 import type { PlanoMeta } from '../core/types';
 import { fromSerializable, toSerializable, useObraStore, type ObraData } from '../store';
 import { APP_VERSION, isObraData, newerVersionOf } from './persist';
@@ -156,8 +158,10 @@ export interface TopesZip {
 export const TOPES_ZIP: TopesZip = { total: 2 * GB, entrada: 500 * MB, entradas: 500, obraJson: 50 * MB };
 
 const OBRA_JSON = 'obra.json';
-const RE_PDF = /^planos\/([0-9a-f]{64})\.pdf$/;
-const nombrePdf = (huella: string) => `planos/${huella}.pdf`;
+const RE_PDF = /^planos\/([0-9a-f]{64})\.(?:pdf|dwg|dxf)$/;
+/** El nombre del plano en la copia, con la extensión del fichero de verdad. */
+const nombrePdf = (huella: string, bytes: ArrayBuffer) =>
+  `planos/${huella}.${tipoDeBytes(bytes) ?? 'pdf'}`;
 
 /** «2 GB», «500 MB», «1 000 bytes». */
 function tam(n: number): string {
@@ -233,7 +237,7 @@ export async function construirCopiaZip(
   for (const [i, { huella }] of plan.huellas.entries()) {
     onProgreso?.(i, plan.huellas.length);
     const b = await leerBytes(huella);
-    if (b) await zip.anadir(nombrePdf(huella), new Uint8Array(b), false);
+    if (b) await zip.anadir(nombrePdf(huella, b), new Uint8Array(b), false);
     else faltan.push(...planosVivos(data).filter((p) => p.huella === huella).map((p) => p.nombre));
   }
   return { blob: zip.cerrar(), faltan };
@@ -249,7 +253,7 @@ export async function descargarPdfsSueltos(data: ObraData): Promise<number> {
     vistos.add(p.huella);
     const b = await leerBytes(p.huella).catch(() => undefined);
     if (!b) continue;
-    descargarBlob(new Blob([b], { type: 'application/pdf' }), p.archivo);
+    descargarBlob(new Blob([b], { type: MIME_PLANO[tipoDeBytes(b) ?? 'pdf'] }), p.archivo);
     n++;
   }
   return n;
@@ -293,7 +297,12 @@ export async function leerCopiaZip(archivo: Blob, topes: TopesZip = TOPES_ZIP): 
     vistos.add(e.nombre);
     const m = RE_PDF.exec(e.nombre);
     if (e.nombre === OBRA_JSON) obra = e;
-    else if (m) pdfs.set(m[1]!, e);
+    else if (m) {
+      // La misma huella con dos extensiones es el mismo plano dos veces.
+      if (pdfs.has(m[1]!))
+        throw new ImportError('zip-rechazado', `Nombre repetido en la copia: ${e.nombre}`);
+      pdfs.set(m[1]!, e);
+    }
     else throw new ImportError('zip-rechazado', `Nombre desconocido en la copia: ${e.nombre}`);
   }
   if (!obra) throw new ImportError('zip-rechazado', 'La copia no trae obra.json: no es una copia de Concreta.');

@@ -279,6 +279,104 @@
 .toolFill {
   flex: 1;
 }
+/* [C1] Las capas de un dibujo CAD: el botón (con las que hay ocultas) y su lista. */
+.capasWrap {
+  position: relative;
+  display: inline-flex;
+}
+.toolAncha {
+  width: auto;
+  min-width: 32px;
+  gap: var(--sp-4);
+  padding: 0 var(--sp-6);
+}
+.toolMarcada {
+  color: var(--accent);
+}
+.toolCuenta {
+  font-size: var(--fs-caption);
+  font-variant-numeric: tabular-nums;
+}
+.capasPop {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 40;
+  width: min(300px, calc(100vw - 32px));
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-6);
+  padding: var(--sp-10);
+  border-radius: 9px;
+  border: 1px solid var(--border-main);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-float);
+  font-size: var(--fs-table);
+  color: var(--text-primary);
+}
+.capasFiltro {
+  height: 30px;
+  padding: 0 var(--sp-8);
+  border-radius: 6px;
+  border: 1px solid var(--border-main);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: var(--fs-table);
+}
+.capasAcciones {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-6);
+}
+.capasBtn {
+  height: 26px;
+  padding: 0 var(--sp-8);
+  border-radius: 6px;
+  border: 1px solid var(--border-main);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: var(--fs-table);
+}
+.capasBtn:hover {
+  background: var(--bg-elevated);
+}
+.capasCuenta {
+  margin-left: auto;
+  color: var(--text-secondary);
+}
+.capasLista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: min(50vh, 420px);
+  overflow-y: auto;
+}
+.capasFila {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-6);
+  padding: var(--sp-2) var(--sp-4);
+  border-radius: 4px;
+  cursor: pointer;
+}
+.capasFila:hover {
+  background: var(--bg-elevated);
+}
+.capasNombre {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.capasN {
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.capasVacio {
+  padding: var(--sp-6) var(--sp-4);
+  color: var(--text-secondary);
+}
 
 /* ---- lienzo ------------------------------------------------------------------ */
 .lienzoWrap {
@@ -348,6 +446,30 @@
   fill: var(--capa-accent);
   stroke: #fff;
   stroke-width: 1.5;
+}
+/* [C1] Lo que midió el agente sobre un dibujo CAD: no se edita, solo se ve. */
+.marcaTrazo {
+  fill: none;
+  stroke: var(--capa-accent);
+  stroke-width: 3;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  opacity: 0.75;
+}
+.marcaPunto {
+  fill: color-mix(in srgb, var(--capa-accent) 25%, transparent);
+  stroke: var(--capa-accent);
+  stroke-width: 2;
+}
+.marcaPropuesta .marcaTrazo,
+.marcaPropuesta .marcaPunto {
+  stroke-dasharray: 5 3;
+}
+.formaDestacada .marcaTrazo {
+  stroke-width: 5;
+}
+.formaDestacada .marcaPunto {
+  stroke-width: 4;
 }
 .formaRetocada .trazo,
 .formaRetocada .trazoArea {

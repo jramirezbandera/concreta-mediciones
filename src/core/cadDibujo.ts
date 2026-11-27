@@ -20,7 +20,7 @@
    dice cuántos metros son.
    =========================================================================== */
 import type { Caja } from './cadConsulta';
-import { aplanarDxf } from '../vendor/cad/dxf/aplanar';
+import { aplanarDxf, type DibujoDxf } from '../vendor/cad/dxf/aplanar';
 import { num, texto, tiene, type Bloque, type Dxf, type Entidad } from '../vendor/cad/dxf/lector';
 
 /* ---- tipos -------------------------------------------------------------- */
@@ -57,6 +57,9 @@ export interface ElementoCad {
   pts?: number[];
   /** POLILINEA cerrada: es un rectángulo recto. */
   rect?: boolean;
+  /** Su dibujo, x0 y0 x1 y1… (los arcos, en tramos). Solo si se pide
+   *  (`trazos`): lo usa el visor para marcar lo que se midió. */
+  trazo?: number[];
 }
 
 export interface TextoCad {
@@ -373,6 +376,8 @@ const SIN_DIBUJO = new Set([
 ]);
 
 interface Recorrido {
+  /** Guardar el dibujo de cada elemento (`ElementoCad.trazo`). */
+  trazos: boolean;
   elementos: ElementoCad[];
   cotas: CotaCad[];
   noLeido: Record<string, number>;
@@ -434,7 +439,12 @@ function recorrer(
         const q = ap(m, num(e, 11), num(e, 21));
         verPunto(caja, p[0], p[1]);
         verPunto(caja, q[0], q[1]);
-        poner({ clase: 'LINE', longitud: Math.hypot(q[0] - p[0], q[1] - p[1]), cerrada: false });
+        poner({
+          clase: 'LINE',
+          longitud: Math.hypot(q[0] - p[0], q[1] - p[1]),
+          cerrada: false,
+          ...(out.trazos ? { trazo: [p[0], p[1], q[0], q[1]] } : {}),
+        });
         break;
       }
       case 'ARC':
@@ -451,11 +461,14 @@ function recorrer(
         if (barrido === 0) barrido = 2 * Math.PI;
         const n = Math.max(8, Math.ceil((barrido / (2 * Math.PI)) * POR_VUELTA));
         const pts: number[] = [];
+        // Para dibujarlo basta un punto de cada cinco (cuerdas de 5°).
+        const trazo: number[] = [];
         for (let i = 0; i <= n; i++) {
           const a = a0 + (barrido * i) / n;
           const p = ap(ml, cx + r * Math.cos(a), cy + r * Math.sin(a));
           verPunto(caja, p[0], p[1]);
           if (!sem) pts.push(p[0], p[1]);
+          if (out.trazos && (i % 5 === 0 || i === n)) trazo.push(p[0], p[1]);
         }
         if (sem)
           poner({
@@ -463,6 +476,7 @@ function recorrer(
             longitud: r * barrido * escala,
             cerrada: circulo,
             ...(circulo ? { area: Math.PI * r * r * escala * escala } : {}),
+            ...(out.trazos ? { trazo } : {}),
           });
         else {
           // Escala distinta en X y en Y: el arco ya no es un arco; se mide por tramos.
@@ -472,6 +486,7 @@ function recorrer(
             longitud: md.longitud,
             cerrada: circulo,
             ...(circulo ? { area: md.area } : {}),
+            ...(out.trazos ? { trazo } : {}),
           });
         }
         break;
@@ -520,6 +535,7 @@ function recorrer(
           ...(cerrada
             ? { area: md.area, pts, rect: vs.every((v) => v.b === 0) && esRectangulo(pts, caja) }
             : {}),
+          ...(out.trazos ? { trazo: cerrada ? [...pts, pts[0]!, pts[1]!] : pts } : {}),
         });
         break;
       }
@@ -810,8 +826,27 @@ export function dibujoCad(
   dxf: Dxf,
   xrefs: readonly { nombre: string; cargada: boolean }[] = [],
 ): DibujoCad {
+  return leerDibujo(dxf, xrefs).dibujo;
+}
+
+/**
+ * El dibujo para medir y, además, su geometría aplanada (`plano`: los segmentos, los
+ * textos y las capas, que es lo que pinta el visor). Con `trazos`, cada elemento lleva
+ * también su dibujo.
+ */
+export function leerDibujo(
+  dxf: Dxf,
+  xrefs: readonly { nombre: string; cargada: boolean }[] = [],
+  opciones: { trazos?: boolean } = {},
+): { dibujo: DibujoCad; plano: DibujoDxf } {
   const nombresXref = new Set(xrefs.map((x) => x.nombre));
-  const out: Recorrido = { elementos: [], cotas: [], noLeido: {}, avisos: new Set() };
+  const out: Recorrido = {
+    trazos: opciones.trazos === true,
+    elementos: [],
+    cotas: [],
+    noLeido: {},
+    avisos: new Set(),
+  };
   recorrer(dxf, dxf.entidades, ID, null, 0, '', '', [], out, (n) => nombresXref.has(n));
 
   const plano = aplanarDxf(dxf);
@@ -848,7 +883,7 @@ export function dibujoCad(
   if (!hojas.length)
     avisos.push('No se han encontrado los marcos de las hojas: di la zona con «dentro».');
 
-  return {
+  const dibujo: DibujoCad = {
     version: dxf.version,
     insunits: dxf.insunits,
     unidades: deducirUnidades(dxf.insunits, hojas, out.cotas, plano.extension),
@@ -861,4 +896,5 @@ export function dibujoCad(
     noLeido: out.noLeido,
     avisos,
   };
+  return { dibujo, plano };
 }

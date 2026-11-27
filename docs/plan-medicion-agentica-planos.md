@@ -557,10 +557,60 @@ Lo que queda:
 - **No está probado desde Claude como cliente,** en una conversación de verdad, ni
   visto el marcador en un navegador (sí con sus pruebas de componente).
 
+### C1 hecho, primera parte (2026-11-27)
+
+El DWG o el DXF se adjunta como un plano más y se ve en el visor de siempre.
+
+- **Otro motor de documento, no otro visor.** El visor consume un contrato
+  (`pdfTipos`): páginas, pintar una región, textos. `features/planos/cadDoc` lo cumple
+  con el lector de `vendor/cad`. Todo lo demás (zoom, herramientas, capa de medidas,
+  borradores) es el mismo código.
+- **Cada hoja es una página en puntos de papel** (`core/cadPagina`): una hoja de 38,5 m
+  a 1:100 es una página de 385 mm. Así la precisión de los puntos y los límites de zoom
+  valen igual que en un PDF.
+- **La escala sale del dibujo.** La «1:N» es la del papel normal que cuadra con el
+  marco y, si cuadran varias, la que diga el cajetín (lee también «1.100»). Las páginas
+  llegan calibradas al adjuntar. Es lo que pedía §3.2, punto 8.
+- **Si las unidades son una suposición,** el plano llega sin escala y se calibra con una
+  medida conocida, como un PDF.
+- **Se mide con las herramientas de siempre** y las líneas son las de siempre
+  (`OrigenPlano`): no hace falta otro tipo de origen para lo que mide el técnico.
+- **Las capas** se encienden y se apagan desde la barra (buscador, «Todas», «Ninguna»).
+  Las apagadas o congeladas en el dibujo empiezan ocultas. No se guarda en la obra.
+- **Las líneas del agente salen marcadas.** Una línea con `OrigenCad` se casa con el
+  plano adjunto por su huella (o por el nombre del fichero, si es otra versión). El
+  visor pinta lo que contó, con el número de la línea y la «?» de propuesta, y el
+  marcador del presupuesto ofrece «Ver en plano», que va a la hoja y lo encuadra.
+- **`PlanoMeta.tipo: 'cad'`,** sin subir la versión del esquema: una app que no lo
+  conozca deja el plano opaco, como manda `core/planoDatos`.
+- **Los bytes van con su extensión** en la carpeta de la obra y en la copia .zip
+  (`planos/<huella>.dwg`), decidida por la firma del fichero (`core/planoTipo`).
+- **El lector va en un chunk aparte:** se carga la primera vez que se abre un dibujo.
+
+Probado en el navegador con los DWG reales:
+
+- el del proyecto único se adjunta, sale a 1:100 con sus 14 hojas y sus títulos, y las
+  15 estancias que midió el agente salen marcadas en la hoja de la planta;
+- apagar una capa repinta el plano sin ella;
+- el de 9,3 MB se abre en 0,4 s y se pinta en 9 ms, así que el worker puede esperar.
+
+Lo que queda de C1:
+
+- **El imán a las entidades.** `aplanar` ya da los puntos (extremos, vértices, centros
+  y medios); falta `trazados()` en el documento y que el visor los use.
+- **Contar iguales** (pinchar un bloque y que salgan todos) **y la longitud por
+  selección** (una capa, o una zona). Son `medir` lanzado desde el visor, y sus líneas
+  pueden llevar ya el origen-consulta.
+- **Los sombreados, las imágenes y las referencias externas** no se pintan. Para las
+  referencias hay que poder adjuntar varios ficheros a un plano.
+- **Las zonas** dentro de una hoja.
+- **Las capas ocultas no se recuerdan** al cerrar el plano.
+
 ### Donde se juntan
 
-1. **C1 · El DWG en el visor:** capas, imán a entidades, contar iguales, longitud por
-   selección y el marcado de las líneas del agente.
+1. **C1 · El DWG en el visor.** La primera parte, **hecha el 2026-11-27** (abajo, «C1
+   hecho»): el dibujo como plano, las capas y el marcado de las líneas del agente.
+   Quedan el imán a entidades, contar iguales y la longitud por selección.
 2. **C2 · El panel «Qué medir» y el modo de revisión.**
 3. **C3 · Después:**
    - `plano_vista` con imagen;

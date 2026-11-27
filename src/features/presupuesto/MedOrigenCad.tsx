@@ -10,9 +10,10 @@
      · «✎» retocada: alguna casilla ya no es la que dio el plano;
      · normal: dada por buena.
 
-   El visor de CAD todavía no existe (C1): aquí no hay «Ver en plano». El
-   popover dice de qué dibujo sale y con qué consulta, y deja darla por buena,
-   sola o con las demás de la partida.
+   El popover dice de qué dibujo sale y con qué consulta, y deja darla por
+   buena, sola o con las demás de la partida. Si ese dibujo está adjunto como
+   plano de la obra (C1), «Ver en plano» lo abre en su hoja con lo que se
+   contó marcado; si no, dice qué fichero adjuntar.
    =========================================================================== */
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '../../components';
@@ -22,6 +23,8 @@ import { origenCadLegible } from '../../core/planoDatos';
 import { lineaRetocada } from '../../core/planoMedida';
 import type { MedLine, OrigenCad } from '../../core/types';
 import { useSessionStore } from '../../persist';
+import { usePlanoUiStore } from '../../store/planoUiStore';
+import { hojaDeOrigen, planoDeOrigen } from '../planos/cadMarcas';
 import { useObraStore, useToastStore, type MedResult } from '../../store';
 import { textoResultado } from '../../store/motivos';
 import styles from './Presupuesto.module.css';
@@ -67,6 +70,7 @@ export function MedOrigenCad({
   chip?: boolean;
 }) {
   const readonly = useSessionStore((s) => s.readonly);
+  const planos = useObraStore((s) => s.planos);
   const [abierto, setAbierto] = useState(false);
   const ref = useRef<HTMLSpanElement>(null);
 
@@ -104,6 +108,18 @@ export function MedOrigenCad({
       hecho,
     );
   const hermanas = abierto && propuesta ? propuestasDeLaPartida(line.id) : [];
+  const plano = planoDeOrigen(o, planos);
+  const verEnPlano = () => {
+    if (!plano) return;
+    setAbierto(false);
+    usePlanoUiStore.getState().pedirDestacar({
+      planoId: plano.id,
+      pagina: Math.min(hojaDeOrigen(o), plano.paginas),
+      formaId: o.medicionId,
+      lineId: line.id,
+    });
+    useObraStore.getState().setPlanosOpen(true);
+  };
 
   return (
     <span ref={ref} className={styles.origenWrap}>
@@ -150,9 +166,19 @@ export function MedOrigenCad({
               Retocada a mano: el plano dio {medido(o)} y alguna casilla ya no es esa.
             </p>
           )}
-          {!readonly && (propuesta || retocada) && (
+          {!plano && (
+            <p className={styles.origenPopTexto}>
+              Adjunta «{o.plano.nombre}» en Planos para verla marcada en el dibujo.
+            </p>
+          )}
+          {(plano || (!readonly && (propuesta || retocada))) && (
             <div className={styles.origenPopBtns}>
-              {propuesta && (
+              {plano && (
+                <button type="button" className={styles.origenPopBtn} onClick={verEnPlano}>
+                  Ver en plano
+                </button>
+              )}
+              {!readonly && propuesta && (
                 <button
                   type="button"
                   className={styles.origenPopBtn}
@@ -161,7 +187,7 @@ export function MedOrigenCad({
                   Dar por buena
                 </button>
               )}
-              {hermanas.length > 1 && (
+              {!readonly && hermanas.length > 1 && (
                 <button
                   type="button"
                   className={styles.origenPopBtn}
@@ -172,7 +198,7 @@ export function MedOrigenCad({
                   Dar por buenas las {hermanas.length} de la partida
                 </button>
               )}
-              {retocada && (
+              {!readonly && retocada && (
                 <button
                   type="button"
                   className={styles.origenPopBtn}

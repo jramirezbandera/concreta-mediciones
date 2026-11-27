@@ -6,8 +6,9 @@
      1. captura el `docToken` (la obra a la que va el plano);
      2. lee el fichero (FileReader: jsdom no tiene `Blob.arrayBuffer`);
      3. calcula la huella en un worker (o en el hilo si no hay workers);
-     4. lo abre con el motor de PDF para contar páginas y cazar contraseñas y
-        ficheros dañados ANTES de guardar nada;
+     4. lo abre con su motor (el de PDF, o el de CAD si es un DWG o un DXF)
+        para contar páginas y cazar contraseñas y ficheros dañados ANTES de
+        guardar nada;
      5. guarda los bytes (idempotente por huella);
      6. SOLO después publica el metadato con `attachPlano`.
 
@@ -17,12 +18,23 @@
    [A1] Con el mismo orden: «Adjuntar revisión» (`adjuntarRevision`, plano
    nuevo que sustituye al anterior) y «Usar este PDF para este plano»
    (`usarPdfParaPlano`, otra huella para el mismo plano, §9.3).
+
+   [C1] Un DWG o un DXF se adjunta igual. Cada hoja del dibujo es una página y
+   su escala sale del dibujo: llega ya calibrado. Si sus unidades son una
+   suposición, llega sin escala y se calibra a mano, como un PDF.
    =========================================================================== */
 import { fmtNum } from '../../core/money';
 import type { Caja } from '../../core/planoGeom';
 import { origenLegible, planoLegible } from '../../core/planoDatos';
 import { encajaEnPaginas, nombreConRevision, paginasConGeometria } from '../../core/planoRevision';
-import type { PlanoMeta } from '../../core/types';
+import {
+  MIME_PLANO,
+  nombreSinExtension,
+  tipoDeBytes,
+  tipoDePlano,
+  type FicheroPlano,
+} from '../../core/planoTipo';
+import type { Escala, PlanoMeta } from '../../core/types';
 import { calcularHuella } from '../../persist/huella';
 import {
   CANDADO_PLANOS,
@@ -35,10 +47,11 @@ import { flushPending } from '../../persist/sync';
 import { conCandado } from '../../persist/tabLock';
 import { TOPES_ZIP } from '../../persist/transfer';
 import { useObraStore } from '../../store';
-import { nextPlanoId } from '../../store/base';
+import { nextCalRev, nextPlanoId } from '../../store/base';
 import { textoResultado } from '../../store/motivos';
 import { usePlanoUiStore } from '../../store/planoUiStore';
-import { motorPdf } from './motor';
+import { esDocCad } from './cadTipos';
+import { motorDe } from './motor';
 import { ErrorPdf, type DocPdf } from './pdfTipos';
 
 export type FaseAdjuntar = 'leyendo' | 'huella' | 'abriendo' | 'guardando';
@@ -93,8 +106,11 @@ const gb = (n: number) => (n >= 1024 * MB ? `${fmtNum(n / (1024 * MB), 1)} GB` :
 
 /** «Planta primera.pdf» → «Planta primera». */
 export function nombreDeArchivo(archivo: string): string {
-  return archivo.replace(/\.pdf$/i, '').trim() || 'Plano';
+  return nombreSinExtension(archivo);
 }
+
+/** Cómo se llama el fichero al hablar de él: «PDF», «DWG» o «DXF». */
+const NOMBRE_FICHERO: Record<FicheroPlano, string> = { pdf: 'PDF', dwg: 'DWG', dxf: 'DXF' };
 
 function leerArchivo(file: Blob): Promise<ArrayBuffer> {
   return new Promise((resolve, reject) => {
@@ -139,8 +155,9 @@ function avisoTamano(file: File, nombre: string): string | undefined {
 
 async function leerYHuella(
   file: File,
+  nombre: string,
   onFase: Fase,
-): Promise<{ bytes: ArrayBuffer; huella: string } | Fallo> {
+): Promise<{ bytes: ArrayBuffer; huella: string; fichero: FicheroPlano } | Fallo> {
   onFase?.('leyendo');
   let bytes: ArrayBuffer;
   try {
@@ -149,8 +166,41 @@ async function leerYHuella(
     return { kind: 'error', texto: 'No se pudo leer el archivo.' };
   }
   if (bytes.byteLength === 0) return { kind: 'error', texto: 'El archivo está vacío.' };
+  // Por su firma; si no se reconoce, por su nombre, y si tampoco, como PDF (su
+  // motor dirá si está dañado, como siempre).
+  const fichero = tipoDeBytes(bytes) ?? ficheroPorNombre(nombre);
   onFase?.('huella');
-  return { bytes, huella: await calcularHuella(bytes) };
+  return { bytes, huella: await calcularHuella(bytes), fichero };
+}
+
+function ficheroPorNombre(nombre: string): FicheroPlano {
+  const ext = /\.(dwg|dxf)$/i.exec(nombre)?.[1]?.toLowerCase();
+  return ext === 'dwg' || ext === 'dxf' ? ext : 'pdf';
+}
+
+/** Lo que un dibujo CAD trae de más: su escala por página y sus avisos. */
+interface DatosCad {
+  escalas: Record<number, Escala>;
+  aviso?: string;
+}
+
+function datosCad(doc: DocPdf, nombre: string): DatosCad | null {
+  if (!esDocCad(doc)) return null;
+  const at = new Date().toISOString();
+  const es = doc.escalas();
+  const escalas: Record<number, Escala> = {};
+  es?.forEach((e, i) => {
+    escalas[i + 1] = { rev: nextCalRev(), mPorUnidad: e.mPorUnidad, n: e.n, at };
+  });
+  const avisos: string[] = [];
+  const u = doc.unidades();
+  if (!es)
+    avisos.push(
+      `No se sabe con seguridad en qué unidades está dibujado «${nombre}» (${u.unidad}, ${u.motivo}): calibra cada hoja con una medida que conozcas antes de medir.`,
+    );
+  const falta = doc.avisos().find((a) => a.startsWith('Falta la referencia externa'));
+  if (falta) avisos.push(falta);
+  return { escalas, ...(avisos.length ? { aviso: avisos.join(' ') } : {}) };
 }
 
 /** Abre el PDF (copia de los bytes: pdf.js se queda con el buffer), le pasa el
@@ -159,13 +209,26 @@ async function leerYHuella(
 async function abrirPdf<T>(
   bytes: ArrayBuffer,
   nombre: string,
+  fichero: FicheroPlano,
   onFase: Fase,
   usar: (doc: DocPdf) => Promise<T>,
-): Promise<{ paginas: number; valor: T } | Fallo> {
+): Promise<{ paginas: number; valor: T; cad: DatosCad | null } | Fallo> {
   onFase?.('abriendo');
   let doc: DocPdf;
+  const danado: Fallo =
+    fichero === 'pdf'
+      ? {
+          kind: 'error',
+          texto: `No se pudo leer «${nombre}» (dañado o no es un PDF). Ábrelo en otro visor y vuelve a guardarlo.`,
+        }
+      : {
+          kind: 'error',
+          texto: `No se pudo leer «${nombre}»: el ${NOMBRE_FICHERO[fichero]} está dañado o es de una versión que no se lee. Guárdalo desde el CAD como DWG o DXF de 2018 o anterior y vuelve a adjuntarlo.`,
+        };
   try {
-    doc = await motorPdf().abrir(bytes.slice(0), { signal: new AbortController().signal });
+    doc = await motorDe(tipoDePlano(fichero)).abrir(bytes.slice(0), {
+      signal: new AbortController().signal,
+    });
   } catch (e) {
     const tipo = e instanceof ErrorPdf ? e.tipo : 'danado';
     if (tipo === 'contrasena')
@@ -176,10 +239,7 @@ async function abrirPdf<T>(
         kind: 'error',
         texto: `No se pudo abrir «${nombre}»: ${(e as ErrorPdf).causa ?? 'el motor de PDF no responde'}.`,
       };
-    return {
-      kind: 'error',
-      texto: `No se pudo leer «${nombre}» (dañado o no es un PDF). Ábrelo en otro visor y vuelve a guardarlo.`,
-    };
+    return danado;
   }
   try {
     if (doc.paginas > MAX_PAGINAS)
@@ -187,12 +247,9 @@ async function abrirPdf<T>(
         kind: 'error',
         texto: `«${nombre}» tiene ${doc.paginas} páginas: el máximo es 2 000.`,
       };
-    return { paginas: doc.paginas, valor: await usar(doc) };
+    return { paginas: doc.paginas, valor: await usar(doc), cad: datosCad(doc, nombre) };
   } catch {
-    return {
-      kind: 'error',
-      texto: `No se pudo leer «${nombre}» (dañado o no es un PDF). Ábrelo en otro visor y vuelve a guardarlo.`,
-    };
+    return danado;
   } finally {
     doc.cerrar();
   }
@@ -211,11 +268,12 @@ async function guardarBytes(
   huella: string,
   bytes: ArrayBuffer,
   nombre: string,
+  fichero: FicheroPlano,
   onFase: Fase,
 ): Promise<Fallo | null> {
   onFase?.('guardando');
   try {
-    await guardarPlano(huella, bytes, 'application/pdf', nombre);
+    await guardarPlano(huella, bytes, MIME_PLANO[fichero], nombre);
   } catch (e) {
     if (esCuotaLlena(e)) {
       const esp = await espacioNavegador();
@@ -224,7 +282,7 @@ async function guardarBytes(
         texto: `No queda espacio en el navegador${esp ? ` (usados ${gb(esp.usado)})` : ''}. Quita planos que no uses o usa «Liberar espacio» en la lista de planos.`,
       };
     }
-    return { kind: 'error', texto: 'No se pudo guardar el PDF en este navegador.' };
+    return { kind: 'error', texto: 'No se pudo guardar el plano en este navegador.' };
   }
   usePlanoUiStore.getState().setDisponible(huella, true);
   return null;
@@ -260,9 +318,9 @@ export async function adjuntarPlano(
   if (malo) return malo;
   const aviso = avisoTamano(file, nombre);
 
-  const leido = await leerYHuella(file, opts.onFase);
+  const leido = await leerYHuella(file, nombre, opts.onFase);
   if (esFallo(leido)) return leido;
-  const { bytes, huella } = leido;
+  const { bytes, huella, fichero } = leido;
 
   // ¿Ya conocemos estos bytes en esta obra?
   const vivos = planosVivos();
@@ -270,8 +328,10 @@ export async function adjuntarPlano(
     const d = vivos.find((p) => p.id === opts.destino);
     if (!d) return { kind: 'no-identico', encaja: false };
     if (d.huella !== huella) {
+      // Un PDF no vale para un plano CAD, ni al revés.
+      if (tipoDePlano(fichero) !== d.tipo) return { kind: 'no-identico', encaja: false };
       // [A1] Otro PDF: ¿se puede usar para este plano? (se decide en la interfaz)
-      const a = await abrirPdf(bytes, nombre, opts.onFase, (doc) => encajaEn(doc, d));
+      const a = await abrirPdf(bytes, nombre, fichero, opts.onFase, (doc) => encajaEn(doc, d));
       return esFallo(a) ? a : { kind: 'no-identico', encaja: a.valor };
     }
   }
@@ -284,10 +344,11 @@ export async function adjuntarPlano(
       return { kind: 'duplicado', planoId: mismo.id, nombre: mismo.nombre };
   }
 
-  const abierto = await abrirPdf(bytes, nombre, opts.onFase, async () => undefined);
+  const abierto = await abrirPdf(bytes, nombre, fichero, opts.onFase, async () => undefined);
   if (esFallo(abierto)) return abierto;
+  const avisos = [aviso, abierto.cad?.aviso].filter(Boolean).join(' ') || undefined;
   return bajoCandado(async (): Promise<ResultadoAdjuntar> => {
-    const guardado = await guardarBytes(huella, bytes, nombre, opts.onFase);
+    const guardado = await guardarBytes(huella, bytes, nombre, fichero, opts.onFase);
     if (guardado) return guardado;
 
     // Los bytes ya están: si la obra cambió, no se publica nada (se quedan guardados).
@@ -300,20 +361,20 @@ export async function adjuntarPlano(
     }
     const meta: PlanoMeta = {
       id: nextPlanoId(),
-      tipo: 'pdf',
+      tipo: tipoDePlano(fichero),
       nombre: nombreDeArchivo(nombre),
       archivo: nombre,
       tamano: bytes.byteLength,
       huella,
       paginas: abierto.paginas,
-      escalas: {},
+      escalas: abierto.cad?.escalas ?? {},
     };
     const res = obra.attachPlano({ meta, expect: { docToken }, nuevo: opts.nuevo });
     const planoId = res.ids[0];
     if (!planoId)
       return { kind: 'error', texto: 'No se pudo añadir el plano a la obra (máximo 200 planos).' };
     ui.abrirPlano(planoId, 1);
-    return { kind: 'ok', planoId, revivido: planoId !== meta.id, ...(aviso ? { aviso } : {}) };
+    return { kind: 'ok', planoId, revivido: planoId !== meta.id, ...(avisos ? { aviso: avisos } : {}) };
   });
 }
 
@@ -334,30 +395,46 @@ export async function adjuntarRevision(
   const viejo = planosVivos().find((p) => p.id === opts.sustituye && !p.quitado);
   if (!viejo) return { kind: 'error', texto: 'Ese plano ya no está en la obra.' };
 
-  const leido = await leerYHuella(file, opts.onFase);
+  const leido = await leerYHuella(file, nombre, opts.onFase);
   if (esFallo(leido)) return leido;
   if (leido.huella === viejo.huella)
     return {
       kind: 'error',
-      texto: `Es el mismo PDF que «${nombreConRevision(viejo)}»: una revisión es otro PDF.`,
+      texto:
+        leido.fichero === 'pdf'
+          ? `Es el mismo PDF que «${nombreConRevision(viejo)}»: una revisión es otro PDF.`
+          : `Es el mismo dibujo que «${nombreConRevision(viejo)}»: una revisión es otro fichero.`,
     };
-  const abierto = await abrirPdf(leido.bytes, nombre, opts.onFase, async () => undefined);
+  const abierto = await abrirPdf(
+    leido.bytes,
+    nombre,
+    leido.fichero,
+    opts.onFase,
+    async () => undefined,
+  );
   if (esFallo(abierto)) return abierto;
+  const avisos = [aviso, abierto.cad?.aviso].filter(Boolean).join(' ') || undefined;
   return bajoCandado(async (): Promise<ResultadoRevision> => {
-    const guardado = await guardarBytes(leido.huella, leido.bytes, nombre, opts.onFase);
+    const guardado = await guardarBytes(
+      leido.huella,
+      leido.bytes,
+      nombre,
+      leido.fichero,
+      opts.onFase,
+    );
     if (guardado) return guardado;
 
     const obra = useObraStore.getState();
     if (obra.docToken !== docToken) return { kind: 'cancelado' };
     const meta: PlanoMeta = {
       id: nextPlanoId(),
-      tipo: 'pdf',
+      tipo: tipoDePlano(leido.fichero),
       nombre: viejo.nombre,
       archivo: nombre,
       tamano: leido.bytes.byteLength,
       huella: leido.huella,
       paginas: abierto.paginas,
-      escalas: {},
+      escalas: abierto.cad?.escalas ?? {},
     };
     const res = obra.attachPlanoRevision({ meta, sustituye: viejo.id, expect: { docToken } });
     const planoId = res.ids[0];
@@ -374,7 +451,7 @@ export async function adjuntarRevision(
       .planos.find((p): p is PlanoMeta => planoLegible(p) && p.id === planoId)!;
     const ui = usePlanoUiStore.getState();
     ui.abrirPlano(planoId, Math.min(ui.planoId === viejo.id ? ui.pagina : 1, abierto.paginas));
-    return { kind: 'ok', planoId, revision: nuevo.revision ?? '', ...(aviso ? { aviso } : {}) };
+    return { kind: 'ok', planoId, revision: nuevo.revision ?? '', ...(avisos ? { aviso: avisos } : {}) };
   });
 }
 
@@ -394,13 +471,22 @@ export async function usarPdfParaPlano(
   const plano = planosVivos().find((p) => p.id === opts.planoId && !p.quitado);
   if (!plano) return { kind: 'error', texto: 'Ese plano ya no está en la obra.' };
 
-  const leido = await leerYHuella(file, opts.onFase);
+  const leido = await leerYHuella(file, nombre, opts.onFase);
   if (esFallo(leido)) return leido;
-  const abierto = await abrirPdf(leido.bytes, nombre, opts.onFase, (doc) => encajaEn(doc, plano));
+  if (tipoDePlano(leido.fichero) !== plano.tipo) return { kind: 'no-encaja' };
+  const abierto = await abrirPdf(leido.bytes, nombre, leido.fichero, opts.onFase, (doc) =>
+    encajaEn(doc, plano),
+  );
   if (esFallo(abierto)) return abierto;
   if (leido.huella !== plano.huella && !abierto.valor) return { kind: 'no-encaja' };
   return bajoCandado(async (): Promise<ResultadoReenlace> => {
-    const guardado = await guardarBytes(leido.huella, leido.bytes, nombre, opts.onFase);
+    const guardado = await guardarBytes(
+      leido.huella,
+      leido.bytes,
+      nombre,
+      leido.fichero,
+      opts.onFase,
+    );
     if (guardado) return guardado;
 
     const obra = useObraStore.getState();

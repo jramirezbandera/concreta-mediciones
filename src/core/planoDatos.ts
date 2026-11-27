@@ -85,7 +85,7 @@ export function planoLegible(x: unknown): x is PlanoMeta {
   if (!isRecord(x)) return false;
   return (
     texto(x.id) &&
-    (x.tipo === 'pdf' || x.tipo === 'imagen') &&
+    (x.tipo === 'pdf' || x.tipo === 'imagen' || x.tipo === 'cad') &&
     texto(x.nombre) &&
     texto(x.archivo) &&
     finito(x.tamano) &&

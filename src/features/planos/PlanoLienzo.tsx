@@ -66,6 +66,18 @@ export interface Ancla {
   nodo: ReactNode;
 }
 
+/** [C1] Lo que midió el agente con una línea sobre un dibujo CAD: sus trazos y
+ *  sus símbolos, en puntos de página. No se edita: solo se ve. */
+export interface MarcaCapa {
+  lineId: string;
+  /** Nº de la línea en su partida (insignia). */
+  numero: number;
+  trazos: Punto[][];
+  puntos: Punto[];
+  /** El técnico aún no la ha dado por buena. */
+  propuesta: boolean;
+}
+
 export interface MetaClic {
   px: number;
   mayus: boolean;
@@ -103,6 +115,8 @@ export function PlanoLienzo({
   precargar = [],
   cursorTeclado = null,
   borrador = null,
+  marcas = [],
+  revision = 0,
 }: {
   apiRef: Ref<LienzoApi>;
   doc: DocPdf;
@@ -132,6 +146,11 @@ export function PlanoLienzo({
   cursorTeclado?: Punto | null;
   /** [A1] El borrador de esta página (§5.8), atenuado: lo que ofrece el aviso. */
   borrador?: Omit<DibujoCapa, 'cruce' | 'resta'> | null;
+  /** [C1] Lo que midió el agente sobre el dibujo, en esta página. */
+  marcas?: MarcaCapa[];
+  /** [C1] Cambia cuando el documento se pinta distinto (capas de un dibujo
+   *  CAD encendidas o apagadas): se vuelve a pintar. */
+  revision?: number;
 }) {
   const cajaRef = useRef<HTMLDivElement>(null);
   const baseRef = useRef<HTMLCanvasElement>(null);
@@ -287,7 +306,7 @@ export function PlanoLienzo({
     return () => {
       ac.abort();
     };
-  }, [doc, n, info, W, H, intento, sAjuste]);
+  }, [doc, n, info, W, H, intento, sAjuste, revision]);
 
   // Liberar los lienzos al cambiar de página (o desmontar).
   useEffect(() => {
@@ -351,7 +370,7 @@ export function PlanoLienzo({
       clearTimeout(t);
       ac.abort();
     };
-  }, [vista, tam, doc, n, info, W, H]);
+  }, [vista, tam, doc, n, info, W, H, revision]);
 
   /* ---- rueda: desplazar o zoom al cursor (listener nativo, no pasivo) ------- */
   useEffect(() => {
@@ -529,6 +548,43 @@ export function PlanoLienzo({
     );
   };
 
+  const pintarMarca = (m: MarcaCapa) => {
+    const ancla = m.puntos[0] ?? m.trazos[0]?.[0];
+    const clases = [
+      styles.marca,
+      m.propuesta ? styles.marcaPropuesta : '',
+      m.lineId === destacada ? styles.formaDestacada : '',
+    ].join(' ');
+    return (
+      <g key={m.lineId} className={clases} data-marca={m.lineId}>
+        {m.trazos.map((t, i) => (
+          <path key={i} d={ruta(t, false)} className={styles.marcaTrazo} />
+        ))}
+        {m.puntos.map((p, i) => {
+          const [x, y] = aPantalla(p);
+          return <circle key={i} cx={x} cy={y} r={7} className={styles.marcaPunto} />;
+        })}
+        {ancla &&
+          (() => {
+            const [x, y] = aPantalla(ancla);
+            return (
+              <g transform={`translate(${(x + 14).toFixed(1)} ${(y - 14).toFixed(1)})`} className={styles.insignia}>
+                <rect x={-9} y={-9} width={m.propuesta ? 30 : 18} height={18} rx={4} />
+                <text x={0} y={4} textAnchor="middle">
+                  {m.numero}
+                </text>
+                {m.propuesta && (
+                  <text x={13} y={4} textAnchor="middle">
+                    ?
+                  </text>
+                )}
+              </g>
+            );
+          })()}
+      </g>
+    );
+  };
+
   const cotaCapa = (t: TramoCota, clase: string | undefined) =>
     t.a ? (
       <g className={clase}>
@@ -583,6 +639,7 @@ export function PlanoLienzo({
             <line x1="0" y1="0" x2="0" y2="7" className={styles.rayadoLinea} />
           </pattern>
         </defs>
+        {marcas.map(pintarMarca)}
         {formas.map(pintarForma)}
         {calibrar && cotaCapa(calibrar, styles.cota)}
         {borrador && borrador.puntos.length > 0 && (

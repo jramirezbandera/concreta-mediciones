@@ -22,6 +22,7 @@ import { shallow } from 'zustand/shallow';
 import type { ImportedObra } from '../core/bc3import';
 import type { FuenteOficial } from '../core/types';
 import { huellasEnUso, planoLegible } from '../core/planoDatos';
+import { MIME_PLANO, tipoDeBytes } from '../core/planoTipo';
 import {
   SCHEMA_VERSION,
   blankObraData,
@@ -822,7 +823,7 @@ async function restaurarZipImpl(
     if ((await calcularHuella(bytes)) !== h) return (await yaEsta(h)) ? 'ok' : 'huella';
     try {
       const nombre = copia.data.planos.find((p) => planoLegible(p) && p.huella === h) as { archivo?: string } | undefined;
-      if ((await restaurarPlano(h, bytes, 'application/pdf', token, nombre?.archivo)).nuevo)
+      if ((await restaurarPlano(h, bytes, MIME_PLANO[tipoDeBytes(bytes) ?? 'pdf'], token, nombre?.archivo)).nuevo)
         nuevos.push({ huella: h, tamano: bytes.byteLength });
       return 'ok';
     } catch (e) {

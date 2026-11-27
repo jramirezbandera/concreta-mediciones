@@ -155,6 +155,7 @@ Lo que hay que saber:
 - **Para corregir una medida,** borra sus líneas con `borrar_lineas` y vuelve a medir con la consulta buena. No retoques la cantidad con `editar_linea`: la línea quedaría marcada como retocada a mano.
 - **Un recinto «(sin nombre)»** no tiene rótulo dentro. Suele ser la muestra de la leyenda o un recinto partido en dos: míralo antes de dejarlo en la medición.
 - **`remedir`** repite las medidas guardadas, de toda la obra o de una partida (`ref`). Da, línea a línea, lo que dio el plano y lo que da ahora, y las hojas o recintos nuevos que no tienen línea. Con `plano`, sobre otro dibujo: la revisión que ha mandado el arquitecto.
+- **Para que el técnico lo vea en el plano,** que adjunte ese mismo DWG o DXF en la app (botón «Planos»). Lo que midió cada línea sale marcado en su hoja, y él la da por buena viéndola. Díselo al terminar de medir.
 - **El dibujo, mejor en la carpeta de la obra** o en una de dentro. La línea guarda su ruta desde ahí. Si está en otro disco no la guarda, y `remedir` necesita que le des `plano`.
 
 ## La app

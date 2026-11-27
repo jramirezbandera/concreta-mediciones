@@ -236,7 +236,8 @@ export const createPlanosSlice: ObraSlice<PlanosSlice> = (set, get) => ({
     const nuevo = JSON.parse(JSON.stringify(meta)) as PlanoMeta;
     nuevo.sustituye = sustituye;
     nuevo.revision = meta.revision?.trim() || siguienteRevision(viejo.revision);
-    nuevo.escalas = {}; // otro PDF: se calibra de nuevo
+    // Otro PDF: se calibra de nuevo. Un dibujo CAD trae su escala.
+    if (nuevo.tipo !== 'cad') nuevo.escalas = {};
     // Las etiquetas de página («PB») pasan a las páginas que existen en la revisión.
     const etiquetas = Object.entries(viejo.etiquetas ?? {}).filter(([k]) => paginaValida(k, nuevo.paginas));
     if (!nuevo.etiquetas && etiquetas.length) nuevo.etiquetas = Object.fromEntries(etiquetas);

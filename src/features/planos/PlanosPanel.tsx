@@ -10,6 +10,7 @@ import { Icon, Modal } from '../../components';
 import { fmtNum } from '../../core/money';
 import { escalaDe, etiquetaDe, origenLegible, planoLegible } from '../../core/planoDatos';
 import { DESVIACION_MAX } from '../../core/planoGeom';
+import { ACEPTA_PLANOS, RE_NOMBRE_PLANO } from '../../core/planoTipo';
 import { lineasConOtraEscala } from '../../core/planoRecalculo';
 import { nombreConRevision, revisionMasNueva } from '../../core/planoRevision';
 import { desviacionCajetin } from '../../core/planoTexto';
@@ -95,6 +96,8 @@ export function PlanosPanel({
   }, [planosRaw, docToken]);
 
   const [menu, setMenu] = useState<'plano' | 'pagina' | 'mas' | null>(null);
+  /** [C1] Los títulos de las hojas de un dibujo CAD (los pone el visor al abrirlo). */
+  const titulos = usePlanoUiStore((s) => (s.planoId ? s.titulos[s.planoId] : undefined));
   const [dialogo, setDialogo] = useState<'renombrar' | 'etiquetas' | 'quitar' | null>(null);
   const cabeceraRef = useRef<HTMLDivElement>(null);
   // Un menú abierto se cierra al pulsar fuera de la cabecera o con Esc.
@@ -208,7 +211,12 @@ export function PlanosPanel({
                         setMenu(null);
                       }}
                     >
-                      {[etiquetaDe(plano, n) ?? `Pág. ${n}`, e ? `${textoEscala(e.n)} ✓` : 'sin calibrar', med ? `${med} ${med === 1 ? 'medida' : 'medidas'}` : null]
+                      {[
+                        etiquetaDe(plano, n) ?? `Pág. ${n}`,
+                        titulos?.[n - 1] || null,
+                        e ? `${textoEscala(e.n)} ✓` : 'sin calibrar',
+                        med ? `${med} ${med === 1 ? 'medida' : 'medidas'}` : null,
+                      ]
                         .filter(Boolean)
                         .join(' · ')}
                     </button>
@@ -333,7 +341,7 @@ export function PlanosPanel({
       <input
         ref={adjuntar.inputRef}
         type="file"
-        accept="application/pdf,.pdf"
+        accept={ACEPTA_PLANOS}
         hidden
         aria-label="Adjuntar plano PDF"
         onChange={(e) => {
@@ -345,7 +353,7 @@ export function PlanosPanel({
       <input
         ref={adjuntar.revisionRef}
         type="file"
-        accept="application/pdf,.pdf"
+        accept={ACEPTA_PLANOS}
         hidden
         aria-label="Adjuntar revisión PDF"
         onChange={(e) => {
@@ -470,7 +478,7 @@ function PlanosLista({
       }}
       onDragLeave={() => setEncima(false)}
       onDrop={(e) => {
-        const f = Array.from(e.dataTransfer.files).find((x) => /pdf$/i.test(x.type) || /\.pdf$/i.test(x.name));
+        const f = Array.from(e.dataTransfer.files).find((x) => /pdf$/i.test(x.type) || RE_NOMBRE_PLANO.test(x.name));
         setEncima(false);
         if (!f || readonly) return;
         e.preventDefault();
@@ -479,7 +487,10 @@ function PlanosLista({
     >
       <Icon name="plano" size={22} />
       <p className={styles.soltarTitulo}>Adjunta el PDF · Calibra con una cota · Mide</p>
-      <p className={styles.franjaTexto}>Suelta aquí el plano o elígelo. El PDF se queda en este navegador; en la obra solo va su huella.</p>
+      <p className={styles.franjaTexto}>
+        Suelta aquí el plano o elígelo: un PDF, o el dibujo en DWG o DXF, que llega con su escala. El fichero se queda en este
+        navegador; en la obra solo va su huella.
+      </p>
       <button type="button" className={`${styles.btn} ${styles.btnPrimario}`} disabled={readonly} onClick={onAdjuntar}>
         <Icon name="upload" size={14} /> Adjuntar plano
       </button>

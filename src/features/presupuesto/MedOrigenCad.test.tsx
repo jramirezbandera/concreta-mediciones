@@ -6,7 +6,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { NewCadLine } from '../../core/cadLineas';
 import { origenCadLegible } from '../../core/planoDatos';
-import type { OrigenCad, Partida } from '../../core/types';
+import type { OrigenCad, Partida, PlanoMeta } from '../../core/types';
 import { __resetPlanosForTests } from '../../persist/planos';
 import { fromSerializable, useObraStore, type ObraData } from '../../store';
 import { useMedUiStore } from '../../store/medUiStore';
@@ -120,6 +120,34 @@ describe('marcador de una línea medida sobre un DWG', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Desvincular del plano' }));
     expect(partida().med[1]!.origen).toBeUndefined();
     expect(partida().med[1]!.uds).toBe(30);
+  });
+
+  it('con el dibujo adjunto como plano, «Ver en plano» lo abre en su hoja', async () => {
+    panel();
+    fireEvent.click(await screen.findByRole('button', { name: /^Línea 3: propuesta/ }));
+    // Sin el dibujo en la obra, dice qué fichero adjuntar.
+    expect(screen.getByText(/Adjunta «proyecto.dwg» en Planos/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Ver en plano' })).toBeNull();
+
+    const meta: PlanoMeta = {
+      id: 'pl-cad',
+      tipo: 'cad',
+      nombre: 'proyecto',
+      archivo: 'proyecto.dwg',
+      tamano: 10,
+      huella: 'a'.repeat(64),
+      paginas: 14,
+      escalas: {},
+    };
+    st().attachPlano({ meta, expect: { docToken: st().docToken } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Ver en plano' }));
+    // La línea 3 es la de la hoja 8.
+    expect(usePlanoUiStore.getState()).toMatchObject({ planoId: 'pl-cad', pagina: 8 });
+    expect(usePlanoUiStore.getState().destacar).toMatchObject({
+      planoId: 'pl-cad',
+      lineId: partida().med[2]!.id,
+    });
+    expect(st().lateral).toBe('planos');
   });
 
   it('se ve aunque el visor de planos esté apagado', async () => {

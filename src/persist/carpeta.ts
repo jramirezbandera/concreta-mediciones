@@ -44,6 +44,7 @@ import { get as idbGet, set as idbSet } from 'idb-keyval';
 import { shallow } from 'zustand/shallow';
 import { create } from 'zustand';
 import { huellasEnUso } from '../core/planoDatos';
+import { FICHEROS_PLANO, MIME_PLANO, tipoDeBytes, type FicheroPlano } from '../core/planoTipo';
 import { compararObras } from '../agente/cambios';
 import {
   autoria,
@@ -738,9 +739,16 @@ export function quedarmeConLaMia(): Promise<void> {
 
 /* ---- planos ---------------------------------------------------------------------- */
 
-const nombrePlano = (h: string) => `${h}.pdf`;
+/** `planos/<huella>.pdf`, `.dwg` o `.dxf`: la extensión, la del fichero de verdad. */
+const nombrePlano = (h: string, ext: FicheroPlano = 'pdf') => `${h}.${ext}`;
 
-/** Los PDF de la obra que aún no están en `planos/` de la carpeta. */
+/** ¿Está ya el plano en la carpeta, con la extensión que sea? */
+async function existePlano(d: Directorio, h: string): Promise<boolean> {
+  for (const ext of FICHEROS_PLANO) if (await existe(d, nombrePlano(h, ext))) return true;
+  return false;
+}
+
+/** Los planos de la obra (PDF y dibujos CAD) que aún no están en `planos/` de la carpeta. */
 async function llevarPlanos(a: Activo): Promise<void> {
   if (!valido(a)) return;
   const huellas = huellasEnUso(toSerializable(useObraStore.getState()));
@@ -748,16 +756,16 @@ async function llevarPlanos(a: Activo): Promise<void> {
   try {
     const d = await a.v.dir.getDirectoryHandle('planos', { create: true });
     for (const h of huellas) {
-      if (await existe(d, nombrePlano(h))) continue;
+      if (await existePlano(d, h)) continue;
       const bytes = await leerBytes(h);
-      if (bytes) await escribirTexto(d, nombrePlano(h), bytes);
+      if (bytes) await escribirTexto(d, nombrePlano(h, tipoDeBytes(bytes) ?? 'pdf'), bytes);
     }
   } catch {
     // sin planos en la carpeta: la obra sigue
   }
 }
 
-/** Los PDF que trae la obra de la carpeta y aún no están en el navegador. */
+/** Los planos que trae la obra de la carpeta y aún no están en el navegador. */
 async function traerPlanos(a: Activo, data: ObraData): Promise<void> {
   const huellas = huellasEnUso(data);
   if (huellas.length === 0) return;
@@ -770,9 +778,13 @@ async function traerPlanos(a: Activo, data: ObraData): Promise<void> {
   for (const h of huellas) {
     try {
       if (await tienePlano(h)) continue;
-      const f = await (await d.getFileHandle(nombrePlano(h))).getFile();
       const nombre = data.planos.find((p) => p.huella === h)?.archivo;
-      await guardarPlano(h, await f.arrayBuffer(), 'application/pdf', nombre);
+      for (const ext of FICHEROS_PLANO) {
+        if (!(await existe(d, nombrePlano(h, ext)))) continue;
+        const f = await (await d.getFileHandle(nombrePlano(h, ext))).getFile();
+        await guardarPlano(h, await f.arrayBuffer(), MIME_PLANO[ext], nombre);
+        break;
+      }
     } catch {
       // ese plano no está en la carpeta: el visor lo dirá al abrirlo
     }

@@ -71,6 +71,9 @@ export interface PlanoUiState {
   insercion: { partidaId: string; afterId: string | null } | null;
   /** ¿Están los bytes de cada huella en este navegador? (ausente = sin mirar). */
   disponibles: Record<string, boolean>;
+  /** [C1] El título de cada hoja de un dibujo CAD, por plano: lo pone el visor
+   *  al abrirlo (no va en la obra) y lo enseña el selector de páginas. */
+  titulos: Record<string, string[]>;
   destacar: Destacar | null;
   /** «Volver a medir» pedido desde el marcador de una línea. */
   remedir: { lineId: string; nonce: number } | null;
@@ -90,6 +93,7 @@ export interface PlanoUiState {
   usarPartida: (planoId: string, partidaId: string) => void;
   setInsercion: (i: { partidaId: string; afterId: string | null } | null) => void;
   setDisponible: (huella: string, v: boolean) => void;
+  setTitulos: (planoId: string, titulos: string[]) => void;
   pedirDestacar: (d: Omit<Destacar, 'nonce'>) => void;
   pedirRemedir: (lineId: string) => void;
   limpiarRemedir: () => void;
@@ -116,6 +120,7 @@ const INICIAL = {
   recientes: {},
   insercion: null,
   disponibles: {},
+  titulos: {},
   destacar: null,
   remedir: null,
   pedido: null,
@@ -153,6 +158,7 @@ export const usePlanoUiStore = create<PlanoUiState>((set, get) => ({
   setInsercion: (insercion) => set({ insercion }),
   setDisponible: (huella, v) =>
     set((s) => (s.disponibles[huella] === v ? s : { disponibles: { ...s.disponibles, [huella]: v } })),
+  setTitulos: (planoId, titulos) => set((s) => ({ titulos: { ...s.titulos, [planoId]: titulos } })),
   pedirDestacar: (d) => set({ destacar: { ...d, nonce: ++nonce }, planoId: d.planoId, pagina: d.pagina }),
   pedirRemedir: (lineId) => set({ remedir: { lineId, nonce: ++nonce } }),
   limpiarRemedir: () => set({ remedir: null }),
