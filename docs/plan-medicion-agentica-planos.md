@@ -1,6 +1,7 @@
 # Plan · Medir sobre planos, para el técnico y para el agente
 
 > **Fecha:** 2026-11-27. **Estado:** propuesta para discutir. Nada decidido ni hecho.
+> Repasada contra el código el mismo día: lo que cambió está en §13.
 >
 > **Origen:** un vídeo sobre medir con Claude y zzTakeoff por MCP, y la conversación del
 > 2026-11-27. Lo que dijo el usuario:
@@ -28,40 +29,89 @@
 6. **Plantillas de la oficina:** la misma estructura en todas las obras, con sus
    descompuestos.
 
-## 1. Lo que hay hoy
+## 1. Lo que hay hoy (comprobado en el código)
 
-- **Visor de PDF** (Etapa A de `docs/plan-medir-planos-pdf.md`, en producción):
-  - calibrar por página (la escala del plano o una cota, con otra cota de comprobación);
-  - cuatro herramientas: longitud, superficie, rectángulo y recuento, con dimensiones
-    fijas y restar;
-  - cada medida entra como una línea con su `origen` (plano, página, puntos y
-    calibración); desde la línea se vuelve con «Ver en plano»;
-  - recalcular al recalibrar, revisiones del plano, borradores y «Añadir también a…».
-- **Etapa B pendiente:**
-  - imán a la geometría vectorial (el adaptador ya da los `trazados`);
-  - capa de toda la obra con leyenda;
-  - editar vértices;
-  - PNG/JPG como plano.
-- **El agente (MCP `concreta-mediciones`, `src/agente`):**
-  - herramientas `obra`, `resumen`, `arbol`, `partida`, `buscar`, `buscar_base`,
-    `validar`, `editar`, `seleccion` y `abrir_app`;
-  - la guía (`src/agente/guia.md`) dice hoy: «Medir sobre el plano calibrado lo hace el
-    técnico en la app»;
-  - `editar` no puede tocar el descompuesto de una partida: solo `set_precio`, que fija
-    el precio y se salta el descompuesto.
-- **El análisis de IA sobre planos** de `TODOS.md` (2026-10-20). Sigue valiendo: la IA
-  señala y el código mide. Nunca capturas y clics por píxeles.
-- **Concreta FEM** lee DXF (`src/dxf/lector.ts`) y DWG de R14 a 2018 (`src/dwg/`,
-  portado de ACadSharp, MIT), sin dependencias. `aplanarDxf` deshace los `INSERT` en
-  líneas para dibujarlos. Para contar eso pierde lo que hace falta: el nombre del
-  bloque, su punto y sus atributos. Además se salta los sombreados (`HATCH`).
+### El visor de PDF
+
+Etapa A de `docs/plan-medir-planos-pdf.md`, en producción.
+
+- **Calibrar, por página.** La escala del cajetín ya se lee (`core/planoTexto`,
+  `escalaDeclarada`) y se ofrece con un clic: «El plano dice 1:100 (A3): úsala…». Si
+  no la hay, se teclea o se marca una cota. Otra cota la comprueba.
+- **Cuatro herramientas:** longitud, superficie, rectángulo y recuento, con dimensiones
+  fijas y restar. Recuento ya funciona sin escala.
+- **Cada medida es una línea con su `origen`** (plano, página, puntos y calibración).
+  Desde la línea se vuelve con «Ver en plano».
+- Recalcular al recalibrar, revisiones del plano, borradores y «Añadir también a…».
+- **Hay que abrir una partida antes de medir** («Abre una partida para medir»).
+
+### Lo que dicen los planos reales
+
+`planosReales.node.test.ts` mide sobre los PDF de `ejemplos pdf/` (fuera de git):
+
+- **Ya empareja cada texto de cota («3,45») con su línea de cota.** Calibra con la más
+  larga, comprueba con otra y mide las demás dentro de 2 cm + 0,5 %. Pasa en cinco
+  páginas de un proyecto básico real. Ese código está en la prueba, no en la app.
+- **En esos planos el cajetín está dibujado, sin texto:** no se lee ninguna escala.
+  Leer el cajetín no basta.
+- **Un mismo PDF lleva páginas a escalas distintas** (1:100 y 1:150), y una página
+  puede traer detalles a otra escala.
+- **Hay cotas cuyo texto no cuadra con su línea** (escritas a mano). Hasta un 5 %.
+- **Hay páginas muy pesadas** (1,3 millones de operaciones) y páginas ráster.
+
+### Pendiente de la Etapa B
+
+- El imán a la geometría vectorial. El adaptador declara `trazados?()`
+  (`pdfTipos.ts`), **pero no lo implementa**: los tramos del PDF solo se sacan dentro de
+  la prueba de arriba.
+- La capa de toda la obra con leyenda, editar vértices y PNG/JPG como plano.
+
+### El agente
+
+MCP `concreta-mediciones`, en `src/agente`.
+
+- Herramientas: `obra`, `resumen`, `arbol`, `partida`, `buscar`, `buscar_base`,
+  `validar`, `editar`, `seleccion` y `abrir_app`.
+- **Trabaja sobre la obra en una carpeta,** y ahí los planos están en
+  `planos/<huella>.pdf`. El MCP puede leerlos. Una obra que solo está en el navegador
+  no la ve.
+- `docs/plan-agente-carpeta.md` (§6) ya diseñó una herramienta `planos` (planos,
+  páginas, escala y ruta del PDF). No se hizo.
+- `seleccion` ya da el plano y la página que el técnico tiene abiertos.
+- La guía dice hoy: «Medir sobre el plano calibrado lo hace el técnico en la app».
+- `editar` no toca el descompuesto: solo `set_precio`, que fija el precio y se lo
+  salta.
+- `buscar_base` indexa partidas, no recursos sueltos.
+
+### El asistente de dentro de la app
+
+`src/ai`, con Gemini `flash-lite` y salida estructurada. El análisis de `TODOS.md`
+(2026-10-20) dice que para medir sobre planos hace falta un modelo de gama alta, y que
+la IA señala y el código mide (nunca capturas y clics por píxeles). Sigue valiendo.
+
+### El lector de Concreta FEM
+
+`src/dxf` y `src/dwg` (R14 a 2018, portado de ACadSharp, MIT), sin dependencias.
+
+- **Da los handles:** el código 5 en DXF y `Dwg.handles` en DWG, para las entidades
+  del espacio modelo.
+- **`aplanarDxf` deshace los `INSERT` en líneas** para dibujarlos. Para contar eso
+  pierde el nombre del bloque, su punto y sus atributos.
+- **Los sombreados (`HATCH`) no se leen.** En DXF están los pares en crudo. En DWG
+  solo se cuenta el tipo: su geometría habría que portarla de ACadSharp.
+- **Los datos extendidos (EED) se saltan.** Sin ellos, un bloque dinámico es un
+  `*U12` sin nombre.
+- **El espacio papel no se lee.** Para medir basta el espacio modelo, pero ahí no hay
+  cajetín ni escala, y todas las plantas van juntas en el mismo dibujo.
+- **Las unidades ya se proponen por el tamaño del dibujo** (`proponerUnidades` e
+  `insunitsDistintas`, en `editor/dibujo/plantilla.ts`), porque `$INSUNITS` falta o
+  miente a menudo.
 
 ## 2. Principios
 
-1. **El número lo da el motor, nunca se teclea.** Ni el agente ni el asistente escriben
-   una cantidad medida. Piden una medida (una consulta o unos vértices) y es el código
-   el que mide y escribe la línea. Es la misma regla que FEM («No produces ningún número
-   de cálculo»).
+1. **El número lo da el motor, nunca se teclea.** El agente no escribe una cantidad
+   medida. Pide una medida (una consulta o unos vértices) y es el código el que mide y
+   escribe la línea. Es la misma regla que FEM («No produces ningún número de cálculo»).
 2. **Cada línea dice de dónde sale:** plano, entidades o vértices, y la consulta.
    Marcarla en el plano es pintar ese origen.
 3. **Lo que hace el técnico y lo que hace el agente es lo mismo.** Las mismas
@@ -70,77 +120,89 @@
 4. **Primero se elige la partida, luego se mide.** La unidad de la partida de base dice
    qué se mide (ud → recuento, m → longitud, m² → área), y su descripción suele traer el
    criterio de medición.
-5. **Lo que pide el técnico se reduce a decidir.** La escala, las capas, las zonas y las
+5. **Al técnico se le pide decidir, no teclear.** La escala, las capas, las zonas y las
    partidas se le proponen. Él dice «sí» o corrige.
+6. **Lo dudoso falla con un aviso, no con un número.** Un recinto que no cierra o una
+   escala que no cuadra se dicen. Nunca se da un área o una longitud «aproximada».
 
-## 3. El modo plano en la app (lo primero)
+## 3. El modo plano en la app
 
 Es lo que más pidió el usuario y sirve con o sin agente.
 
-### 3.1 La escala, sin lío
+### 3.1 La base: los tramos del PDF
 
-Hoy el técnico tiene que entender estos conceptos:
-- la escala del plano;
-- la cota de calibración y la cota de comprobación;
-- la desviación en %;
-- «ajustada» y «no cuadra»;
-- una calibración por página y «Copiar escala» a otras páginas;
-- recalcular al recalibrar.
+La escala automática, el imán, el recinto con un clic y contar iguales salen todos de
+lo mismo: **los tramos vectoriales de la página.** Hoy solo se sacan en una prueba.
 
-La propuesta es que **la escala se proponga sola y se compruebe a la vista:**
+- Se implementa `trazados()` en el adaptador, con el código de la prueba.
+- En el worker, con un índice espacial: hay páginas de 1,3 millones de operaciones.
+- Una página ráster no tiene tramos: se dice («Esta página es una imagen: se mide a
+  mano») y todo lo demás sigue como hoy.
 
-1. **Detectarla.** Se lee el cajetín («E 1:100», «ESCALA 1/50», con `core/planoTexto`)
-   y se mira el tamaño del papel. Si sale, el visor abre la página ya con «Escala 1:100
-   (del cajetín)» y un botón de Cambiar. Sin pedir nada.
-2. **Comprobarla sola, siempre que se pueda.** En un PDF vectorial de CAD las cotas
-   son un texto («3,20») junto a una línea con flechas. Se buscan dos o tres y se
-   comparan con la escala:
-   - si cuadran, se ve «✓ comprobada con 3 cotas del plano»;
-   - si no, se ve un aviso con una sola pregunta (abajo).
-   El técnico no marca cotas salvo que quiera.
+### 3.2 La escala, sin lío
+
+Hoy el técnico ve una franja con mucho texto y tiene que entender: escala del plano,
+cota de calibración, cota de comprobación, precisión y desviación en %, «no cuadran»,
+«ajustada», «Copiar escala» a otras páginas, y la etiqueta de la página en el mismo
+sitio.
+
+La propuesta es que **la escala salga sola de las cotas del plano:**
+
+1. **Calibrar con las cotas, sin pedir nada.** Al abrir una página se emparejan sus
+   cotas con sus líneas (lo que ya hace la prueba con planos reales) y se toma la escala
+   del grupo dominante. El técnico ve «Escala 1:100 · comprobada con 14 cotas» y un
+   botón de Cambiar. No marca nada.
+2. **El cajetín pasa a confirmar.** Si además el cajetín dice 1:100, mejor. Si dice
+   otra cosa, sale la única pregunta (punto 5).
 3. **Una regla en el plano en vez de porcentajes.** Una barra de 1 m y de 5 m dibujada
-   a la escala activa, que se puede arrastrar junto a una puerta o un pasillo. Se ve al
-   momento si la escala está bien. Sustituye a la «cota de comprobación» como concepto.
-4. **Una sola escala por plano** por defecto, para todas las páginas iguales en tamaño
-   y escala del cajetín. Una página distinta solo se pregunta cuando de verdad lo es.
+   a la escala activa, que se arrastra junto a una puerta o un pasillo. Se ve al
+   momento si la escala está bien.
+4. **Cada página, la suya, sin que se note.** Las páginas de un PDF van a escalas
+   distintas, así que no vale una por plano. Pero como cada una se calibra sola,
+   «Copiar escala» deja de hacer falta. Si la página trae detalles a otra escala, se
+   avisa al medir dentro de uno.
 5. **Una sola pregunta cuando no cuadra:** «El cajetín dice 1:100, pero las cotas dan
    1:105. Probablemente el PDF se imprimió ajustado a la página. ¿Uso 1:105?».
-   Sin porcentajes en pantalla; el detalle, en «Más».
-6. **Sin escala, se mide igual.** Si no hay cajetín ni cotas, el primer clic con una
-   herramienta pide en el sitio: «Marca una medida que conozcas (una puerta, una cota)».
-   Las medidas de una página sin escala no quedan bloqueadas. Se guardan en unidades
-   de página y cuentan cuando haya escala; el modelo ya recalcula al recalibrar.
-7. **En un DWG/DXF no hay escala.** Las unidades son reales (`$INSUNITS`). Solo se
-   comprueba que no estén en mm o en cm cuando deberían ser m, con la anchura de una
-   puerta o de un bloque de puerta.
+   Sin porcentajes; el detalle, en «Más».
+6. **Sin cotas ni cajetín** (un escaneado, un croquis), se pide una sola cosa, como hoy
+   pero en una línea: «Marca una medida que conozcas» o teclear la escala.
+7. **La etiqueta de la página sale de la franja de calibrar.** Es otro asunto.
+8. **En un DWG/DXF no hay escala.** Solo se proponen las unidades (m, cm o mm) por el
+   tamaño del dibujo, con el código de FEM, y se enseña la misma regla para verlo.
 
-### 3.2 Herramientas
+**No se propone medir sin escala.** El `origen` de una longitud lleva la escala
+congelada (`OrigenConEscala`), así que una línea «pendiente de escala» sería un estado
+nuevo en el esquema y una cantidad a medias en el presupuesto. Con la escala
+automática casi nunca haría falta.
 
-Por orden de lo que ahorran:
+### 3.3 Herramientas
 
-1. **Imán a la geometría** (Etapa B, 1): a vértices, a puntos medios, a la arista más
-   cercana y a intersecciones. En DWG, a las entidades. Es lo que hace que medir sea
-   exacto sin zoom.
-2. **Recinto con un clic.** Se pincha dentro de una habitación y salen su área y su
-   perímetro, usando la región cerrada que la rodea (el contorno de los muros, o una
-   polilínea cerrada o un sombreado en DWG). Es lo que más trabajo ahorra en solados,
-   falsos techos, pinturas y rodapiés. Si el plano trae un texto de superficie
-   («SALÓN 24,30 m²»), se compara y se avisa si no cuadra.
-3. **Contar iguales.** Se pincha un símbolo y salen todas sus copias:
-   - en un DWG, el mismo bloque (en esa capa o en todas);
-   - en un PDF vectorial, el mismo trazado repetido.
-   Se puede limitar a una zona y excluir la leyenda y el cajetín.
-4. **Longitud por selección** (DWG): todas las líneas de una capa, o las de una zona.
+Por orden de lo que ahorran y de lo seguras que son:
+
+1. **Imán a la geometría:** a vértices, a puntos medios, a la arista más cercana y a
+   intersecciones. Es lo que hace que medir sea exacto sin zoom. Sale de §3.1.
+2. **Editar vértices** después de medir (Etapa B, 3). Imprescindible para corregir lo
+   que propone el agente.
+3. **Ortogonal con Mayús, y teclear una longitud** mientras se dibuja.
+4. **Contar iguales.** Se pincha un símbolo y salen todas sus copias. Se puede limitar
+   a una zona y excluir la leyenda y el cajetín.
+   - En un DWG es seguro: el mismo bloque, en esa capa o en todas.
+   - En un PDF hay que probarlo antes (§10, E0): depende de cómo exporte el CAD los
+     bloques.
+5. **Longitud por selección** (DWG): todas las líneas de una capa, o las de una zona.
    Para tabiquería, rodapié, canalizaciones o cerramiento. Con «× altura» para pasar a
    m² (la forma `longitudPorFactor` ya existe).
-5. **Editar vértices** (Etapa B, 3), mover un punto después de medir. Imprescindible
-   para corregir lo que propone el agente.
-6. **Ortogonal con Mayús, y teclear una longitud** mientras se dibuja.
+6. **Recinto con un clic.** Se pincha dentro de una habitación y salen su área y su
+   perímetro. Es lo que más ahorraría en solados, techos, pinturas y rodapiés, pero es
+   lo más arriesgado: en una planta las puertas abren huecos en el contorno y los muros
+   son líneas dobles. Hay que probarlo antes (E0). Mientras tanto:
+   - en un DWG, valen las polilíneas cerradas y los sombreados de superficie, si la
+     oficina los dibuja;
+   - en un PDF, la herramienta Superficie con imán ya es rápida.
+   Si el plano trae un texto de superficie («SALÓN 24,30 m²»), se compara con lo medido
+   y se avisa si no cuadra. Eso sí es seguro y vale con cualquier herramienta.
 
-### 3.3 Flujo
-
-Hoy hay que abrir una partida antes de medir («Abre una partida para medir»), con lo
-que medir obliga a ir y volver entre el presupuesto y el plano.
+### 3.4 Flujo
 
 1. **El panel «Qué medir»** a un lado del visor: las filas del plan de medición (§6).
    Al pinchar una fila pasa todo esto:
@@ -149,13 +211,14 @@ que medir obliga a ir y volver entre el presupuesto y el plano.
    - se enciende su capa (en DWG);
    - se ven en el plano solo sus medidas.
    Cada fila lleva su estado: pendiente, medida o comprobada. Es la lista del vídeo,
-   para el técnico y para el agente.
+   para el técnico y para el agente. Quita el ir y venir entre presupuesto y plano.
 2. **Medir primero y asignar después,** como alternativa: las medidas van a una
-   bandeja «sin partida» y se asignan después, con `SelectorPartida`, que ya existe.
+   bandeja «sin partida» y se asignan con `SelectorPartida`, que ya existe.
 3. **Zonas.** Se marcan una vez (plantas, recintos, «Nave norte») o se toman de los
-   textos de recinto del plano. Cada medida lleva su zona en el comentario
-   («P1 · Salón»), sin teclear nada. Esto también sirve para certificar por zonas y
-   para que el agente reparta los recuentos grandes.
+   textos del plano. Cada medida lleva su zona en el comentario («P1 · Salón»), sin
+   teclear. Sirven para certificar por zonas y para repartir los recuentos grandes.
+   **En un DWG son obligatorias:** todas las plantas están en el mismo espacio modelo,
+   y sin zonas una consulta cuenta el edificio entero y la leyenda.
 4. **Capa de toda la obra con leyenda** (Etapa B, 2): un color por partida, encender y
    apagar por partida, y «solo esta partida». Es el marcado del vídeo.
 5. **Revisar lo propuesto.** Las líneas que mete el agente llevan «propuesta, sin
@@ -165,26 +228,30 @@ que medir obliga a ir y volver entre el presupuesto y el plano.
 ## 4. DWG y DXF como plano
 
 - **El lector.** Se copian `src/dwg` y `src/dxf` de Concreta FEM, como hizo FEM con
-  ACadSharp: son puros y sin dependencias. Con su `NOTICE`.
+  ACadSharp: son puros y sin dependencias. Con su `NOTICE` y el commit de FEM del que
+  salen.
 - **Un inventario aparte de `aplanar`.** Sale del `Dxf` leído, sin tocar `aplanar`,
   que tiene sus oráculos. Da:
   - los **bloques**: el nombre, las inserciones (handle, punto, giro, escala y capa),
     los atributos y los anidados;
   - por **capa**: la longitud de líneas y arcos, y las polilíneas cerradas con su área
     y su perímetro;
-  - los **sombreados** (`HATCH`) con su contorno y su área;
   - los **textos** con su posición y su altura;
   - las **cotas**, con su valor.
+- **Lo que hay que añadir al lector** (y devolver a FEM):
+  - la geometría de los **sombreados** en DWG, portada de ACadSharp;
+  - los **datos extendidos**, para dar su nombre a los bloques dinámicos. Mientras
+    no esté, un `*U12` se enseña como «bloque dinámico sin nombre» y se cuenta aparte.
+- **Lo que no se lee:** el espacio papel y las referencias externas sin enlazar. Se
+  avisa de las dos cosas.
 - **En el visor**, el plano CAD se dibuja con sus capas (encender y apagar) y con el
-  imán a las entidades. Va en el almacén de planos por huella, como un PDF. El
-  esquema añade `tipo: 'cad'` a `PlanoMeta`.
-- **El PDF vectorial sigue,** porque es lo que llega en la mayoría de obras. Recinto
-  con un clic y contar iguales se hacen sobre sus trazados; solo es más difícil que en
-  el DWG.
+  imán a las entidades. Va en el almacén de planos por huella y, en la carpeta, en
+  `planos/<huella>.dwg`. El esquema añade `tipo: 'cad'` a `PlanoMeta`.
+- **El PDF vectorial sigue,** porque es lo que llega en la mayoría de obras.
 
 ## 5. La línea guarda la consulta
 
-Una medición de CAD (y, cuando se pueda, de PDF) guarda en su `origen`:
+Una medición de CAD guarda en su `origen`:
 - la **consulta**: «bloques `LUM-*` · capa E-ALUMBRADO · dentro de la zona Nave
   Norte · fuera de la leyenda»;
 - y el **resultado**: los handles que encontró y la cantidad.
@@ -195,6 +262,10 @@ Con eso:
   con lo que se hace «Comparar revisiones», que estaba aplazado;
 - **el agente no escribe cifras.** Una operación `medir_en_plano` de `editar` recibe
   la consulta, y el motor mide y escribe las líneas, repartidas por zona.
+
+En un PDF no hay handles ni capas. Ahí la línea guarda lo de hoy (los vértices) y, si
+salió de «contar iguales» o de un recinto, el símbolo o el punto de partida, para
+poder repetirlo.
 
 ## 6. El plan de medición
 
@@ -214,7 +285,11 @@ Cada fila tiene:
 
 - El agente lo propone con el inventario, el técnico lo corrige y lo aprueba, y luego
   se mide fila a fila.
-- `validar` avisa de las filas pendientes y de las líneas medidas sin origen.
+- **«Comprobada» no la escribe el agente.** La pone el motor cuando una segunda medida
+  por otro método cuadra con la primera dentro de una tolerancia. Si no cuadra, queda
+  «no cuadra» con las dos cifras. Así el agente no puede darse por bueno a sí mismo.
+- `validar` avisa de las filas pendientes, de las que no cuadran y de las líneas
+  medidas sin origen.
 - **El diccionario de la oficina.** «Bloque `LUM-PANEL*` → BCCA IEL…, variante tal»,
   «capa `TABIQUE-PYL` → …». Se guarda fuera de la obra y la obra siguiente llega con el
   plan propuesto. Es lo que más ahorra con el tiempo, porque los estándares de CAD de
@@ -248,8 +323,8 @@ El agente nunca inventa un precio ni un rendimiento: lo propone y cita de dónde
   - cambiar un rendimiento o un precio de recurso;
   - quitar un recurso.
   Las necesitan los puntos 3 y 4.
-- **`buscar_base` para recursos sueltos** (oficial 1.ª, placa de yeso), no solo
-  partidas. No está comprobado si ya lo hace.
+- **`buscar_base` para recursos sueltos** (oficial 1.ª, placa de yeso). Hoy solo
+  indexa partidas.
 - **La fuente del precio, guardada en cada partida:** base, adaptada, descompuesto
   propio, oferta o a mano. Se enseña con un distintivo, como BASE hoy.
 - **`validar`:**
@@ -263,21 +338,29 @@ El agente nunca inventa un precio ni un rendimiento: lo propone y cita de dónde
 
 ## 8. Herramientas del MCP
 
+**Requisito:** la obra tiene que estar en una carpeta. Ahí están el
+`.mediciones.json` y los planos (`planos/<huella>.pdf` o `.dwg`), que es lo que lee el
+MCP. La guía ya explica cómo pasar una obra a una carpeta.
+
 | Herramienta | Qué da |
 |---|---|
-| `planos` | Los planos de la obra (PDF y CAD), sus páginas, la escala y las zonas |
-| `plano_inventario` | Bloques, capas, sombreados, textos y cotas de un plano CAD; en PDF, textos y recintos |
-| `plano_recintos` | Regiones cerradas con su área, su perímetro y el texto de dentro |
-| `plano_textos` | Buscar textos con su posición (recintos, etiquetas, cuadros) |
+| `planos` | Los planos de la obra (PDF y CAD), sus páginas, la escala, las zonas y su ruta. Ya estaba diseñada en `plan-agente-carpeta.md` |
+| `plano_inventario` | Bloques, capas, textos y cotas de un plano CAD. En PDF, los textos y, cuando existan, los símbolos repetidos |
+| `plano_textos` | Buscar textos con su posición (recintos, etiquetas, cuadros de superficies) |
 | `medir` | Lanza una consulta y da la cantidad, los handles y el reparto por zona, sin escribir nada |
 | `editar` → `medir_en_plano` | Lo mismo, pero escribe las líneas con su origen, marcadas «propuesta» |
-| `plan_medicion` | Leer y cambiar el plan (filas y estados) |
-| `plano_vista` | Una imagen del plano con solo lo marcado de una partida o de una fila, para verificar (D3) |
-| `seleccion` | Además, lo que el técnico tiene elegido en el plano |
+| `comprobar` | Mide una fila por otro método y lo compara; el estado de la fila lo pone el motor |
+| `plan_medicion` | Leer y cambiar el plan (las filas; el estado «comprobada», no) |
+| `plano_vista` | Una imagen del plano con solo lo marcado de una fila, para verificar a la vista (D3) |
+| `seleccion` | Además del plano y la página, que ya da, lo que el técnico tiene elegido en el plano |
+
+**El agente sobre un PDF** llega más tarde y da menos que sobre un DWG. Puede leer
+cuadros y textos desde el principio, pero para medir necesita los tramos (§3.1) y, para
+contar, «contar iguales». Sobre un DWG puede hacer el flujo entero.
 
 ## 9. Las buenas prácticas (una skill nueva, «medir-planos»)
 
-1. **Inventario → plan → aprobación → medir → verificar → revisión final.** No se mide
+1. **Inventario → plan → aprobación → medir → comprobar → revisión final.** No se mide
    sin el plan aprobado.
 2. **La cantidad la da `medir`.** Cada línea lleva su origen.
 3. **Los criterios los decide el técnico:**
@@ -294,42 +377,74 @@ El agente nunca inventa un precio ni un rendimiento: lo propone y cita de dónde
    - lo que está **fuera de la planta**.
 5. **Repartir por planta y recinto.** Ningún recuento de más de unas decenas en una sola
    línea.
-6. **Verificar cada fila con otro método:**
+6. **Comprobar cada fila con otro método,** con `comprobar`:
    - los bloques frente a las etiquetas de texto o frente al cuadro (de luminarias, de
      carpinterías o de superficies);
-   - un subagente nuevo, con solo esa fila y su vista, si el cliente lo permite.
-7. **Sensatez:** ratios (luminarias/m², ml de tabique/m² de planta, rodapié frente a
+   - un área medida frente al texto de superficie del recinto.
+7. **Un subagente por fila, si el cliente lo permite** (Claude Code sí). Si no, fila a
+   fila en la misma conversación: el plan guarda el estado y se puede retomar.
+8. **Sensatez:** ratios (luminarias/m², ml de tabique/m² de planta, rodapié frente a
    perímetro de solado) y el 80/20 de lo que más pesa en el PEM.
-8. **Revisión final** con una instrucción mínima: los planos y el presupuesto, nada más.
-9. **Al acabar, el informe para el técnico:** qué se ha medido y de dónde, qué se ha
-   supuesto, qué no cuadra y qué queda.
+9. **Revisión final** con una instrucción mínima: los planos y el presupuesto, nada más.
+10. **Al acabar, el informe para el técnico:** qué se ha medido y de dónde, qué se ha
+    supuesto, qué no cuadra y qué queda.
 
 La regla 2 de `src/agente/guia.md` cambia: el agente también mide, pero solo con
 `medir`.
 
 ## 10. Etapas
 
-1. **E1 · La escala y el flujo** (sin agente, el usuario lo nota ya):
-   - la escala detectada y comprobada sola, la regla y una escala por plano;
-   - medir sin escala;
-   - el imán;
-   - editar vértices.
-2. **E2 · Recinto con un clic y contar iguales en el PDF vectorial,** y las zonas.
-3. **E3 · DWG/DXF como plano:** el lector copiado, el inventario, el visor con capas,
-   el imán a entidades y la longitud por selección.
-4. **E4 · Origen-consulta y marcado:**
-   - la capa de toda la obra con leyenda;
-   - «propuesta, sin revisar» y el modo de revisión;
-   - volver a lanzar la consulta con una revisión del plano.
-5. **E5 · El plan de medición:** el panel «Qué medir», la fuente del precio y las
-   operaciones de descompuesto.
-6. **E6 · El MCP y la skill:** las herramientas de §8, `medir_en_plano` y la guía de
-   §9.
-7. **E7 · Después:**
+Antes de nada, una prueba barata. Después, dos caminos que no dependen uno del otro y
+se juntan al final.
+
+### E0 · Probar con planos reales (sin tocar la app)
+
+Unos guiones sobre los PDF de `ejemplos pdf/` y sobre **dos o tres DWG de obras del
+usuario** (hacen falta: hoy no hay ninguno). Contestan a lo que decide el resto:
+
+- ¿En cuántas páginas sale la escala sola de las cotas?
+- ¿Los DWG de la oficina tienen bloques y capas que sirvan para contar? ¿Cuántos
+  bloques dinámicos, referencias externas y sombreados traen?
+- ¿Los recintos cierran, en PDF y en DWG? ¿Dibuja la oficina polilíneas de superficie?
+- ¿Los símbolos repetidos se reconocen en el PDF?
+
+Si los DWG no sirven para contar, el camino B cambia antes de gastar nada en él.
+
+### Camino A · El visor (para el técnico)
+
+1. **A1 · Los tramos y la escala:** `trazados()` en el adaptador, la escala automática
+   por las cotas, la regla, la franja en una línea y sin «Copiar escala».
+2. **A2 · Herramientas:** el imán, editar vértices, ortogonal y teclear longitud.
+3. **A3 · Zonas y la capa de toda la obra** con leyenda.
+4. **A4 · Lo que E0 diga que funciona:** contar iguales y recinto con un clic en PDF.
+
+### Camino B · El agente (sobre DWG)
+
+1. **B1 · El lector y el inventario,** en `src/` y en el MCP: `planos`,
+   `plano_inventario`, `plano_textos` y `medir` (solo lee). Ya se puede probar con
+   Claude sobre un DWG real, sin visor.
+2. **B2 · Escribir:** el origen-consulta, `medir_en_plano` y las líneas «propuesta».
+   En la app, las líneas se ven en el presupuesto aunque el visor de CAD no esté.
+3. **B3 · El plan de medición:** en la obra, con `plan_medicion`, `comprobar` y la
+   skill «medir-planos».
+4. **B4 · Los precios:** la fuente del precio, las operaciones de descompuesto y
+   `buscar_base` para recursos.
+
+### Donde se juntan
+
+1. **C1 · El DWG en el visor:** capas, imán a entidades, contar iguales, longitud por
+   selección y el marcado de las líneas del agente.
+2. **C2 · El panel «Qué medir» y el modo de revisión.**
+3. **C3 · Después:**
    - `plano_vista` con imagen;
+   - el agente sobre PDF;
    - el diccionario de la oficina;
    - las mediciones derivadas;
    - exportar el plano marcado para la DF.
+
+Cada etapa que cambia el esquema (zonas, `tipo: 'cad'`, el origen-consulta, el plan y
+la fuente del precio) sube su versión, y el MCP y la app publicada tienen que ir a la
+par (`plan-agente-carpeta.md`, D8).
 
 ## 11. Decisiones abiertas
 
@@ -340,22 +455,63 @@ La regla 2 de `src/agente/guia.md` cambia: el agente también mide, pero solo co
   copiarlo ahora y apuntar el commit de FEM de donde sale.
 - **D3 · Las imágenes para el agente:** generar PNG en Node (con un rasterizador como
   resvg-wasm), o dejar la verificación visual al técnico en la app. Propuesta:
-  generarlas, porque es la mitad de la gracia de las verificaciones.
-- **D4 · Medir sin escala:** dejar medir y guardar en unidades de página hasta que la
-  haya, o seguir pidiéndola antes. Propuesta: dejar medir.
+  dejarlas para C3. Con el origen-consulta, la comprobación por otro método es
+  numérica y no las necesita; la vista sirve sobre todo al técnico, que ya la tiene.
+- **D4 · Medir sin escala:** propuesta, no (§3.2).
 - **D5 · La base de la empresa:** si existe, es la primera del orden de §7.1.
 - **D6 · El alcance de la Etapa A:** dejaba fuera «DWG/DXF» y «medición automática con
   IA». Este plan lo amplía de forma explícita.
+- **D7 · Qué IA mide:** propuesta, solo el agente del MCP (Claude). El asistente de
+  dentro de la app (Gemini `flash-lite`) no mide sobre planos, por lo que dice el
+  análisis de `TODOS.md`.
+- **D8 · Por qué camino se empieza** después de E0: el A (lo nota el técnico ya) o el
+  B (el flujo del vídeo). Se pueden llevar a la vez en dos sesiones, porque no tocan
+  los mismos ficheros hasta C1.
 
 ## 12. Riesgos
 
-- **PDF exportados de cualquier manera:** muros sin cerrar, sombreados como imagen o
-  textos partidos por letras. El recinto con un clic tiene que fallar con un aviso, no
-  con un área mala.
+- **Los DWG de la oficina no sirven para contar:** todo en la capa 0, bloques
+  explotados, símbolos dibujados con líneas. Es el riesgo mayor del camino B, y por
+  eso E0 va primero.
+- **Los bloques dinámicos** salen sin nombre hasta que el lector lea los datos
+  extendidos. Son corrientes en dibujos modernos (puertas, luminarias).
 - **Los DWG de otros programas** (BricsCAD, ZWCAD, exportados desde Revit). Es el mismo
   riesgo que en FEM.
-- **Un agente que se cree el inventario:** si la oficina no usa bien las capas, la
-  consulta cuenta lo que no es. Por eso está la verificación por otro método y el
-  modo de revisión.
-- **El coste en tokens** de los subagentes y las verificaciones. Como dice el vídeo,
-  es menor que una medición mal hecha, pero hay que decírselo al técnico.
+- **PDF exportados de cualquier manera:** muros sin cerrar, sombreados como imagen,
+  textos partidos por letras o páginas ráster. Cada herramienta nueva tiene que decir
+  «aquí no puedo» en vez de dar un número malo.
+- **Cotas que mienten.** Hasta un 5 % de los textos de cota no cuadran con su línea. La
+  escala automática toma el grupo dominante, no una sola cota.
+- **Las páginas pesadas:** sacar e indexar los tramos tiene que ir en el worker y no
+  bloquear el visor.
+- **Un agente que se cree el inventario.** Por eso «comprobada» la pone el motor y hay
+  un modo de revisión.
+- **El coste en tokens** de los subagentes y las comprobaciones. Como dice el vídeo, es
+  menor que una medición mal hecha, pero hay que decírselo al técnico.
+
+## 13. Repaso contra el código (2026-11-27)
+
+Lo que la primera versión de este plan decía mal o no decía:
+
+1. **«El adaptador ya da los trazados»: no.** Solo está declarado. Ahora es la base
+   del camino A (§3.1).
+2. **«Detectar la escala del cajetín» se daba por nuevo: ya existe.** Y en los planos
+   reales de prueba el cajetín no tiene texto. La escala tiene que salir de las cotas,
+   y ese emparejado ya funciona en una prueba (§3.2).
+3. **«Una sola escala por plano»: no vale.** Un PDF real lleva páginas a 1:100 y a
+   1:150. Se cambia por «cada página se calibra sola» (§3.2, punto 4).
+4. **«Medir sin escala»: retirado.** Pedía un estado nuevo en el esquema para algo que
+   la escala automática hace innecesario.
+5. **Faltaba el requisito de la carpeta.** El MCP solo ve los planos de una obra en
+   carpeta (§8).
+6. **Faltaba lo que el lector de DWG no lee:** sombreados en DWG, datos extendidos
+   (bloques dinámicos) y espacio papel (§1 y §4). Y que por eso las zonas son
+   obligatorias en un DWG (§3.4).
+7. **El agente podía darse por bueno a sí mismo.** Ahora «comprobada» la pone el
+   motor (§6).
+8. **El agente llegaba en la sexta etapa.** Ahora hay una prueba previa con planos
+   reales y dos caminos independientes; el agente se puede probar sobre un DWG en B1
+   (§10).
+9. **Recinto con un clic y contar iguales en PDF estaban como seguros.** Pasan a
+   depender de E0.
+10. **No decía qué IA mide** (el agente del MCP o el asistente de la app). Es D7.
