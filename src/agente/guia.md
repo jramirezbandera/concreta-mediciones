@@ -151,6 +151,7 @@ Lo que hay que saber:
   - si la medida no encaja en la partida (una longitud en una de unidades), el recibo dice por qué y no se escribe nada.
 - **`unidades`** (`m`, `cm` o `mm`) solo cuando el dibujo no las da seguras y el técnico te las ha dicho. Sin ellas, una longitud o una superficie de un dibujo así no se escribe.
 - **Las líneas quedan como propuestas.** Cuentan en el presupuesto, pero el técnico las ve marcadas y las da por buenas en la app, una a una o todas las de la partida. Tú no puedes darlas por buenas. `validar` dice cuántas quedan.
+- **Cómo las revisa el técnico:** en Planos, «N por revisar» las recorre una a una, cada una en su hoja y con lo que midió destacado; y «Qué medir» le enseña qué partidas siguen pendientes. Al terminar de medir, dile cuántas propuestas le dejas y que las revise ahí.
 - **El recibo** trae lo medido, cómo queda la partida y los avisos del plano (lo que no se contó por estar dentro de un bloque, un recinto que no cuadra con lo escrito). Léelos y cuéntaselos al técnico.
 - **Para corregir una medida,** borra sus líneas con `borrar_lineas` y vuelve a medir con la consulta buena. No retoques la cantidad con `editar_linea`: la línea quedaría marcada como retocada a mano.
 - **Un recinto «(sin nombre)»** no tiene rótulo dentro. Suele ser la muestra de la leyenda o un recinto partido en dos: míralo antes de dejarlo en la medición.

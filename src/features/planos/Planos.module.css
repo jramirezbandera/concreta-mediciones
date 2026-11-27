@@ -185,6 +185,16 @@
   display: flex;
   flex-direction: column;
   outline: none;
+  /* [C2] Con «Qué medir» al lado el visor puede quedar estrecho: lo que sobra
+     de la franja se quita por SU ancho, no por el de la ventana. */
+  container: visor / inline-size;
+}
+@container visor (max-width: 560px) {
+  .selectorRot,
+  .selectorForma,
+  .total {
+    display: none;
+  }
 }
 .visor:focus-visible {
   box-shadow: inset var(--ring-accent);
@@ -236,6 +246,7 @@
 .toolbar {
   flex-shrink: 0;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--sp-2);
   padding: var(--sp-4) var(--sp-8);
@@ -746,6 +757,7 @@
   color: var(--text-primary);
   min-width: 0;
   max-width: 100%;
+  overflow: hidden;
 }
 .selector:hover {
   background: var(--bg-elevated);
@@ -1379,4 +1391,182 @@ button.chip {
   gap: var(--sp-6);
   font-size: var(--fs-table);
   color: var(--text-secondary);
+}
+
+/* ---- [C2] «Qué medir» y la revisión de lo propuesto -------------------------------- */
+.cuerpoPlanos {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+}
+.cuerpoPlanos > .visor,
+.cuerpoPlanos > .lista {
+  flex: 1;
+  min-width: 0;
+}
+.cabIconoOn {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.chipBoton {
+  cursor: pointer;
+  border: 0;
+}
+.chipBoton:hover {
+  filter: brightness(1.1);
+}
+.queMedir {
+  flex: 0 0 clamp(210px, 32%, 280px);
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--border-main);
+  background: var(--bg-surface);
+}
+.qmCabecera {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-6);
+  height: 36px;
+  padding: 0 var(--sp-4) 0 var(--sp-12);
+  font-size: var(--fs-table);
+}
+.qmFiltros {
+  flex-shrink: 0;
+  display: flex;
+  gap: var(--sp-4);
+  padding: 0 var(--sp-8) var(--sp-6);
+}
+.qmPestana {
+  flex: 1;
+  height: 26px;
+  padding: 0 var(--sp-6);
+  border-radius: 6px;
+  border: 1px solid var(--border-sub);
+  color: var(--text-secondary);
+  font-size: var(--fs-caption);
+  white-space: nowrap;
+}
+.qmPestana:hover {
+  background: var(--bg-elevated);
+}
+.qmPestanaOn {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.qmRevisar {
+  flex-shrink: 0;
+  margin: var(--sp-6) var(--sp-8) 0;
+  justify-content: center;
+  white-space: normal;
+  height: auto;
+  min-height: 28px;
+  padding: var(--sp-4) var(--sp-8);
+}
+.qmLista {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--sp-4) var(--sp-4) var(--sp-12);
+}
+.qmCapitulo {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0;
+  padding: var(--sp-8) var(--sp-8) var(--sp-4);
+  background: var(--bg-surface);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.qmFilas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.qmFila {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  border-radius: 6px;
+  padding-right: var(--sp-4);
+}
+.qmFila:hover {
+  background: var(--bg-elevated);
+}
+.qmFilaOn {
+  background: var(--accent-soft);
+}
+.qmPartida {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: var(--sp-6);
+  align-items: baseline;
+  padding: var(--sp-4) var(--sp-4) var(--sp-4) var(--sp-8);
+  text-align: left;
+  font-size: var(--fs-table);
+  border-radius: 6px;
+}
+.qmTitulo {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-primary);
+}
+.qmCantidad {
+  grid-column: 2;
+  color: var(--text-secondary);
+  font-size: var(--fs-caption);
+}
+.qmEstado {
+  height: 20px;
+  padding: 0 var(--sp-6);
+}
+.qmPorRevisar {
+  color: var(--capa-warn);
+  background: color-mix(in srgb, var(--state-warn) 16%, transparent);
+}
+button.qmPorRevisar {
+  cursor: pointer;
+}
+.qmMedida {
+  color: var(--state-ok);
+  background: color-mix(in srgb, var(--state-ok) 14%, transparent);
+}
+.revision {
+  flex-shrink: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-6) var(--sp-12);
+  padding: var(--sp-6) var(--sp-8) var(--sp-6) var(--sp-12);
+  border-bottom: 1px solid var(--border-main);
+  background: color-mix(in srgb, var(--state-warn) 8%, var(--bg-surface));
+  font-size: var(--fs-table);
+}
+.revisionTexto {
+  flex: 1 1 320px;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-4) var(--sp-8);
+}
+.revisionLinea {
+  min-width: 0;
+  color: var(--text-primary);
+}
+.revisionAcciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-6);
+  margin-left: auto;
 }

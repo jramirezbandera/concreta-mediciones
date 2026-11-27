@@ -640,12 +640,57 @@ Lo que queda, fuera de C1:
 - **Las capas ocultas no se recuerdan** al cerrar el plano.
 - **El imán en un PDF:** falta sacar sus tramos (§3.1).
 
+### C2 hecho (2026-11-27)
+
+Lo de §3.4, puntos 1 y 5, sin cambiar el esquema.
+
+- **«Qué medir»** (`features/planos/QueMedirPanel`): un lateral dentro de Planos, a la
+  izquierda del plano, con las partidas de la obra por capítulos y en el orden del
+  presupuesto. Se abre con un botón de la cabecera y se acuerda de si estaba abierto.
+  - **Las filas son las partidas,** no las de un plan de medición: ese plan (lo del
+    plano que mide cada fila, la cantidad aproximada, «comprobada») es de B3 y sube el
+    esquema. Cuando exista, enriquece estas filas; el panel no cambia de sitio.
+  - **El estado sale de la obra** (`features/planos/queMedir`, puro): pendiente (sin
+    cantidad), por revisar (tiene propuestas del agente) o medida. «Medida a mano» si
+    ninguna línea sale de un plano, que es lo que `validar` avisará en B3.
+  - **Al pinchar una fila** se abre su partida (el visor ya enseña solo sus medidas).
+    Si está pendiente queda armada su herramienta, por su forma de medir; en un
+    dibujo, Iguales para las que se cuentan. No se arma si la página está sin
+    calibrar: pinchar una fila no debe meter al técnico en la calibración.
+  - **En un dibujo se encienden las capas** con las que se midió la partida (las de la
+    consulta de sus líneas).
+  - Filtros (todas, pendientes, por revisar) y un buscador.
+- **La revisión** (`features/planos/RevisionBanda`): una banda bajo la cabecera de
+  Planos que recorre las propuestas en el orden del presupuesto.
+  - Para cada una abre su partida, va a su hoja, encuadra lo que midió y lo deja
+    destacado mientras se mira. Es el «Ver en plano» de C1, encadenado.
+  - **Dar por buena, Quitar o pasar a otra** sin decidir. También todas las de la
+    partida o todas las que quedan, que son un solo paso de Deshacer
+    (`acceptCadPropuestas` con varias líneas).
+  - Va fuera del visor, que se monta de nuevo al cambiar de plano: la revisión sigue
+    aunque la siguiente línea sea de otro dibujo o de uno que no está adjunto (lo
+    dice, y se decide con los números).
+  - Si la línea se decide en otro sitio (el marcador del presupuesto, un Deshacer),
+    la cola se pone al día sola.
+  - **«Corregir» no es un botón:** una línea de consulta no tiene vértices que mover.
+    Se corrige en el presupuesto (queda «retocada») o se quita y se mide de nuevo con
+    Iguales.
+- Se entra por «N por revisar», en la cabecera de Planos, o por la fila de una
+  partida en «Qué medir».
+
+Lo que queda para después:
+
+- **La bandeja «sin partida»** (medir primero y asignar después, §3.4, punto 2).
+- **Las zonas con nombre** y la capa de toda la obra con leyenda (§3.4, puntos 3 y 4).
+- **Las filas del plan de medición** y el estado «comprobada» (B3).
+
 ### Donde se juntan
 
 1. **C1 · El DWG en el visor.** **Hecho el 2026-11-27** (abajo, «C1 hecho»), en dos
    partes: el dibujo como plano, las capas y el marcado de las líneas del agente; y el
    imán a las entidades, contar iguales y la longitud por selección.
-2. **C2 · El panel «Qué medir» y el modo de revisión.**
+2. **C2 · El panel «Qué medir» y el modo de revisión. Hecho el 2026-11-27** (abajo,
+   «C2 hecho»), con las partidas como filas: el plan de medición guardado es de B3.
 3. **C3 · Después:**
    - `plano_vista` con imagen;
    - el agente sobre PDF;

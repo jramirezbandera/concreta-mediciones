@@ -24,6 +24,9 @@ import { TEXTO_FASE, adjuntarPlano, adjuntarRevision, type FaseAdjuntar, type Re
 import { DialogoLiberar } from './LiberarEspacio';
 import { TEXTO_DESCARTE_BORRADOR, textoEscala, textoRevisionAdjunta } from './textos';
 import { PlanoViewer } from './PlanoViewer';
+import { QueMedirPanel } from './QueMedirPanel';
+import { propuestasPendientes } from './queMedir';
+import { RevisionBanda } from './RevisionBanda';
 import styles from './Planos.module.css';
 
 /** Medidas por plano y página (líneas con `origen` legible). */
@@ -119,6 +122,16 @@ export function PlanosPanel({
     };
   }, [menu]);
   const adjuntar = useAdjuntar();
+  // [C2] «Qué medir» y la revisión de lo que propuso el agente.
+  const queMedir = usePlanoUiStore((s) => s.queMedir);
+  const revisando = usePlanoUiStore((s) => s.revision !== null);
+  const chapters = useObraStore((s) => s.chapters);
+  const partidasObra = useObraStore((s) => s.partidas);
+  const propuestas = useMemo(() => propuestasPendientes(chapters, partidasObra), [chapters, partidasObra]);
+  const empezarRevision = (partidaId?: string) => {
+    const primera = (partidaId ? propuestas.find((p) => p.partida.id === partidaId) : undefined) ?? propuestas[0];
+    if (primera) usePlanoUiStore.getState().setRevision({ actual: primera.lineId });
+  };
   const medidas = useMedidas();
   const medidasPlano = plano ? medidas.get(plano.id) : undefined;
   const paginasConMedidas = useMemo(() => [...(medidasPlano?.keys() ?? [])], [medidasPlano]);
@@ -239,8 +252,30 @@ export function PlanosPanel({
           </button>
         )}
         {plano && <ChipEscala plano={plano} pagina={pagina} />}
+        {propuestas.length > 0 && !revisando && (
+          <button
+            type="button"
+            className={`${styles.chip} ${styles.qmPorRevisar} ${styles.chipBoton}`}
+            title="Revisar en el plano, una a una, las líneas que propuso Claude"
+            onClick={() => empezarRevision()}
+          >
+            {propuestas.length} por revisar
+          </button>
+        )}
         <span className={styles.toolFill} />
         {adjuntar.fase && <span className={styles.fase}>{TEXTO_FASE[adjuntar.fase]}</span>}
+        {!estrecha && (
+          <button
+            type="button"
+            className={`tcol icon-btn ${styles.cabIcono} ${queMedir ? styles.cabIconoOn : ''}`}
+            aria-pressed={queMedir}
+            title="Qué medir: las partidas de la obra y su estado, junto al plano"
+            aria-label="Qué medir"
+            onClick={() => usePlanoUiStore.getState().setQueMedir(!queMedir)}
+          >
+            <Icon name="clipboardCheck" size={15} />
+          </button>
+        )}
         {plano && (
           <button
             type="button"
@@ -326,17 +361,28 @@ export function PlanosPanel({
 
       {adjuntar.resultado && <ResultadoBanda r={adjuntar.resultado} onCerrar={adjuntar.limpiar} onOtraVez={adjuntar.otraVez} />}
 
-      {plano ? (
-        <PlanoViewer
-          key={plano.id}
-          plano={plano}
-          estrecha={estrecha}
-          onCerrarVisor={onCerrar}
-          paginasConMedidas={paginasConMedidas}
-        />
-      ) : (
-        <PlanosLista planos={planos} medidas={medidas} onAdjuntar={adjuntar.elegir} onSoltar={adjuntar.soltar} readonly={readonly} />
-      )}
+      {revisando && <RevisionBanda />}
+
+      <div className={styles.cuerpoPlanos}>
+        {queMedir && !estrecha && (
+          <QueMedirPanel
+            plano={plano}
+            onRevisar={empezarRevision}
+            onCerrar={() => usePlanoUiStore.getState().setQueMedir(false)}
+          />
+        )}
+        {plano ? (
+          <PlanoViewer
+            key={plano.id}
+            plano={plano}
+            estrecha={estrecha}
+            onCerrarVisor={onCerrar}
+            paginasConMedidas={paginasConMedidas}
+          />
+        ) : (
+          <PlanosLista planos={planos} medidas={medidas} onAdjuntar={adjuntar.elegir} onSoltar={adjuntar.soltar} readonly={readonly} />
+        )}
+      </div>
 
       <input
         ref={adjuntar.inputRef}

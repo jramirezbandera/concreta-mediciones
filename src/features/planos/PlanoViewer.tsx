@@ -19,11 +19,11 @@
    =========================================================================== */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '../../components';
-import { leerConsulta, type Consulta, type UnidadDibujo } from '../../core/cadConsulta';
+import { leerConsulta, patron, type Consulta, type UnidadDibujo } from '../../core/cadConsulta';
 import { prepararLineasCad, type EntradaLineasCad, type LineasCad } from '../../core/cadLineas';
 import { rawUuid } from '../../core/id';
 import { medFormaDe, medFormaDef } from '../../core/medForma';
-import { lineParcial } from '../../core/medicion';
+import { lineParcial, partidaCantidad } from '../../core/medicion';
 import { resumenCantidad } from '../../core/medPaste';
 import { fmtNum } from '../../core/money';
 import {
@@ -90,6 +90,7 @@ import { TEXTO_DESCARTE_BORRADOR, textoEscala, textoReenlazado, textoRevisionAdj
 import { cajaDe, formaEn, formasDeLineas, otrasPaginas, paginasAPrecargar, type FormaCapa } from './capa';
 import {
   HERRAMIENTAS_MEDIR,
+  HERRAMIENTA_DE_FORMA,
   encajaHerramienta,
   leerFactor,
   leerFija,
@@ -992,11 +993,17 @@ export function PlanoViewer({
 
   /* ---- peticiones de la cabecera: chip de escala y menú ⋯ (A1) ---------------------- */
   const pedido = usePlanoUiStore((s) => s.pedido);
+  /** [C2] Lo que hace el visor cuando «Qué medir» elige una partida (más abajo). */
+  const prepararPartida = useRef<(medir: boolean) => void>(() => undefined);
   useEffect(() => {
     if (!pedido) return;
     usePlanoUiStore.getState().limpiarPedido();
     if (pedido.que === 'copiarEscala' && escala && doc) setCopiarDesde(pagina);
+    else if (pedido.que === 'medir') prepararPartida.current(true);
+    else if (pedido.que === 'mirar') prepararPartida.current(false);
   }, [pedido, escala, doc, pagina]);
+  /** [C2] La línea que se está revisando sigue destacada mientras se mira. */
+  const revisando = usePlanoUiStore((s) => s.revision?.actual ?? null);
 
   /* ---- «Ver en plano» y «Volver a medir» pedidos desde el presupuesto ---------- */
   useEffect(() => {
@@ -1094,6 +1101,36 @@ export function PlanoViewer({
     // Con líneas medidas también se calibra: al terminar, la pregunta de recalcular.
     dispatch({ tipo: 'calibrar' });
   }
+
+  // [C2] «Qué medir» ha elegido la partida abierta: en un dibujo se encienden las
+  // capas con las que se midió y, si está pendiente, queda armada su herramienta.
+  prepararPartida.current = (medir) => {
+    const quieto = estadoRef.current.fase === 'reposo' || estadoRef.current.fase === 'creada';
+    if (!medir) {
+      // La revisión: se mira, con Mano.
+      if (quieto && (iguales || estadoRef.current.armada !== 'mano')) elegirHerramienta('mano');
+      return;
+    }
+    if (!partida) return;
+    if (docCad) {
+      const casan = partida.med
+        .flatMap((l) => (origenCadLegible(l.origen) && esDeEstePlano(l.origen, plano) ? (l.origen.consulta.capa ?? []) : []))
+        .map(patron);
+      const nuevas = new Set([...ocultas].filter((n) => !casan.some((f) => f(n))));
+      if (nuevas.size !== ocultas.size) cambiarCapas(nuevas);
+    }
+    if (soloLectura || estrecha || !quieto) return;
+    if (partida.med.length > 0 || partidaCantidad(partida) !== 0) return;
+    const forma = medFormaDe(partida);
+    // En un dibujo, lo que se cuenta se cuenta pinchando un símbolo.
+    if (docCad && forma === 'ud') {
+      if (!iguales) alternarIguales();
+      return;
+    }
+    const h = HERRAMIENTA_DE_FORMA[forma];
+    const mo = motivos[h];
+    if (!mo || mo.motivo === 'falta-dimension' || mo.motivo === 'superficie-en-sup') elegirHerramienta(h);
+  };
 
   const armada = estado.armada;
   const armadaMide = armada !== 'mano' && estado.fase !== 'calibrando';
@@ -1535,7 +1572,7 @@ export function PlanoViewer({
             info={info}
             formas={formas}
             seleccion={seleccion}
-            destacada={destacada}
+            destacada={destacada ?? revisando}
             atenuada={atenuada}
             dibujo={dibujo}
             calibrar={estado.fase === 'calibrando' ? estado.cota : null}

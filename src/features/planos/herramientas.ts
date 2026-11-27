@@ -9,7 +9,7 @@ import { medFormaDe } from '../../core/medForma';
 import { parseEsNumber, toDecimalComma } from '../../core/money';
 import type { Armada } from '../../core/planoCiclo';
 import { TABLA_MEDIDA, motivoHerramienta, type MotivoMedida, type ValorFijo } from '../../core/planoMedida';
-import type { Escala, Herramienta, MedDim, Partida } from '../../core/types';
+import type { Escala, Herramienta, MedDim, MedForma, Partida } from '../../core/types';
 import { textoMotivoMedida } from '../../store/motivos';
 
 export type MotivoVisor =
@@ -47,6 +47,18 @@ export const TECLA: Record<Armada | 'calibrar' | 'restar' | 'ajustar' | 'iguales
   ajustar: 'F',
   iguales: 'G',
   iman: 'I',
+};
+
+/** [C2] La herramienta con la que se mide de entrada una partida, por su forma
+ *  de medir: es la que «Qué medir» deja armada en una partida pendiente. */
+export const HERRAMIENTA_DE_FORMA: Record<MedForma, Herramienta> = {
+  ud: 'recuento',
+  lin: 'longitud',
+  sup: 'superficie',
+  area: 'superficie',
+  areaEsp: 'superficie',
+  vol: 'rectangulo',
+  peso: 'longitud',
 };
 
 /** Texto tecleado en un campo de dimensión fija → valor (número, operación o perfil). */

@@ -27,6 +27,12 @@ export interface Destacar {
   nonce: number;
 }
 
+/** Lo que la cabecera o «Qué medir» le piden al visor, que es quien conoce el
+ *  documento: copiar la escala a otras páginas, dejar lista la partida que se
+ *  acaba de elegir (su herramienta y, en un dibujo, sus capas) o soltar la
+ *  herramienta, para mirar (la revisión). */
+export type PedidoVisor = 'copiarEscala' | 'medir' | 'mirar';
+
 /** [A1] Una forma a medio medir guardada (§5.8), ligada a su obra, plano,
  *  página, partida y a la revisión de la calibración de su página. */
 export interface Borrador {
@@ -79,8 +85,13 @@ export interface PlanoUiState {
   remedir: { lineId: string; nonce: number } | null;
   /** [A1] Algo que pide la cabecera (chip de escala, menú ⋯) y abre el visor,
    *  que es quien conoce el PDF (su `userUnit`, las páginas iguales). */
-  pedido: { que: 'copiarEscala'; nonce: number } | null;
+  pedido: { que: PedidoVisor; nonce: number } | null;
   borrador: Borrador | null;
+  /** [C2] El panel «Qué medir», a un lado del plano. */
+  queMedir: boolean;
+  /** [C2] El modo de revisión: la línea propuesta que se está mirando. `null`
+   *  = no se está revisando. */
+  revision: { actual: string | null } | null;
 
   abrirPlano: (planoId: string | null, pagina?: number) => void;
   setPagina: (pagina: number) => void;
@@ -97,8 +108,10 @@ export interface PlanoUiState {
   pedirDestacar: (d: Omit<Destacar, 'nonce'>) => void;
   pedirRemedir: (lineId: string) => void;
   limpiarRemedir: () => void;
-  pedirAlVisor: (que: 'copiarEscala') => void;
+  pedirAlVisor: (que: PedidoVisor) => void;
   limpiarPedido: () => void;
+  setQueMedir: (v: boolean) => void;
+  setRevision: (r: { actual: string | null } | null) => void;
   guardarBorrador: (b: Borrador) => void;
   quitarBorrador: () => void;
   /** Tras Deshacer o cambiar de obra: el plano que se ve sigue existiendo y el
@@ -125,6 +138,8 @@ const INICIAL = {
   remedir: null,
   pedido: null,
   borrador: null,
+  queMedir: false,
+  revision: null,
 } satisfies Partial<PlanoUiState>;
 
 /** ¿Sigue valiendo el borrador? Si no, por qué. */
@@ -164,6 +179,8 @@ export const usePlanoUiStore = create<PlanoUiState>((set, get) => ({
   limpiarRemedir: () => set({ remedir: null }),
   pedirAlVisor: (que) => set({ pedido: { que, nonce: ++nonce } }),
   limpiarPedido: () => set({ pedido: null }),
+  setQueMedir: (queMedir) => set({ queMedir }),
+  setRevision: (revision) => set({ revision }),
   guardarBorrador: (borrador) => set({ borrador }),
   quitarBorrador: () => set({ borrador: null }),
   reconciliar: (planos, docToken) => {
@@ -171,7 +188,7 @@ export const usePlanoUiStore = create<PlanoUiState>((set, get) => ({
     if (s.docToken === null) set({ docToken }); // la primera vez solo se adopta
     else if (s.docToken !== docToken) {
       // Otra obra: nada del visor anterior vale (salvo el ancho y la disponibilidad).
-      set({ ...INICIAL, ancho: s.ancho, disponibles: s.disponibles, docToken });
+      set({ ...INICIAL, ancho: s.ancho, disponibles: s.disponibles, queMedir: s.queMedir, docToken });
       return s.borrador ? 'obra' : null;
     }
     const descarte = s.borrador ? descarteDe(s.borrador, planos, docToken) : null;

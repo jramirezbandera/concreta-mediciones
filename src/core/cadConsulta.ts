@@ -47,6 +47,19 @@ export interface Consulta {
   max?: number;
 }
 
+/** Un patrón con «*» y «?», sin distinguir mayúsculas. Casa con el nombre entero o con
+ *  lo que va tras el «|» de una referencia externa («formato» casa con «00-BASES|formato»). */
+export function patron(p: string): (nombre: string) => boolean {
+  const re = new RegExp(
+    `^${p
+      .replace(/[.+^${}()|[\]\\]/g, '\\$&')
+      .replace(/\*/g, '.*')
+      .replace(/\?/g, '.')}$`,
+    'i',
+  );
+  return (nombre) =>
+    re.test(nombre) || (nombre.includes('|') && re.test(nombre.slice(nombre.lastIndexOf('|') + 1)));
+}
 /** Topes de una consulta escrita por otro (un agente, un diario, un .json importado). */
 export const TOPES_CONSULTA = { patrones: 50, largoPatron: 120, hojas: 500, cajas: 50 } as const;
 

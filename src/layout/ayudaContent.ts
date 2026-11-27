@@ -92,6 +92,7 @@ export type AnclaAyuda =
   | 'planos-medir'
   | 'planos-calibrar'
   | 'planos-cad'
+  | 'planos-que-medir'
   | 'planos-escala'
   | 'planos-retocadas'
   | 'planos-revisiones'
@@ -157,6 +158,18 @@ export const AYUDA_PLANOS: SeccionAyuda[] = [
       'Una línea de Iguales guarda con qué se midió (el bloque o la capa, la hoja y la zona), como las de Claude: se ve en su marcador y Claude la puede repetir sobre una revisión del dibujo.',
       'Las líneas que midió Claude sobre ese dibujo salen marcadas en su hoja, con el número de la línea y una «?» mientras sean propuestas. En el presupuesto, el número de la línea ofrece «Ver en plano».',
       'Lo que todavía no se ve: los sombreados, las imágenes insertadas y las referencias externas (otros DWG enlazados). Si falta una referencia, se avisa al adjuntar.',
+    ],
+  },
+  {
+    id: 'planos-que-medir',
+    titulo: 'Qué medir y revisar lo propuesto',
+    puntos: [
+      '«Qué medir» (el botón de la lista, en la cabecera de Planos) pone a un lado del plano las partidas de la obra, por capítulos, cada una con su estado: pendiente, medida o por revisar. Sirve para medir sin ir y venir al presupuesto, sobre todo a pantalla completa.',
+      'Al pinchar una partida se abre, y el plano enseña solo sus medidas. Si está pendiente, queda armada su herramienta: Recuento, Longitud o Superficie según cómo se mide (en un dibujo, Iguales para las que se cuentan). En un dibujo se encienden además las capas con las que se midió.',
+      'Se puede ver solo lo pendiente o solo lo que está por revisar, y buscar una partida por su código o su título. «Medida a mano» quiere decir que ninguna de sus líneas sale de un plano.',
+      'Las líneas que escribe Claude entran como propuestas: cuentan en el presupuesto, pero van marcadas con «?» hasta que las das por buenas. «N por revisar», en la cabecera, abre la revisión.',
+      'La revisión las recorre una a una: abre su partida, va a su hoja y destaca en el dibujo lo que midió. Cada una se da por buena o se quita; con las flechas se pasa a otra sin decidir. También se dan por buenas de una vez todas las de la partida o todas las que quedan: es un solo paso de Deshacer.',
+      'Si el dibujo con el que se midió una propuesta no está adjunto, la revisión lo dice y se puede decidir igual, con sus números a la vista.',
     ],
   },
   {

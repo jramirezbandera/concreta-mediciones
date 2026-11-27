@@ -20,25 +20,13 @@
    una planta pegada como bloque) se da aparte, en `enBloques`, y entra si se
    pide con `contenedores`.
    =========================================================================== */
-import type { Caja, Consulta, QueMedir } from './cadConsulta';
+import { patron, type Caja, type Consulta, type QueMedir } from './cadConsulta';
 import { dentroDeCaja, dentroDePoligono, type DibujoCad, type ElementoCad } from './cadDibujo';
 
 const r2 = (x: number) => Math.round(x * 100) / 100;
 const sinAcentos = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
-/** Un patrón con «*» y «?», sin distinguir mayúsculas. Casa con el nombre entero o con
- *  lo que va tras el «|» de una referencia externa («formato» casa con «00-BASES|formato»). */
-export function patron(p: string): (nombre: string) => boolean {
-  const re = new RegExp(
-    `^${p
-      .replace(/[.+^${}()|[\]\\]/g, '\\$&')
-      .replace(/\*/g, '.*')
-      .replace(/\?/g, '.')}$`,
-    'i',
-  );
-  return (nombre) =>
-    re.test(nombre) || (nombre.includes('|') && re.test(nombre.slice(nombre.lastIndexOf('|') + 1)));
-}
+export { patron };
 const alguno = (ps: readonly string[] | undefined): ((n: string) => boolean) | null => {
   if (!ps?.length) return null;
   const fs = ps.map(patron);
