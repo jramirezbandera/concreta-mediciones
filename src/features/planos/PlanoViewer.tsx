@@ -19,6 +19,9 @@
    =========================================================================== */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '../../components';
+import { leerConsulta, type Consulta, type UnidadDibujo } from '../../core/cadConsulta';
+import { prepararLineasCad, type EntradaLineasCad, type LineasCad } from '../../core/cadLineas';
+import { rawUuid } from '../../core/id';
 import { medFormaDe, medFormaDef } from '../../core/medForma';
 import { lineParcial } from '../../core/medicion';
 import { resumenCantidad } from '../../core/medPaste';
@@ -96,9 +99,21 @@ import {
   type MotivoVisor,
 } from './herramientas';
 import { esDeEstePlano } from './cadMarcas';
-import { esDocCad } from './cadTipos';
+import { esDocCad, type MedidaVisor } from './cadTipos';
 import { CapasCad } from './CapasCad';
-import { PlanoLienzo, type Ancla, type LienzoApi, type MarcaCapa } from './PlanoLienzo';
+import { IgualesFranja } from './IgualesFranja';
+import {
+  FILA_QUE,
+  cajaDeEsquinas,
+  consultaDe,
+  desgloseDe,
+  elegir,
+  fijasPara,
+  igualesInicial,
+  queInicial,
+  type EstadoIguales,
+} from './igualesCad';
+import { PlanoLienzo, RADIO_IMAN, type Ancla, type LienzoApi, type MarcaCapa } from './PlanoLienzo';
 import { PlanoToolbar } from './PlanoToolbar';
 import { SelectorPartida } from './SelectorPartida';
 import { usePaginaPdf, usePlanoDoc, useTextosPagina } from './usePlanoDoc';
@@ -365,6 +380,40 @@ export function PlanoViewer({
 
   const prefijo = prefijoComentario(plano, pagina);
 
+  /* ---- [C1] el imán e Iguales, sobre un dibujo CAD ----------------------------------- */
+  const [imanOn, setImanOn] = useState(true);
+  const iman = useMemo(
+    () => (docCad && imanOn ? (p: Punto, radio: number) => docCad.iman(pagina, p, radio) : null),
+    [docCad, imanOn, pagina],
+  );
+  const [igualesSt, setIguales] = useState<EstadoIguales | null>(null);
+  const iguales = docCad ? igualesSt : null;
+  const hojaCad = docCad ? docCad.hoja(pagina) : null;
+  const igElegido = iguales?.elegido ?? null;
+  const igOp = iguales?.op ?? null;
+  const igZona = iguales?.zona ?? null;
+  /** Lo que da el dibujo para lo elegido, o por qué no se puede medir. */
+  const igual = useMemo((): { consulta: Consulta; medida: MedidaVisor } | { problema: string } | null => {
+    if (!igElegido || !igOp || !docCad) return null;
+    if (igOp.ambito === 'zona' && !igZona) return { problema: 'Marca la zona en la que se busca.' };
+    const dentro =
+      igOp.ambito === 'zona' && igZona ? docCad.cajaDibujo(pagina, [igZona[0], igZona[1]], [igZona[2], igZona[3]]) : null;
+    const leida = leerConsulta(consultaDe(igElegido, igOp, hojaCad, dentro));
+    if (!leida.ok) return { problema: `Eso no se puede medir así: ${leida.mensaje}.` };
+    // Sin unidades seguras, una longitud sale de la escala con la que se calibró la página.
+    let unidades: UnidadDibujo | undefined;
+    if (igOp.que !== 'recuento' && !docCad.unidades().seguro) {
+      if (!escala) return { problema: textoMotivoVisor({ motivo: 'sin-calibrar' }) };
+      unidades = docCad.unidadDe(pagina, escala.mPorUnidad) ?? undefined;
+      if (!unidades)
+        return {
+          problema: 'Con esta escala el dibujo no está en metros, centímetros ni milímetros: mídelo con Longitud o Superficie.',
+        };
+    }
+    return { consulta: leida.consulta, medida: docCad.medir(leida.consulta, desgloseDe(igOp, hojaCad !== null), unidades) };
+  }, [igElegido, igOp, igZona, docCad, pagina, hojaCad, escala]);
+  const igualMedida = igual && 'medida' in igual ? igual : null;
+
   // Medida preparada (NOMBRANDO): la vista previa, la confirmación y el store usan
   // la MISMA función (§4.2).
   const preparada = useMemo<ResultadoMedida | null>(() => {
@@ -386,6 +435,146 @@ export function PlanoViewer({
       coefK,
     });
   }, [estado, partida, plano, pagina, escala, fijas, factor, restar, prefijo, supDirecta, coefK]);
+
+  /* ---- [C1] Iguales: de la medida a las líneas ---------------------------------------- */
+  const motivoIgual = igOp && igualMedida ? motivoVisor(FILA_QUE[igOp.que], ctx) : null;
+  const motivoIgualClave = motivoIgual?.motivo ?? null;
+  const igTexto = iguales?.texto ?? '';
+  /** Lo que se le pide a `core/cadLineas`: lo mismo en la vista previa y al añadir. */
+  const entradaIgual = useCallback(
+    (m: MedidaVisor, consulta: Consulta, p: Partida, id: string, at: string): EntradaLineasCad => ({
+      medida: {
+        id,
+        at,
+        plano: { nombre: plano.archivo, huella: plano.huella },
+        unidades: m.unidades,
+        ...(m.unidadesDadas ? { unidadesDadas: true } : {}),
+        que: m.que,
+        cantidad: m.cantidad,
+        elementos: m.elementos,
+        partes: m.partes,
+        avisos: [],
+      },
+      consulta,
+      partida: p,
+      comentario: `${prefijo}${igTexto.trim()}`.replace(/ · $/, ''),
+      restar,
+      ...fijasPara(m.que, p, fijas, factor),
+      superficieDirecta: supDirecta === true,
+      // Las mide el técnico, que las está viendo: no son propuestas.
+      propuesta: false,
+    }),
+    [plano.archivo, plano.huella, prefijo, igTexto, restar, fijas, factor, supDirecta],
+  );
+  const lineasIgual = useMemo((): LineasCad | null => {
+    if (!igualMedida || !partida || motivoIgualClave) return null;
+    return prepararLineasCad(entradaIgual(igualMedida.medida, igualMedida.consulta, partida, 'previa', ''));
+  }, [igualMedida, partida, motivoIgualClave, entradaIgual]);
+  /** Lo que se va a medir, marcado en la página antes de añadirlo. */
+  const previaIgual = useMemo((): MarcaCapa | null => {
+    if (!docCad || !igualMedida) return null;
+    const m = docCad.marcas(igualMedida.medida.ids).find((x) => x.pagina === pagina);
+    return m ? { lineId: '·previa', trazos: m.trazos, puntos: m.puntos, propuesta: false, previa: true } : null;
+  }, [docCad, igualMedida, pagina]);
+
+  /** Un clic en el plano con Iguales: una esquina de la zona, o lo que se elige. */
+  function clicIguales(p: Punto, px: number): void {
+    if (!docCad || !iguales) return;
+    if (iguales.marcando) {
+      const a = iguales.marcando.a;
+      if (!a) setIguales({ ...iguales, marcando: { a: p } });
+      else setIguales({ ...iguales, zona: cajaDeEsquinas(a, p), marcando: null, op: { ...iguales.op, ambito: 'zona' } });
+      return;
+    }
+    const el = docCad.elementoEn(pagina, p, RADIO_IMAN / px);
+    if (!el) {
+      avisar('Ahí no hay nada que medir: pincha un símbolo o una línea del dibujo.', 'info');
+      return;
+    }
+    setIguales(elegir(iguales, el, partida ? medFormaDe(partida) : null));
+    setMensaje(null);
+  }
+
+  /** Esc con Iguales: deja de marcar la zona, suelta lo elegido o sale. */
+  function retrocederIguales(): void {
+    if (!iguales) return;
+    if (iguales.marcando) setIguales({ ...iguales, marcando: null });
+    else if (iguales.elegido) setIguales({ ...iguales, elegido: null, texto: '' });
+    else setIguales(null);
+  }
+
+  function alternarIguales(): void {
+    if (!docCad) return;
+    if (iguales) {
+      setIguales(null);
+      return;
+    }
+    if (soloLectura || estrecha) {
+      avisar(soloLectura ?? 'Para medir, usa una pantalla más ancha.');
+      return;
+    }
+    const fase = estadoRef.current.fase;
+    if (fase !== 'reposo' && fase !== 'creada') {
+      avisar('Termina o descarta antes la forma que estás midiendo.');
+      return;
+    }
+    dispatch({ tipo: 'herramienta', armada: 'mano' });
+    setIguales(igualesInicial(hojaCad !== null));
+    if (!partida) setSelectorAbierto(true);
+  }
+
+  function crearIguales(): void {
+    if (!iguales?.elegido || iguales.marcando || !igualMedida) return;
+    if (motivoIgual) {
+      atenderMotivo(motivoIgual);
+      return;
+    }
+    if (!loc) return;
+    const r = prepararLineasCad(
+      entradaIgual(
+        igualMedida.medida,
+        igualMedida.consulta,
+        loc.partida,
+        rawUuid().replace(/-/g, '').slice(0, 12),
+        new Date().toISOString(),
+      ),
+    );
+    if (!r.ok) {
+      avisar(r.mensaje.charAt(0).toUpperCase() + r.mensaje.slice(1));
+      return;
+    }
+    const antes = new Set(loc.partida.med.map((l) => l.id));
+    useObraStore.getState().addCadLines(loc.chapterId, loc.partida.id, r.lineas, r.cambioForma);
+    const p = locatePartida(loc.partida.id)?.partida;
+    const nuevas = p ? p.med.filter((l) => !antes.has(l.id)) : [];
+    if (!nuevas.length) {
+      avisar('No se han podido añadir las líneas.', 'error');
+      return;
+    }
+    usePlanoUiStore.getState().usarPartida(plano.id, loc.partida.id);
+    const total = nuevas.reduce((s, l) => s + lineParcial(l), 0);
+    const texto = `${nuevas.length === 1 ? 'Línea añadida' : `${nuevas.length} líneas añadidas`} a ${loc.partida.pos}: ${fmtNum(total)} ${loc.partida.ud}${
+      r.cambioForma ? ' · la partida se mide ahora por Superficie directa' : ''
+    }`;
+    const rev = getDomainRevision();
+    useToastStore.getState().show(
+      texto,
+      {
+        label: 'Deshacer',
+        run: () => {
+          if (getDomainRevision() === rev) undo();
+        },
+      },
+      { rev },
+    );
+    decir(texto);
+    setIguales({ ...iguales, elegido: null, texto: '' });
+    const ultima = nuevas[nuevas.length - 1]!.id;
+    requestAnimationFrame(() =>
+      document.querySelector(`[data-lineid="${ultima}"]`)?.scrollIntoView?.({ block: 'nearest' }),
+    );
+    raizRef.current?.focus();
+  }
 
   /** Punto de inserción (§5.3): tras la línea con el foco o al final; avanza con
    *  cada línea creada desde el visor. */
@@ -703,6 +892,27 @@ export function PlanoViewer({
   const alCambiar = useRef<(que: Contexto) => void>(() => undefined);
   alCambiar.current = (que) => {
     const e = estadoRef.current;
+    // [C1] Iguales: lo elegido y la zona son de la página; en otra partida, lo
+    // elegido se vuelve a interpretar con su forma de medir.
+    if (que === 'pagina' || que === 'plano')
+      setIguales((x) =>
+        x
+          ? {
+              ...x,
+              elegido: null,
+              zona: null,
+              marcando: null,
+              texto: '',
+              op: { ...x.op, ambito: x.op.ambito === 'zona' ? 'hoja' : x.op.ambito },
+            }
+          : x,
+      );
+    else if (que === 'partida')
+      setIguales((x) =>
+        x?.elegido
+          ? { ...x, op: { ...x.op, que: queInicial(x.elegido, partida ? medFormaDe(partida) : null) } }
+          : x,
+      );
     if (que === 'pagina') ponerCursorTec(null); // sus coordenadas eran de la otra página
     if (que === 'partida' && aMedio(e)) {
       // Si su herramienta encaja en la partida nueva, la forma pasa a ella; si
@@ -845,6 +1055,7 @@ export function PlanoViewer({
 
   /* ---- herramientas ------------------------------------------------------------------ */
   function elegirHerramienta(h: Armada): void {
+    setIguales(null);
     if (h === 'mano') {
       dispatch({ tipo: 'herramienta', armada: 'mano' });
       return;
@@ -868,7 +1079,10 @@ export function PlanoViewer({
   function elegirSupDirecta(v: boolean): void {
     if (!partidaId) return;
     usePlanoUiStore.getState().setSupDirecta(partidaId, v);
-    if (!v) dispatch({ tipo: 'herramienta', armada: 'rectangulo' });
+    if (!v) {
+      setIguales(null);
+      dispatch({ tipo: 'herramienta', armada: 'rectangulo' });
+    }
   }
 
   function empezarCalibrar(): void {
@@ -876,6 +1090,7 @@ export function PlanoViewer({
       avisar(motivoCalibrar);
       return;
     }
+    setIguales(null);
     // Con líneas medidas también se calibra: al terminar, la pregunta de recalcular.
     dispatch({ tipo: 'calibrar' });
   }
@@ -921,6 +1136,17 @@ export function PlanoViewer({
       return;
     }
     const ocupado = fase === 'dibujando' || fase === 'calibrando';
+    // [C1] Iguales: Esc retrocede un paso (no cierra el visor) e Intro añade.
+    if (iguales && e.key === 'Escape') {
+      consumir();
+      retrocederIguales();
+      return;
+    }
+    if (iguales?.elegido && !iguales.marcando && e.key === 'Enter' && !cursorTecRef.current) {
+      consumir();
+      crearIguales();
+      return;
+    }
     // [A1] Cursor de teclado (§5.10): las flechas lo encienden y lo mueven;
     // con él, Intro pone un punto donde está y Mayús+Intro cierra la forma.
     const flecha = FLECHAS[e.key];
@@ -988,6 +1214,7 @@ export function PlanoViewer({
       c: () => empezarCalibrar(),
       d: () => usePlanoUiStore.getState().setRestar(!usePlanoUiStore.getState().restar),
       f: () => lienzoApi.current?.ajustar(),
+      ...(docCad ? { g: alternarIguales, i: () => setImanOn((x) => !x) } : {}),
       '+': () => lienzoApi.current?.zoom(1.25),
       '=': () => lienzoApi.current?.zoom(1.25),
       '-': () => lienzoApi.current?.zoom(1 / 1.25),
@@ -1024,8 +1251,14 @@ export function PlanoViewer({
    *  forma que haya debajo). */
   function clicTeclado(p: Punto): void {
     const px = lienzoApi.current?.escala() ?? 1;
+    if (iguales) {
+      clicIguales(p, px);
+      return;
+    }
     const mano = !(armadaMide || estadoRef.current.fase === 'calibrando');
-    dispatch({ tipo: 'clic', p, px, detalle: 1, forma: mano ? (formaEn(formas, p, px)?.lineId ?? null) : null, motivo: motivoArmada });
+    // [C1] El imán también vale para el cursor de teclado.
+    const q = mano ? p : (iman?.(p, RADIO_IMAN / px)?.p ?? p);
+    dispatch({ tipo: 'clic', p: q, px, detalle: 1, forma: mano ? (formaEn(formas, p, px)?.lineId ?? null) : null, motivo: motivoArmada });
   }
 
   function intentarCrear(componiendo: boolean): void {
@@ -1234,7 +1467,7 @@ export function PlanoViewer({
     aviso = { texto: `${ilegibles} datos de planos no se pueden leer; las líneas conservan sus números.`, tono: 'warn' };
 
   const ariaLienzo = `Plano ${etiquetaDe(plano, pagina) ?? `página ${pagina}`}, ${escala ? textoEscala(escala.n) : 'sin calibrar'}, herramienta ${
-    estado.fase === 'calibrando' ? 'Calibrar' : armada === 'mano' ? 'Mano' : armada
+    estado.fase === 'calibrando' ? 'Calibrar' : iguales ? 'Iguales' : armada === 'mano' ? 'Mano' : armada
   }`;
 
   return (
@@ -1279,6 +1512,8 @@ export function PlanoViewer({
         onZoom={(f) => lienzoApi.current?.zoom(f)}
         onAjustar={() => lienzoApi.current?.ajustar()}
         extra={docCad && <CapasCad capas={capasCad} ocultas={ocultas} onCambio={cambiarCapas} />}
+        iguales={docCad ? { on: !!iguales, onClick: alternarIguales } : undefined}
+        iman={docCad ? { on: imanOn, onCambio: () => setImanOn((x) => !x) } : undefined}
       />
 
       <div className={styles.lienzoWrap}>
@@ -1305,13 +1540,17 @@ export function PlanoViewer({
             dibujo={dibujo}
             calibrar={estado.fase === 'calibrando' ? estado.cota : null}
             anclas={anclas}
-            modo={armadaMide || estado.fase === 'calibrando' ? 'medir' : 'mano'}
+            modo={armadaMide || estado.fase === 'calibrando' || iguales ? 'medir' : 'mano'}
             espacio={espacio}
             ariaLabel={ariaLienzo}
             onClic={(p, meta) =>
-              dispatch({ tipo: 'clic', p, px: meta.px, mayus: meta.mayus, detalle: meta.detalle, forma: meta.forma, motivo: motivoArmada })
+              iguales
+                ? clicIguales(p, meta.px)
+                : dispatch({ tipo: 'clic', p, px: meta.px, mayus: meta.mayus, detalle: meta.detalle, forma: meta.forma, motivo: motivoArmada })
             }
-            onDobleClic={() => dispatch({ tipo: 'dobleClic' })}
+            onDobleClic={() => {
+              if (!iguales) dispatch({ tipo: 'dobleClic' });
+            }}
             onMoverVertice={(i, p) => dispatch({ tipo: 'moverVertice', i, p })}
             onMoverCota={(cual, p) => dispatch({ tipo: 'moverPunto', cual, p, px: lienzoApi.current?.escala() })}
             onCursor={(p) => {
@@ -1326,8 +1565,20 @@ export function PlanoViewer({
             }
             onPintado={(est, causa) => setPintado({ estado: est, causa })}
             precargar={precarga}
-            marcas={marcas}
+            marcas={previaIgual ? [...marcas, previaIgual] : marcas}
             revision={revisionPintado}
+            iman={iguales ? null : iman}
+            zona={
+              !iguales
+                ? null
+                : iguales.marcando
+                  ? iguales.marcando.a && cursor
+                    ? cajaDeEsquinas(iguales.marcando.a, cursor)
+                    : null
+                  : iguales.op.ambito === 'zona'
+                    ? iguales.zona
+                    : null
+            }
           />
         )}
         {doc && pintado.estado === 'pintando' && <div className={styles.pintando}>Pintando…</div>}
@@ -1397,6 +1648,39 @@ export function PlanoViewer({
               papel={papel}
               userUnit={info?.userUnit ?? 1}
               onCancelar={() => dispatch({ tipo: 'esc' })}
+            />
+          ) : iguales ? (
+            <IgualesFranja
+              estado={iguales}
+              hayHojas={hojaCad !== null}
+              partida={partida}
+              prefijo={prefijo}
+              medida={igualMedida?.medida ?? null}
+              problema={
+                igual && 'problema' in igual
+                  ? igual.problema
+                  : motivoIgual && motivoIgual.motivo !== 'superficie-en-sup'
+                    ? textoMotivoVisor(motivoIgual)
+                    : null
+              }
+              lineas={lineasIgual}
+              pide={
+                partida && igOp && igualMedida ? (
+                  motivoIgual?.motivo === 'superficie-en-sup' ? (
+                    <PreguntaSupDirecta onSupDirecta={elegirSupDirecta} />
+                  ) : (
+                    <CamposFijas armada={FILA_QUE[igOp.que]} partida={partida} supDirecta={supDirecta} motivo={null} aMedio />
+                  )
+                ) : null
+              }
+              onOp={(op) => setIguales({ ...iguales, op: { ...iguales.op, ...op } })}
+              onTexto={(texto) => setIguales({ ...iguales, texto })}
+              onZona={() => setIguales({ ...iguales, marcando: { a: null } })}
+              onCrear={crearIguales}
+              onSoltar={() => {
+                setIguales({ ...iguales, elegido: null, texto: '' });
+                raizRef.current?.focus();
+              }}
             />
           ) : estado.fase === 'dibujando' ? (
             <div className={styles.aMedio}>

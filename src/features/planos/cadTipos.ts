@@ -5,10 +5,56 @@
    hoja es una página y se pinta por regiones. Además tiene capas que se
    encienden y se apagan, sabe su escala sin calibrar y puede decir dónde está
    cada elemento del dibujo, para marcar lo que midió el agente.
+
+   Y se mide sobre él sin dibujar: tiene un imán a sus entidades, sabe qué hay
+   bajo un clic y lanza una consulta con el mismo motor que usa el agente
+   (`core/cadMedir`), para contar todos los símbolos iguales o medir una capa.
    =========================================================================== */
+import type { Consulta, QueMedir, UnidadDibujo } from '../../core/cadConsulta';
+import type { Desglose, ParteMedida } from '../../core/cadLineas';
 import type { Caja } from '../../core/planoGeom';
 import type { Punto } from '../../core/types';
+import type { TipoEnganche } from './cadIman';
 import type { DocPdf } from './pdfTipos';
+
+/** Dónde engancha el cursor, en puntos de página. */
+export interface Enganche {
+  p: Punto;
+  tipo: TipoEnganche;
+}
+
+/** Lo que hay bajo un clic: un bloque insertado (un símbolo) o un trazo. */
+export interface ElegidoCad {
+  id: string;
+  clase: 'bloque' | 'trazo';
+  /** De un bloque, su nombre. */
+  bloque?: string;
+  /** La capa en la que está. */
+  capa: string;
+  /** Un trazo que cierra: se puede medir su superficie. */
+  cerrada: boolean;
+  /** El bloque que lo contiene ('' = está suelto en el dibujo). */
+  contenedor: string;
+}
+
+/** Lo que da una consulta lanzada desde el visor. */
+export interface MedidaVisor {
+  que: QueMedir;
+  cantidad: number;
+  elementos: number;
+  /** El desglose con el que salen las partes (por elemento solo si caben). */
+  desglose: Desglose;
+  partes: ParteMedida[];
+  /** Lo contado, para marcarlo (hasta un tope). */
+  ids: string[];
+  unidades: UnidadDibujo;
+  /** Las unidades no las da el dibujo: salen de la escala de la página. */
+  unidadesDadas?: true;
+  /** Lo que casa pero está dentro de otros bloques, y no se ha contado. */
+  enBloques: { elementos: number; nombres: string[] };
+  /** Recintos cuya superficie no cuadra con la que llevan escrita dentro. */
+  noCuadran: number;
+}
 
 export interface CapaCad {
   nombre: string;
@@ -45,6 +91,21 @@ export interface DocCad extends DocPdf {
   avisos(): string[];
   /** Dónde están estos elementos (por su id en el dibujo), página a página. */
   marcas(ids: readonly string[]): MarcaCad[];
+  /** El imán: el punto del dibujo al que engancha `p`, a menos de `radio`
+   *  (unidades de página). Lo de las capas ocultas no engancha. */
+  iman(n: number, p: Punto, radio: number): Enganche | null;
+  /** El símbolo o el trazo que hay en `p`, a menos de `radio`. */
+  elementoEn(n: number, p: Punto, radio: number): ElegidoCad | null;
+  /** La hoja del dibujo que es esta página; `null` si el dibujo no tiene hojas. */
+  hoja(n: number): number | null;
+  /** Un rectángulo de la página, en coordenadas del dibujo (para una consulta). */
+  cajaDibujo(n: number, a: Punto, b: Punto): Caja;
+  /** La unidad del dibujo que da esa escala en la página (`mPorUnidad`, m por
+   *  punto), o `null` si no es metros, centímetros ni milímetros. */
+  unidadDe(n: number, mPorUnidad: number): UnidadDibujo | null;
+  /** Mide una consulta sobre el dibujo. Con `unidades`, en esas y no en las
+   *  que se le suponen. */
+  medir(consulta: Consulta, desglose: Desglose, unidades?: UnidadDibujo): MedidaVisor;
 }
 
 export const esDocCad = (d: DocPdf | null | undefined): d is DocCad =>

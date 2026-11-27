@@ -24,6 +24,7 @@ import {
   type QueMedir,
   type UnidadDibujo,
 } from './cadConsulta';
+import type { Medida } from './cadMedir';
 import { evalEsExpr } from './expresion';
 import { MED_SLOTS, medFormaDe, medFormaDef } from './medForma';
 import { TOPES_CAD } from './planoDatos';
@@ -69,6 +70,39 @@ export interface MedidaCad {
 
 export const DESGLOSES = ['total', 'hoja', 'elemento'] as const;
 export type Desglose = (typeof DESGLOSES)[number];
+
+const idsDe = (l: string[]): { ids?: string[] } =>
+  l.length <= TOPES_CAD.idsPorLinea ? { ids: l } : {};
+
+/** Las partes de una medida, según el desglose: lo que será cada línea. */
+export function partesDe(m: Medida, desglose: Desglose): ParteMedida[] {
+  if (desglose === 'total')
+    return [
+      {
+        parte: { por: 'total' },
+        nombre: '',
+        cantidad: m.cantidad,
+        elementos: m.elementos,
+        ...idsDe(m.items.map((i) => i.id)),
+      },
+    ];
+  if (desglose === 'hoja')
+    return m.porHoja.map((h) => ({
+      parte: { por: 'hoja', hoja: h.hoja },
+      nombre: h.hoja === 0 ? 'Fuera de las hojas' : h.titulo || `Hoja ${h.hoja}`,
+      cantidad: h.cantidad,
+      elementos: h.elementos,
+      ...idsDe(m.items.filter((i) => i.hoja === h.hoja).map((i) => i.id)),
+    }));
+  return m.items.map((i) => ({
+    parte: { por: 'elemento', id: i.id },
+    // Un recinto sin rótulo dentro: se dice, para que no pase por una estancia.
+    nombre: i.nombre ?? i.bloque ?? `${i.capa} (sin nombre)`,
+    cantidad: i.valor,
+    elementos: 1,
+    ids: [i.id],
+  }));
+}
 
 /** Línea nueva de un plano CAD, antes de que el store le dé id. */
 export type NewCadLine = Omit<MedLine, 'id'> & { origen: OrigenCad };
@@ -176,6 +210,9 @@ export interface EntradaLineasCad {
   factor?: number;
   /** Una superficie en una partida de largo × ancho CON líneas: pasarla a superficie directa. */
   superficieDirecta?: boolean;
+  /** `false`: las mide el técnico en el visor, que las ve al hacerlas; no son
+   *  propuestas. Por defecto lo son (las escribe el agente). */
+  propuesta?: boolean;
 }
 
 export type LineasCad =
@@ -297,7 +334,7 @@ export function prepararLineasCad(e: EntradaLineasCad): LineasCad {
       valores,
       ...(Object.keys(fijas).length ? { fijas: { ...fijas } } : {}),
       ...(factor !== undefined ? { factor } : {}),
-      propuesta: true,
+      ...(e.propuesta === false ? {} : { propuesta: true as const }),
       at: m.at,
     };
     const linea: NewCadLine = {

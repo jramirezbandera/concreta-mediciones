@@ -13,6 +13,8 @@
      calibración, guías del cursor en cruz y lupa ×4. [A1] Con el cursor de
      teclado encendido (§5.10), las guías, la lupa y el tramo en curso lo
      siguen a él, y la vista se desplaza para que no se salga.
+   · [C1] Imán: con `iman`, al medir, el punto es el del dibujo al que engancha
+     el cursor (un extremo, un cruce, un punto medio…), y se ve con su marca.
    Lo que es un clic sobre la página lo decide el ciclo (`core/planoCiclo`):
    aquí solo se traduce a coordenadas de página y se entrega.
    =========================================================================== */
@@ -20,6 +22,7 @@ import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, u
 import type { TramoCota } from '../../core/planoCiclo';
 import { lienzoAPagina, paginaALienzo, regionDeLienzo, tamanoLienzo, type Caja } from '../../core/planoGeom';
 import type { Herramienta, Punto } from '../../core/types';
+import type { Enganche } from './cadTipos';
 import { anclaInsignia, formaEn, type FormaCapa } from './capa';
 import type { DocPdf, PaginaPdf } from './pdfTipos';
 import styles from './Planos.module.css';
@@ -50,6 +53,8 @@ export interface LienzoApi {
 
 /** Margen que el cursor de teclado deja hasta el borde de la vista. */
 const MARGEN_CURSOR = 24;
+/** [C1] A cuántos px de pantalla engancha el imán. */
+export const RADIO_IMAN = 10;
 
 export interface DibujoCapa {
   herramienta: Herramienta;
@@ -70,12 +75,14 @@ export interface Ancla {
  *  sus símbolos, en puntos de página. No se edita: solo se ve. */
 export interface MarcaCapa {
   lineId: string;
-  /** Nº de la línea en su partida (insignia). */
-  numero: number;
+  /** Nº de la línea en su partida (insignia). Sin él no lleva insignia. */
+  numero?: number;
   trazos: Punto[][];
   puntos: Punto[];
   /** El técnico aún no la ha dado por buena. */
   propuesta: boolean;
+  /** Lo que se va a medir, antes de añadirlo (Iguales). */
+  previa?: boolean;
 }
 
 export interface MetaClic {
@@ -117,6 +124,8 @@ export function PlanoLienzo({
   borrador = null,
   marcas = [],
   revision = 0,
+  iman = null,
+  zona = null,
 }: {
   apiRef: Ref<LienzoApi>;
   doc: DocPdf;
@@ -151,6 +160,11 @@ export function PlanoLienzo({
   /** [C1] Cambia cuando el documento se pinta distinto (capas de un dibujo
    *  CAD encendidas o apagadas): se vuelve a pintar. */
   revision?: number;
+  /** [C1] El imán del documento: el punto al que engancha `p`, a menos de
+   *  `radio` (unidades de página). Solo se usa al medir. */
+  iman?: ((p: Punto, radio: number) => Enganche | null) | null;
+  /** [C1] Una zona de la página (rectángulo), para acotar lo que se mide. */
+  zona?: Caja | null;
 }) {
   const cajaRef = useRef<HTMLDivElement>(null);
   const baseRef = useRef<HTMLCanvasElement>(null);
@@ -181,6 +195,8 @@ export function PlanoLienzo({
     return [x + v.tx, y + v.ty];
   };
   const aPagina = (sx: number, sy: number): Punto => lienzoAPagina([sx - v.tx, sy - v.ty], vp);
+  /** [C1] Dónde engancha un punto de la página, si hay imán y se está midiendo. */
+  const enganchar = (p: Punto): Enganche | null => (iman && modo === 'medir' ? iman(p, RADIO_IMAN / v.s) : null);
 
   // Tamaño del contenedor.
   useLayoutEffect(() => {
@@ -432,7 +448,8 @@ export function PlanoLienzo({
     const pos = local(e);
     setHover(pos);
     const g = gesto.current;
-    const p = aPagina(pos[0], pos[1]);
+    const libre = aPagina(pos[0], pos[1]);
+    const p = g?.tipo === 'desplazar' || espacio ? libre : (enganchar(libre)?.p ?? libre);
     onCursor(p, v.s);
     if (!g) return;
     if (g.tipo === 'desplazar') {
@@ -465,7 +482,8 @@ export function PlanoLienzo({
     }
     if (e.button !== 0) return;
     const pos = local(e);
-    const p = aPagina(pos[0], pos[1]);
+    const libre = aPagina(pos[0], pos[1]);
+    const p = enganchar(libre)?.p ?? libre;
     const f = modo === 'mano' ? formaEn(formas, p, v.s) : null;
     onClic(p, { px: v.s, mayus: e.shiftKey, detalle: e.detail || 1, forma: f?.lineId ?? null });
   }
@@ -473,9 +491,13 @@ export function PlanoLienzo({
   /* ---- lupa ×4 (esquina opuesta al cursor) -------------------------------------- */
   // El puntero: el cursor de teclado si está encendido [A1]; si no, el ratón.
   const puntero: [number, number] | null = cursorTeclado ? aPantalla(cursorTeclado) : hover;
-  const [px0, py0] = puntero ?? [NaN, NaN];
   // Con la forma cerrada (NOMBRANDO) un clic no pone puntos: ni guías ni lupa.
   const apuntando = modo === 'medir' && puntero !== null && !dibujo?.cerrada;
+  // [C1] El imán: dónde caería el punto. La lupa y el tramo en curso van a él.
+  const punteroP: Punto | null = puntero ? (cursorTeclado ?? aPagina(puntero[0], puntero[1])) : null;
+  const enganche = apuntando && punteroP && !espacio ? enganchar(punteroP) : null;
+  const mira: [number, number] | null = enganche ? aPantalla(enganche.p) : puntero;
+  const [px0, py0] = mira ?? [NaN, NaN];
   const lupaVisible = apuntando;
   const lupaIzquierda = puntero ? puntero[0] > tam[0] / 2 : false;
   const lupaArriba = puntero ? puntero[1] > tam[1] / 2 : false;
@@ -549,9 +571,10 @@ export function PlanoLienzo({
   };
 
   const pintarMarca = (m: MarcaCapa) => {
-    const ancla = m.puntos[0] ?? m.trazos[0]?.[0];
+    const ancla = m.numero === undefined ? undefined : (m.puntos[0] ?? m.trazos[0]?.[0]);
     const clases = [
       styles.marca,
+      m.previa ? styles.marcaPrevia : '',
       m.propuesta ? styles.marcaPropuesta : '',
       m.lineId === destacada ? styles.formaDestacada : '',
     ].join(' ');
@@ -639,6 +662,21 @@ export function PlanoLienzo({
             <line x1="0" y1="0" x2="0" y2="7" className={styles.rayadoLinea} />
           </pattern>
         </defs>
+        {zona &&
+          (() => {
+            const a = aPantalla([zona[0], zona[1]]);
+            const b = aPantalla([zona[2], zona[3]]);
+            return (
+              <rect
+                className={styles.zona}
+                data-zona=""
+                x={Math.min(a[0], b[0])}
+                y={Math.min(a[1], b[1])}
+                width={Math.abs(b[0] - a[0])}
+                height={Math.abs(b[1] - a[1])}
+              />
+            );
+          })()}
         {marcas.map(pintarMarca)}
         {formas.map(pintarForma)}
         {calibrar && cotaCapa(calibrar, styles.cota)}
@@ -660,7 +698,7 @@ export function PlanoLienzo({
             {dibujo.herramienta !== 'recuento' && (
               <path
                 d={ruta(
-                  !dibujo.cerrada && puntero && modo === 'medir' ? [...dibujo.puntos, aPagina(puntero[0], puntero[1])] : dibujo.puntos,
+                  !dibujo.cerrada && punteroP && modo === 'medir' ? [...dibujo.puntos, enganche?.p ?? punteroP] : dibujo.puntos,
                   dibujo.cerrada && dibujo.herramienta !== 'longitud',
                 )}
               />
@@ -675,6 +713,19 @@ export function PlanoLienzo({
           <g className={styles.guias}>
             <line x1={0} y1={puntero[1]} x2={tam[0]} y2={puntero[1]} />
             <line x1={puntero[0]} y1={0} x2={puntero[0]} y2={tam[1]} />
+          </g>
+        )}
+        {enganche && mira && (
+          <g
+            className={styles.iman}
+            data-iman={enganche.tipo}
+            transform={`translate(${mira[0].toFixed(1)} ${mira[1].toFixed(1)})`}
+          >
+            {enganche.tipo === 'extremo' && <rect x={-5} y={-5} width={10} height={10} />}
+            {enganche.tipo === 'medio' && <path d="M0 -6 L6 5 L-6 5 Z" />}
+            {enganche.tipo === 'centro' && <circle r={5.5} />}
+            {enganche.tipo === 'cruce' && <path d="M-5 -5 L5 5 M-5 5 L5 -5" />}
+            {enganche.tipo === 'cerca' && <path d="M-5 -5 L5 -5 L-5 5 L5 5 Z" />}
           </g>
         )}
         {cursorTeclado && puntero && <circle cx={puntero[0]} cy={puntero[1]} r={7} className={styles.cursorTeclado} data-cursor-teclado="" />}

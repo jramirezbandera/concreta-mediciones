@@ -3,6 +3,8 @@
    Recuento │ Restar │ zoom − / + / Ajustar (§5.2, §5.10). Las herramientas
    son un `radiogroup`; una deshabilitada sigue enfocable (`aria-disabled`) y al
    pulsarla dice su motivo. Restar es un conmutador (`aria-pressed`).
+   [C1] En un dibujo CAD hay además Iguales (otra herramienta) y el imán (otro
+   conmutador).
    =========================================================================== */
 import type { ReactNode } from 'react';
 import { Icon, type IconName } from '../../components';
@@ -31,6 +33,8 @@ export function PlanoToolbar({
   onZoom,
   onAjustar,
   extra,
+  iguales,
+  iman,
 }: {
   armada: Armada;
   calibrando: boolean;
@@ -44,6 +48,10 @@ export function PlanoToolbar({
   onAjustar: () => void;
   /** [C1] Lo propio del documento (las capas de un dibujo CAD), antes del zoom. */
   extra?: ReactNode;
+  /** [C1] Iguales: pinchar un símbolo o una línea del dibujo y medir todos. */
+  iguales?: { on: boolean; onClick: () => void };
+  /** [C1] El imán a las entidades del dibujo. */
+  iman?: { on: boolean; onCambio: () => void };
 }) {
   const tip = (nombre: string, tecla: string, motivo?: string | null) =>
     `${nombre} (${tecla})${motivo ? ` — ${motivo}` : ''}`;
@@ -53,8 +61,8 @@ export function PlanoToolbar({
         <button
           type="button"
           role="radio"
-          aria-checked={!calibrando && armada === 'mano'}
-          className={`tcol ${styles.tool} ${!calibrando && armada === 'mano' ? styles.toolOn : ''}`}
+          aria-checked={!calibrando && armada === 'mano' && !iguales?.on}
+          className={`tcol ${styles.tool} ${!calibrando && armada === 'mano' && !iguales?.on ? styles.toolOn : ''}`}
           title={tip('Mano: mover y seleccionar', TECLA.mano)}
           aria-label="Mano"
           onClick={() => onHerramienta('mano')}
@@ -93,6 +101,19 @@ export function PlanoToolbar({
             </button>
           );
         })}
+        {iguales && (
+          <button
+            type="button"
+            role="radio"
+            aria-checked={iguales.on}
+            className={`tcol ${styles.tool} ${iguales.on ? styles.toolOn : ''}`}
+            title={tip('Iguales: pincha un símbolo y los cuenta todos; pincha una línea y mide su capa', TECLA.iguales)}
+            aria-label="Iguales"
+            onClick={iguales.onClick}
+          >
+            <Icon name="iguales" size={16} />
+          </button>
+        )}
       </div>
       <span className={styles.toolSep} aria-hidden="true" />
       <button
@@ -105,6 +126,18 @@ export function PlanoToolbar({
       >
         <Icon name="minus" size={16} />
       </button>
+      {iman && (
+        <button
+          type="button"
+          aria-pressed={iman.on}
+          className={`tcol ${styles.tool} ${iman.on ? styles.toolMarcada : ''}`}
+          title={tip('Imán: los puntos se enganchan a los extremos, cruces y puntos medios del dibujo', TECLA.iman)}
+          aria-label="Imán"
+          onClick={iman.onCambio}
+        >
+          <Icon name="magnet" size={16} />
+        </button>
+      )}
       <span className={styles.toolFill} />
       {extra}
       <button type="button" className={`tcol ${styles.tool}`} title="Alejar (−)" aria-label="Alejar" onClick={() => onZoom(1 / 1.25)}>

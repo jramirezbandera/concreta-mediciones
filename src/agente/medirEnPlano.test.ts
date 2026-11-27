@@ -1,7 +1,15 @@
 /* B2: `medir_en_plano` de punta a punta, con el fichero de la obra y un DXF de
    verdad en disco (carpeta temporal): la medida la pone el motor, la línea lleva
    su origen, el diario la repite sin el dibujo y `remedir` dice qué cambió. */
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -12,6 +20,7 @@ import { dxf, inserto, linea, rectangulo, texto, type EntidadPrueba } from '../t
 import { leerEntrada, repetirCadena } from './diario';
 import { editarObra, nuevaObra } from './editar';
 import { carpetaDiario, leerObra } from './fichero';
+import { remedirObra } from './medirEnPlano';
 import { ejecutar } from './ordenes';
 import { olvidarPlanos } from './planosCad';
 
@@ -405,5 +414,32 @@ describe('lo que ve el agente', () => {
       ok: false,
       motivo: 'argumentos',
     });
+  });
+});
+
+describe('una línea medida en el visor de la app', () => {
+  it('no lleva ruta: `remedir` encuentra su dibujo en la carpeta de la obra, por su huella', () => {
+    const r = editarObra(fichero, [
+      { op: 'medir_en_plano', ref: '1.1', plano, consulta: { que: 'recuento', bloque: 'ENCH16' } },
+    ]);
+    expect(r.ok).toBe(true);
+    const l = leerObra(fichero);
+    if (!l.ok) throw new Error(l.mensaje);
+    // Como la deja el visor: sin ruta, y el dibujo guardado con su huella por nombre.
+    const o = origen(partida('1.1').med[0]!);
+    const partidas = structuredClone(l.data.partidas);
+    for (const ps of Object.values(partidas))
+      for (const p of ps)
+        for (const x of p.med)
+          if (origenCadLegible(x.origen)) delete x.origen.plano.ruta;
+    expect('error' in remedirObra(fichero, { partidas })).toBe(false);
+    const sin = remedirObra(fichero, { partidas });
+    expect('mediciones' in sin && sin.mediciones[0]!.estado).toBe('sin-plano');
+
+    renameSync(plano, join(carpeta, 'planos', `${o.plano.huella}.dxf`));
+    olvidarPlanos();
+    const con = remedirObra(fichero, { partidas });
+    expect('mediciones' in con && con.mediciones[0]).toMatchObject({ estado: 'igual' });
+    expect('mediciones' in con && con.mediciones[0]!.lineas[0]).toMatchObject({ antes: 3, ahora: 3 });
   });
 });

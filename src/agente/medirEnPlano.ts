@@ -11,6 +11,7 @@
      obra, sobre su dibujo o sobre otro (su revisión), y dice qué cambió. Solo
      lee: lo que haya que cambiar se cambia con `editar`.
    =========================================================================== */
+import { existsSync } from 'node:fs';
 import { basename, dirname, isAbsolute, relative, resolve } from 'node:path';
 import {
   A_METROS,
@@ -20,8 +21,8 @@ import {
   type UnidadDibujo,
 } from '../core/cadConsulta';
 import type { DibujoCad } from '../core/cadDibujo';
-import type { Desglose, MedidaCad, ParteMedida } from '../core/cadLineas';
-import { medir, type Medida } from '../core/cadMedir';
+import { partesDe, type Desglose, type MedidaCad } from '../core/cadLineas';
+import { medir } from '../core/cadMedir';
 import { rawUuid } from '../core/id';
 import { lineParcial } from '../core/medicion';
 import { TOPES_CAD, origenCadLegible } from '../core/planoDatos';
@@ -55,38 +56,7 @@ function conUnidades(d: DibujoCad, u: UnidadDibujo | undefined): DibujoCad {
 /** Todos los elementos: el tope de la lista es de la orden `medir`, no de aquí. */
 const TODOS = Number.MAX_SAFE_INTEGER;
 
-const ids = (l: string[]): { ids?: string[] } =>
-  l.length <= TOPES_CAD.idsPorLinea ? { ids: l } : {};
-
-/** Las partes de una medida, según el desglose. */
-export function partesDe(m: Medida, desglose: Desglose): ParteMedida[] {
-  if (desglose === 'total')
-    return [
-      {
-        parte: { por: 'total' },
-        nombre: '',
-        cantidad: m.cantidad,
-        elementos: m.elementos,
-        ...ids(m.items.map((i) => i.id)),
-      },
-    ];
-  if (desglose === 'hoja')
-    return m.porHoja.map((h) => ({
-      parte: { por: 'hoja', hoja: h.hoja },
-      nombre: h.hoja === 0 ? 'Fuera de las hojas' : h.titulo || `Hoja ${h.hoja}`,
-      cantidad: h.cantidad,
-      elementos: h.elementos,
-      ...ids(m.items.filter((i) => i.hoja === h.hoja).map((i) => i.id)),
-    }));
-  return m.items.map((i) => ({
-    parte: { por: 'elemento', id: i.id },
-    // Un recinto sin rótulo dentro: se dice, para que no pase por una estancia.
-    nombre: i.nombre ?? i.bloque ?? `${i.capa} (sin nombre)`,
-    cantidad: i.valor,
-    elementos: 1,
-    ids: [i.id],
-  }));
-}
+export { partesDe };
 
 /** La ruta del plano desde la carpeta de la obra, con «/». Sin ella si está en otro disco. */
 function rutaDesdeObra(ficheroObra: string, plano: string): string | undefined {
@@ -136,6 +106,20 @@ export function medirParaObra(ficheroObra: string, p: PeticionMedida): Resultado
 }
 
 /* ---- repetir las medidas guardadas ---------------------------------------- */
+
+/**
+ * El dibujo que la app guarda con la obra en carpeta (`planos/<huella>.dwg`): el
+ * de una línea medida en el visor, que no lleva ruta. La huella viene de un
+ * fichero de fuera: solo vale si es una huella.
+ */
+function planoEnCarpeta(ficheroObra: string, huella: string): string | null {
+  if (!/^[0-9a-f]{64}$/.test(huella)) return null;
+  for (const ext of ['dwg', 'dxf']) {
+    const f = resolve(dirname(ficheroObra), 'planos', `${huella}.${ext}`);
+    if (existsSync(f)) return f;
+  }
+  return null;
+}
 
 const claveParte = (p: ParteCad): string =>
   p.por === 'total' ? 'total' : p.por === 'hoja' ? `hoja:${p.hoja}` : `elemento:${p.id}`;
@@ -239,7 +223,10 @@ export function remedirObra(
       }
       const consulta = describirConsulta(c.consulta);
       const fichero =
-        o.plano ?? (o0.plano.ruta ? resolve(dirname(ficheroObra), o0.plano.ruta) : null);
+        o.plano ??
+        (o0.plano.ruta
+          ? resolve(dirname(ficheroObra), o0.plano.ruta)
+          : planoEnCarpeta(ficheroObra, o0.plano.huella));
       const leido = fichero ? leerPlanoCad(fichero) : null;
       if (!leido || !leido.ok) {
         mediciones.push({

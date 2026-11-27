@@ -13,14 +13,19 @@
    · Las referencias externas no se cargan: en el navegador solo está el
      fichero adjunto. Se avisa de las que faltan.
    =========================================================================== */
+import { A_METROS, UNIDADES_DIBUJO } from '../../core/cadConsulta';
 import { fundirXrefs, leerDibujo, type DibujoCad, type ElementoCad } from '../../core/cadDibujo';
-import { aPagina, mPorPunto, paginasCad, type PaginaCad } from '../../core/cadPagina';
+import { partesDe } from '../../core/cadLineas';
+import { medir } from '../../core/cadMedir';
+import { aDibujo, aPagina, mPorPunto, paginasCad, type PaginaCad } from '../../core/cadPagina';
+import { TOPES_CAD } from '../../core/planoDatos';
 import type { Caja } from '../../core/planoGeom';
 import type { Punto } from '../../core/types';
 import { esDwg, leerDwg } from '../../vendor/cad/dwg/lector';
 import type { DibujoDxf } from '../../vendor/cad/dxf/aplanar';
 import { ErrorDxf, leerDxf } from '../../vendor/cad/dxf/lector';
-import type { CapaCad, DocCad, MarcaCad } from './cadTipos';
+import { crearIman, type Iman } from './cadIman';
+import type { CapaCad, DocCad, ElegidoCad, MarcaCad } from './cadTipos';
 import { ErrorPdf, type PaginaPdf, type TextoPdf } from './pdfTipos';
 
 const TINTA = '#1f2933';
@@ -28,6 +33,27 @@ const TINTA = '#1f2933';
 const TEXTO_MIN_PX = 3;
 /** Segmentos por trazo de lienzo: muchos `stroke()` pequeños van más deprisa que uno enorme. */
 const POR_LOTE = 4000;
+/** Un bloque es un símbolo (y no una planta pegada como bloque) si no pasa de
+ *  esta parte del lado largo de la hoja. */
+const SIMBOLO_MAX = 0.15;
+/** Cuántos elementos de una medida se marcan en el visor. */
+const TOPE_MARCAS = 3000;
+/** Lo que se aparta una escala de una unidad redonda y aún es esa unidad. */
+const HOLGURA_UNIDAD = 0.02;
+
+/** La distancia de un punto a una polilínea (x0 y0 x1 y1…). */
+function distanciaATrazo(t: readonly number[], x: number, y: number): number {
+  let min = Infinity;
+  if (t.length === 2) return Math.hypot(t[0]! - x, t[1]! - y);
+  for (let i = 0; i + 3 < t.length; i += 2) {
+    const dx = t[i + 2]! - t[i]!;
+    const dy = t[i + 3]! - t[i + 1]!;
+    const l2 = dx * dx + dy * dy;
+    const u = l2 === 0 ? 0 : Math.min(1, Math.max(0, ((x - t[i]!) * dx + (y - t[i + 1]!) * dy) / l2));
+    min = Math.min(min, Math.hypot(t[i]! + dx * u - x, t[i + 1]! + dy * u - y));
+  }
+  return min;
+}
 
 /** Lo de una página, calculado la primera vez que se pide. */
 interface IndicePagina {
@@ -72,10 +98,16 @@ export function abrirCad(datos: ArrayBuffer): DocCad {
 
   const paginas = paginasCad(dibujo);
   const indices = new Map<number, IndicePagina>();
+  const imanes = new Map<number, Iman>();
+  const enPagina = new Map<number, ElementoCad[]>();
   let porId: Map<string, ElementoCad> | null = null;
+  const elemento = (id: string) =>
+    (porId ??= new Map(dibujo.elementos.map((e) => [e.id, e]))).get(id);
+  let capasOcultas: ReadonlySet<string> = new Set();
   // Un grupo es un par (capa efectiva, capa de la entidad del modelo): oculto si lo está alguna.
   const grupoOculto = new Uint8Array(plano.grupos.length / 2);
   const ocultar = (nombres: ReadonlySet<string>) => {
+    capasOcultas = new Set(nombres);
     for (let g = 0; g < grupoOculto.length; g++) {
       const a = plano.capas[plano.grupos[2 * g]!]?.nombre ?? '';
       const b = plano.capas[plano.grupos[2 * g + 1]!]?.nombre ?? '';
@@ -201,6 +233,8 @@ export function abrirCad(datos: ArrayBuffer): DocCad {
     },
     cerrar() {
       indices.clear();
+      imanes.clear();
+      enPagina.clear();
       porId = null;
     },
 
@@ -222,10 +256,9 @@ export function abrirCad(datos: ArrayBuffer): DocCad {
     }),
     avisos: () => [...dibujo.avisos],
     marcas(ids): MarcaCad[] {
-      porId ??= new Map(dibujo.elementos.map((e) => [e.id, e]));
       const por = new Map<number, MarcaCad>();
       for (const id of ids) {
-        const e = porId.get(id);
+        const e = elemento(id);
         if (!e) continue;
         // Sin hojas hay una sola página; lo que cae fuera de todas va a la primera.
         const p = paginas[Math.max(0, (dibujo.hojas.length ? e.hoja : 1) - 1)] ?? paginas[0]!;
@@ -256,6 +289,128 @@ export function abrirCad(datos: ArrayBuffer): DocCad {
         }
       }
       return [...por.values()].sort((x, y) => x.pagina - y.pagina);
+    },
+
+    iman(n, q, radio) {
+      const p = paginas[n - 1];
+      if (!p) return null;
+      let im = imanes.get(n);
+      if (!im) imanes.set(n, (im = crearIman(plano, p.caja, indice(p))));
+      const [x, y] = aDibujo(p, q);
+      const r = im(x, y, radio / p.f, grupoOculto);
+      return r ? { p: aPagina(p, r.x, r.y), tipo: r.tipo } : null;
+    },
+    elementoEn(n, q, radio): ElegidoCad | null {
+      const p = paginas[n - 1];
+      if (!p) return null;
+      const c = p.caja;
+      let lista = enPagina.get(n);
+      if (!lista) {
+        lista = dibujo.elementos.filter(
+          (e) => e.caja[2] >= c[0] && e.caja[0] <= c[2] && e.caja[3] >= c[1] && e.caja[1] <= c[3],
+        );
+        enPagina.set(n, lista);
+      }
+      const [x, y] = aDibujo(p, q);
+      const r = radio / p.f;
+      const lado = SIMBOLO_MAX * Math.max(c[2] - c[0], c[3] - c[1]);
+      const esSimbolo = (e: ElementoCad) =>
+        e.clase === 'INSERT' && Math.max(e.caja[2] - e.caja[0], e.caja[3] - e.caja[1]) <= lado;
+      let trazo: ElementoCad | null = null;
+      let dTrazo = r;
+      let simbolo: ElementoCad | null = null;
+      let aSimbolo = Infinity;
+      for (const e of lista) {
+        const b = e.caja;
+        if (x < b[0] - r || x > b[2] + r || y < b[1] - r || y > b[3] + r) continue;
+        if (capasOcultas.has(e.capa)) continue;
+        if (e.clase === 'INSERT') {
+          if (!esSimbolo(e)) continue;
+          // Hay que pinchar dentro de su caja; si en pantalla es más pequeño que el
+          // radio (de lejos es un punto), basta con pinchar cerca.
+          const holgura = Math.max(b[2] - b[0], b[3] - b[1]) < 2 * r ? r : 0;
+          if (x < b[0] - holgura || x > b[2] + holgura || y < b[1] - holgura || y > b[3] + holgura)
+            continue;
+          const a = (b[2] - b[0]) * (b[3] - b[1]);
+          if (a < aSimbolo) {
+            simbolo = e;
+            aSimbolo = a;
+          }
+        } else if (e.trazo) {
+          const d = distanciaATrazo(e.trazo, x, y);
+          if (d <= dTrazo) {
+            trazo = e;
+            dTrazo = d;
+          }
+        }
+      }
+      // Lo que está dentro de un símbolo es el símbolo: el más exterior que lo
+      // contenga (una silla de un conjunto de mesa y sillas es el conjunto).
+      const exterior = (e: ElementoCad): ElementoCad => {
+        const partes = e.id.split('/');
+        for (let i = 1; i < partes.length; i++) {
+          const a = elemento(partes.slice(0, i).join('/'));
+          if (a && esSimbolo(a)) return a;
+        }
+        return e;
+      };
+      // Un símbolo gana a la línea que pasa por él: un enchufe se dibuja sobre el
+      // muro, y quien lo pincha quiere el enchufe. El muro se pincha en otro tramo.
+      const hit = simbolo ? exterior(simbolo) : trazo ? exterior(trazo) : null;
+      if (!hit) return null;
+      return {
+        id: hit.id,
+        clase: hit.clase === 'INSERT' ? 'bloque' : 'trazo',
+        ...(hit.bloque !== undefined ? { bloque: hit.bloque } : {}),
+        capa: hit.capa,
+        cerrada: hit.clase !== 'INSERT' && !!hit.cerrada,
+        contenedor: hit.contenedor,
+      };
+    },
+    hoja: (n) => (dibujo.hojas.length && paginas[n - 1] ? n : null),
+    cajaDibujo(n, a, b) {
+      const p = pagina(n);
+      const [x0, y0] = aDibujo(p, a);
+      const [x1, y1] = aDibujo(p, b);
+      return [Math.min(x0, x1), Math.min(y0, y1), Math.max(x0, x1), Math.max(y0, y1)];
+    },
+    unidadDe(n, mPorUnidad) {
+      // Metros por punto × puntos por unidad de dibujo = metros por unidad de dibujo.
+      const k = mPorUnidad * pagina(n).f;
+      return (
+        UNIDADES_DIBUJO.find((u) => Math.abs(k / A_METROS[u] - 1) <= HOLGURA_UNIDAD) ?? null
+      );
+    },
+    medir(consulta, desglose, unidades) {
+      const d: DibujoCad = unidades
+        ? {
+            ...dibujo,
+            unidades: {
+              unidad: unidades,
+              aMetros: A_METROS[unidades],
+              motivo: 'por la escala de la página',
+              seguro: true,
+            },
+          }
+        : dibujo;
+      const m = medir(d, { ...consulta, max: Number.MAX_SAFE_INTEGER });
+      const des =
+        desglose === 'elemento' && m.elementos > TOPES_CAD.lineasPorMedicion ? 'total' : desglose;
+      return {
+        que: m.que,
+        cantidad: m.cantidad,
+        elementos: m.elementos,
+        desglose: des,
+        partes: partesDe(m, des),
+        ids: m.items.slice(0, TOPE_MARCAS).map((i) => i.id),
+        unidades: d.unidades.unidad,
+        ...(unidades ? { unidadesDadas: true as const } : {}),
+        enBloques: {
+          elementos: m.enBloques.reduce((s, r) => s + r.elementos, 0),
+          nombres: m.enBloques.map((r) => r.nombre),
+        },
+        noCuadran: m.items.filter((i) => i.noCuadra).length,
+      };
     },
   };
 }

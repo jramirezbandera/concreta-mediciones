@@ -1319,3 +1319,64 @@ button.chip {
 .escalaCampo input {
   width: 64px;
 }
+
+/* ---- [C1] el imán, la zona e Iguales, sobre un dibujo CAD ------------------------- */
+/* La marca del imán: un cuadrado en un extremo, un triángulo en un punto medio,
+   un círculo en un centro, un aspa en un cruce y un reloj de arena sobre un trazo. */
+.iman rect,
+.iman path,
+.iman circle {
+  fill: none;
+  stroke: #f59e0b;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 1px #fff);
+}
+.zona {
+  fill: color-mix(in srgb, var(--capa-accent) 6%, transparent);
+  stroke: var(--capa-accent);
+  stroke-width: 1.5;
+  stroke-dasharray: 8 4;
+}
+/* Lo que se va a medir, antes de añadirlo. */
+.marcaPrevia .marcaTrazo {
+  stroke: #f59e0b;
+  opacity: 0.85;
+}
+.marcaPrevia .marcaPunto {
+  stroke: #f59e0b;
+  fill: color-mix(in srgb, #f59e0b 30%, transparent);
+}
+.iguales {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-6);
+  width: 100%;
+}
+.igualesFila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-8) var(--sp-12);
+}
+.igualesQue {
+  font-size: var(--fs-body);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.igualesOpcion select {
+  height: 28px;
+  padding: 0 var(--sp-6);
+  border: 1px solid var(--border-main);
+  border-radius: 6px;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-size: var(--fs-table);
+}
+.igualesCasilla {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-6);
+  font-size: var(--fs-table);
+  color: var(--text-secondary);
+}

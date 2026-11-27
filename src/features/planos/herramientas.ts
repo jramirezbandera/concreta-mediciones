@@ -36,7 +36,7 @@ export function textoMotivoVisor(m: MotivoVisor): string {
 
 export const HERRAMIENTAS_MEDIR: readonly Herramienta[] = ['longitud', 'superficie', 'rectangulo', 'recuento'];
 
-export const TECLA: Record<Armada | 'calibrar' | 'restar' | 'ajustar', string> = {
+export const TECLA: Record<Armada | 'calibrar' | 'restar' | 'ajustar' | 'iguales' | 'iman', string> = {
   mano: 'M',
   calibrar: 'C',
   longitud: 'L',
@@ -45,6 +45,8 @@ export const TECLA: Record<Armada | 'calibrar' | 'restar' | 'ajustar', string> =
   recuento: 'N',
   restar: 'D',
   ajustar: 'F',
+  iguales: 'G',
+  iman: 'I',
 };
 
 /** Texto tecleado en un campo de dimensión fija → valor (número, operación o perfil). */

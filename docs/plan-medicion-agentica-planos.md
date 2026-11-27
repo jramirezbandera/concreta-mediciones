@@ -594,23 +594,57 @@ Probado en el navegador con los DWG reales:
 - apagar una capa repinta el plano sin ella;
 - el de 9,3 MB se abre en 0,4 s y se pinta en 9 ms, así que el worker puede esperar.
 
-Lo que queda de C1:
+### C1 hecho, segunda parte (2026-11-27)
 
-- **El imán a las entidades.** `aplanar` ya da los puntos (extremos, vértices, centros
-  y medios); falta `trazados()` en el documento y que el visor los use.
-- **Contar iguales** (pinchar un bloque y que salgan todos) **y la longitud por
-  selección** (una capa, o una zona). Son `medir` lanzado desde el visor, y sus líneas
-  pueden llevar ya el origen-consulta.
+Medir sobre el dibujo sin dibujar, y que los puntos caigan en él.
+
+- **El imán** (`features/planos/cadIman`). Al medir o calibrar, el punto es el del
+  dibujo al que engancha el cursor: un extremo o un vértice, un cruce, el punto medio de
+  una recta, el centro de un arco y, si no hay nada mejor, el trazo más cercano. Una
+  marca dice cuál. Engancha a 10 px y lo de las capas ocultas no cuenta. Va también con
+  el cursor de teclado y al arrastrar un vértice. Se apaga con su botón o con la I.
+  - Los segmentos y los puntos de cada hoja van en una rejilla, que se monta la primera
+    vez que se mide en ella: solo se miran los de alrededor del cursor.
+  - El lienzo no sabe de CAD: recibe una función `iman`. El día que el PDF saque sus
+    tramos (`trazados()`, §3.1), le vale el mismo código.
+- **Iguales** (`features/planos/igualesCad`, tecla G) es contar iguales y la longitud
+  por selección en una sola herramienta. Se pincha algo del dibujo:
+  - un **símbolo** (un bloque): cuántos hay, en todas las capas o solo en la suya;
+  - una **línea**: lo que miden las de su capa;
+  - un **recinto** (una polilínea cerrada): su superficie o su contorno, con una línea
+    por recinto y el nombre que lleva escrito dentro.
+- **Dónde se busca:** en la hoja, en todo el dibujo (una línea por hoja) o en una
+  **zona**, que se marca con dos clics. Es la manera de dejar fuera la leyenda.
+- **Lo que se va a medir sale marcado** antes de añadirlo, y la franja dice cuánto es
+  («31 × ENCH16», «42,30 m · 12 tramos de TABIQUE»).
+- **Es el motor del agente.** Lo pinchado se vuelve una consulta (`core/cadConsulta`),
+  la mide `core/cadMedir` y las líneas las hace `core/cadLineas`, con su `OrigenCad`.
+  La línea guarda con qué se midió, sale marcada como las del agente y `remedir` la
+  repite. La diferencia: no es una propuesta, porque el técnico la hace viéndola.
+- **Las dimensiones fijas** (la altura que multiplica, el largo de cada unidad) se piden
+  en la franja con los mismos campos que las herramientas de dibujar.
+- **Lo de dentro de un bloque:** pinchar la línea de un símbolo elige el símbolo. Si lo
+  pinchado está dentro de una planta pegada como bloque, la consulta lleva ese bloque
+  en `contenedores` y cuenta también lo de dentro.
+- **Sin unidades seguras,** una longitud sale de la escala con la que se calibró la
+  página, si da metros, centímetros o milímetros. Si no, se dice y no se mide.
+- **`remedir` encuentra el dibujo** de estas líneas en `planos/<huella>.dwg` cuando la
+  obra está en carpeta: no llevan ruta, porque en el navegador no la hay.
+
+Lo que queda, fuera de C1:
+
 - **Los sombreados, las imágenes y las referencias externas** no se pintan. Para las
   referencias hay que poder adjuntar varios ficheros a un plano.
-- **Las zonas** dentro de una hoja.
+- **Las zonas con nombre** dentro de una hoja (hoy la zona es de una medida).
+- **Quitar un elemento suelto** de lo marcado (`fuera`), en vez de marcar una zona.
 - **Las capas ocultas no se recuerdan** al cerrar el plano.
+- **El imán en un PDF:** falta sacar sus tramos (§3.1).
 
 ### Donde se juntan
 
-1. **C1 · El DWG en el visor.** La primera parte, **hecha el 2026-11-27** (abajo, «C1
-   hecho»): el dibujo como plano, las capas y el marcado de las líneas del agente.
-   Quedan el imán a entidades, contar iguales y la longitud por selección.
+1. **C1 · El DWG en el visor.** **Hecho el 2026-11-27** (abajo, «C1 hecho»), en dos
+   partes: el dibujo como plano, las capas y el marcado de las líneas del agente; y el
+   imán a las entidades, contar iguales y la longitud por selección.
 2. **C2 · El panel «Qué medir» y el modo de revisión.**
 3. **C3 · Después:**
    - `plano_vista` con imagen;

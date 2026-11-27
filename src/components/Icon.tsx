@@ -32,6 +32,8 @@ import {
   HelpCircle,
   ImagePlus,
   Layers,
+  Magnet,
+  MousePointerClick,
   LayoutGrid,
   List,
   Loader2,
@@ -138,6 +140,8 @@ export const ICONS = {
   zoomIn: ZoomIn,
   zoomOut: ZoomOut,
   scan: Scan,
+  magnet: Magnet,
+  iguales: MousePointerClick,
   // Estudio de gestión de residuos
   recycle: Recycle,
   // Anejos de la memoria y plan de control de calidad

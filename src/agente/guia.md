@@ -156,6 +156,7 @@ Lo que hay que saber:
 - **Un recinto «(sin nombre)»** no tiene rótulo dentro. Suele ser la muestra de la leyenda o un recinto partido en dos: míralo antes de dejarlo en la medición.
 - **`remedir`** repite las medidas guardadas, de toda la obra o de una partida (`ref`). Da, línea a línea, lo que dio el plano y lo que da ahora, y las hojas o recintos nuevos que no tienen línea. Con `plano`, sobre otro dibujo: la revisión que ha mandado el arquitecto.
 - **Para que el técnico lo vea en el plano,** que adjunte ese mismo DWG o DXF en la app (botón «Planos»). Lo que midió cada línea sale marcado en su hoja, y él la da por buena viéndola. Díselo al terminar de medir.
+- **El técnico también mide así en la app:** con la herramienta Iguales pincha un símbolo o una línea del dibujo y entran las líneas con su consulta, igual que las tuyas pero ya dadas por buenas. `remedir` las repite: si la obra está en carpeta, encuentra el dibujo en `planos/` por su huella; si no, dale la ruta en `plano`.
 - **El dibujo, mejor en la carpeta de la obra** o en una de dentro. La línea guarda su ruta desde ahí. Si está en otro disco no la guarda, y `remedir` necesita que le des `plano`.
 
 ## La app
