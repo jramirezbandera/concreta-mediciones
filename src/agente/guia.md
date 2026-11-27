@@ -62,6 +62,11 @@ Trabajas sobre **un fichero `<obra>.mediciones.json`** en la carpeta de la obra.
 { "op": "copiar_de_base", "base": "D:/Bases/BCCA2023_V02.bc3", "partida": "01ALH00005", "capitulo": "1" }
 { "op": "medir_en_plano", "ref": "5.1.2", "plano": "D:/Obras/Reforma/planos/proyecto.dwg",
   "consulta": { "que": "recuento", "bloque": ["ENCH16"], "hoja": [7] }, "comentario": "Planta baja" }
+{ "op": "plan_fila", "que": "Bases de enchufe", "plano": "D:/Obras/Reforma/planos/proyecto.dwg",
+  "consulta": { "que": "recuento", "bloque": ["ENCH16"], "hoja": [7] }, "partida": "5.1.2", "aprox": 31 }
+{ "op": "medir_fila", "fila": "f3a91c" }
+{ "op": "comprobar", "fila": "f3a91c", "con": { "textos": { "buscar": "E16" } } }
+{ "op": "plan_borrar_fila", "fila": "f3a91c" }
 ```
 
 - **Líneas.** `comentario` y las dimensiones `uds`, `largo`, `ancho` y `alto`. Una dimensión que no se da cuenta como 1 (una línea sin ninguna vale 0), y un 0 anula la línea. El parcial es su producto, y la cantidad de la partida, la suma de sus líneas.
@@ -79,6 +84,7 @@ Trabajas sobre **un fichero `<obra>.mediciones.json`** en la carpeta de la obra.
 - **`copiar_de_base`** copia una partida de una base (`base`, la ruta que dio `buscar_base`; `partida`, su código) al `capitulo`. `colision` es `fusionar` o `aparte` (abajo).
 
 - **`medir_en_plano`** mide sobre un DWG o un DXF y escribe las líneas en la partida `ref` (abajo, «Escribir lo medido»).
+- **`plan_fila`, `medir_fila`, `comprobar` y `plan_borrar_fila`** son las del plan de medición (abajo, «El plan de medición»).
 
 Sin `codigo`, una partida nueva lleva uno libre (P001, P002…). Si la partida sale de una base de precios, cópiala con `copiar_de_base` en vez de escribirla con `crear_partida`.
 
@@ -106,7 +112,7 @@ Si el técnico tiene los planos en DWG o en DXF, las cantidades se sacan de ello
 1. **Qué planos hay.** `planos` con la carpeta. Si solo hay PDF, pídele el DWG.
 2. **Qué tiene cada uno.** `plano_inventario` da sus unidades, sus hojas (cada marco con su título), sus capas y sus bloques. En un plano grande, pide una `hoja`.
 3. **Qué es cada cosa.** El nombre de una capa o de un bloque no siempre lo dice. Lee la leyenda y los rótulos con `plano_textos`: por `hoja`, o `cerca` del `ejemplo` de un bloque. Si no queda claro, pregunta.
-4. **Qué se va a medir.** Antes de medir, enséñale al técnico la lista: cada partida con su consulta (capa o bloque, y hoja) y su criterio. Mide cuando la apruebe.
+4. **Qué se va a medir.** Antes de medir, enséñale al técnico la lista: cada partida con su consulta (capa o bloque, y hoja) y su criterio. Mide cuando la apruebe. En una obra entera esa lista es el plan de medición (abajo), que él aprueba en la app.
 5. **Mirar la medida.** `medir` con `que`: `recuento` (bloques), `longitud`, `area` o `perimetro`. Se acota con `capa`, `bloque`, `hoja`, `dentro` y `fuera`. No escribe nada: sirve para ajustar la consulta hasta que da lo que tiene que dar.
 6. **Escribirla.** `medir_en_plano` en `editar`, con la misma consulta (abajo). La cantidad la pone la herramienta.
 7. **Repetirla.** `remedir` vuelve a lanzar las consultas guardadas y dice qué cambió. Con `plano`, sobre una revisión del dibujo.
@@ -159,6 +165,21 @@ Lo que hay que saber:
 - **Para que el técnico lo vea en el plano,** que adjunte ese mismo DWG o DXF en la app (botón «Planos»). Lo que midió cada línea sale marcado en su hoja, y él la da por buena viéndola. Díselo al terminar de medir.
 - **El técnico también mide así en la app:** con la herramienta Iguales pincha un símbolo o una línea del dibujo y entran las líneas con su consulta, igual que las tuyas pero ya dadas por buenas. `remedir` las repite: si la obra está en carpeta, encuentra el dibujo en `planos/` por su huella; si no, dale la ruta en `plano`.
 - **El dibujo, mejor en la carpeta de la obra** o en una de dentro. La línea guarda su ruta desde ahí. Si está en otro disco no la guarda, y `remedir` necesita que le des `plano`.
+
+### El plan de medición
+
+Para una partida suelta basta `medir_en_plano`. Para medir **una obra entera** se trabaja con un plan: una lista de filas, guardada en la obra, que dice qué se mide en cada plano y a qué partida va. El orden completo y lo que hay que vigilar está en la guía `medir-planos` (`guia` con `tema: "medir-planos"`, o su skill).
+
+- **`plan_medicion`** lo enseña: cada fila con su `fila` (el id), lo que mide, su partida y su `estado`.
+- **`plan_fila`** propone una fila: `que` (lo que es, para el técnico), `plano`, `consulta` y, si puede ser, `partida` (su número o su id), `aprox` (lo que da `medir`), `desglose` y `criterio`. Con `fila`, cambia esa fila en vez de crear otra: se dan todos sus campos otra vez.
+- **Las aprueba el técnico** en la app (Planos → Qué medir). Tú no puedes. Si cambias lo que mide una fila aprobada, pierde la aprobación.
+- **`medir_fila`** mide una fila aprobada y escribe las líneas en su partida. Solo hace falta `fila`; admite `fijas`, `factor`, `restar`, `comentario`, `unidades`, `superficieDirecta` y `forzar`, como `medir_en_plano`, y `plano` si el dibujo no está donde la fila lo dejó. Una fila ya medida no se mide otra vez: borra antes sus líneas.
+- **`comprobar`** mide la fila por otro método (`con`) y apunta si cuadra:
+  - `{ "textos": { "buscar": "E16" } }`: un recuento, frente a las etiquetas que contienen eso;
+  - `{ "escrito": true }`: una superficie, frente a la que lleva escrita cada recinto;
+  - `{ "consulta": { … } }`: otra consulta que tenga que dar lo mismo por otro camino (otros bloques, otras capas u otra magnitud). Los mismos bloques o las mismas capas con otra zona o un filtro más no valen.
+- **Los estados:** `sin-aprobar`, `pendiente` (aprobada, sin medir), `medida`, `comprobada` y `no-cuadra`. Los dos últimos los pone la herramienta con el resultado de `comprobar`, no tú. Si las líneas cambian después, la comprobación deja de valer.
+- **`validar`** dice las filas sin aprobar, sin medir, sin comprobar y las que no cuadran.
 
 ## La app
 

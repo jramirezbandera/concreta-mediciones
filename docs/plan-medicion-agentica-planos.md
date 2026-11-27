@@ -451,10 +451,63 @@ Lo que cambia:
 
 1. **B1 · El lector y el inventario. Hecho el 2026-11-27** (abajo, «B1 hecho»).
 2. **B2 · Escribir. Hecho el 2026-11-27** (abajo, «B2 hecho»).
-3. **B3 · El plan de medición:** en la obra, con `plan_medicion`, `comprobar` y la
-   skill «medir-planos».
+3. **B3 · El plan de medición. Hecho el 2026-11-27** (abajo, «B3 hecho»): en la obra,
+   con `plan_medicion`, `comprobar` y la skill «medir-planos».
 4. **B4 · Los precios:** la fuente del precio, las operaciones de descompuesto y
    `buscar_base` para recursos.
+
+### B3 hecho (2026-11-27)
+
+El plan de medición, guardado en la obra. **Sube el esquema a la versión 14** (D1).
+
+- **`core/planMedicion`:** `ObraData.planMedicion`, una lista de filas. Cada fila lleva
+  lo que es («Bases de enchufe»), su dibujo, su **consulta**, su partida, lo que se
+  espera encontrar (`aprox`), su criterio, su aprobación y su comprobación.
+  - **Las zonas, el precio y las alternativas** de la tabla de §6 no están en la fila:
+    la zona va en la consulta (`hoja`, `dentro`), y el precio es de la partida (B4).
+- **Las líneas llevan su fila** (`OrigenCad.fila`). El estado de una fila no se
+  escribe: sale de la obra (`resumenFila`). Sin aprobar → pendiente → medida →
+  comprobada o no cuadra.
+- **La aprobación es del técnico.** No hay operación del agente que la ponga; se hace
+  en la app, en «Qué medir», fila a fila o todas a la vez. Cambiar lo que mide una fila
+  (consulta, dibujo, partida, desglose o criterio) se la quita.
+- **Operaciones nuevas de `editar`:**
+  - `plan_fila` propone una fila o la cambia; `plan_borrar_fila` la quita;
+  - `medir_fila` mide una fila **aprobada** con su consulta y escribe las líneas en su
+    partida. Una fila ya medida no se mide otra vez: sería contar doble;
+  - `comprobar` mide la fila por otro método y apunta si cuadra.
+- **«Comprobada» la pone el motor.** `agente/editar` lee el dibujo y pega las dos
+  medidas a la operación (como la `medida` de `medir_en_plano`); el agente no puede
+  pasarlas. Los otros métodos:
+  - `textos`: un recuento frente a las etiquetas que contienen un texto;
+  - `escrito`: una superficie frente a la que lleva escrita cada recinto;
+  - `consulta`: otra consulta que tenga que dar lo mismo por otro camino. Si cuenta
+    los mismos bloques o mide las mismas capas (aunque cambie la zona o añada un
+    filtro) se rechaza: no es otro método. Salió al probarlo con un DWG real.
+  - Cuadra si un recuento es igual o una medida difiere menos de un 2 %.
+  - La comprobación vale mientras lo medido en la obra sea lo que se comprobó. Si las
+    líneas cambian, la fila vuelve a «medida».
+- **`plan_medicion`** (orden nueva, solo lee) da las filas con su estado, y `validar`
+  avisa de las que están sin aprobar, sin medir, sin comprobar o no cuadran, y de las
+  partidas medidas a mano.
+- **La skill «medir-planos»** (`src/agente/medir-planos.md`) va en el plugin junto a
+  la general y sale también por `guia` con `tema: "medir-planos"`: el orden de trabajo
+  (inventario, criterios en una ronda, plan, aprobación, medir, comprobar, sensatez,
+  informe) y las trampas del CAD. Es §9, con las herramientas que hay.
+- **En la app,** las filas del plan salen en «Qué medir» bajo su partida, con su
+  estado, su botón de aprobar y el de aprobar todas. Las que no tienen partida, en un
+  grupo aparte.
+- **El diario** lleva la medida y el resultado de cada operación: la app repite el
+  lote sin tener el dibujo y llega al mismo estado.
+
+Lo que queda para después:
+
+- **Medir una fila desde la app:** que el técnico pinche una fila y la mida él con su
+  consulta (hoy lo hace el agente, o el técnico con Iguales, sin fila).
+- **Crear y editar filas en la app.** Hoy el técnico aprueba y quita; proponer es del
+  agente.
+- **El diccionario de la oficina** (bloque → partida), que es de C3.
+- **Las zonas con nombre,** para que una fila diga «Nave norte» y no una caja.
 
 ### B1 hecho (2026-11-27)
 

@@ -42,7 +42,9 @@ import { createPccSlice, type RefPartidaPcc } from './slices/pccSlice';
 import type { ControlPartida, PlanCalidadDatos, PrecioCopiado } from '../core/pcc/tipos';
 import type { PartidaControlPropuesta } from '../core/pcc/capitulo';
 import type { Oferta } from '../core/ofertas';
+import type { ComprobacionFila, FilaPlan } from '../core/planMedicion';
 import { createOfertasSlice } from './slices/ofertasSlice';
+import { createPlanMedicionSlice } from './slices/planMedicionSlice';
 import { createEssSlice } from './slices/essSlice';
 import type { EstudioSsDatos } from '../core/ess/tipos';
 import {
@@ -773,6 +775,16 @@ export interface ObraState extends ObraData {
   /** Quita una oferta de la obra. */
   quitarOferta: (id: string) => void;
 
+  /* ---- plan de medición (v14, `slices/planMedicionSlice`) ---- */
+  /** Crea una fila del plan o la cambia (por su id). Si cambia lo que se mide,
+   *  pierde la aprobación y la comprobación. */
+  ponerFilaPlan: (fila: Omit<FilaPlan, 'aprobada' | 'comprobacion'>) => void;
+  quitarFilaPlan: (id: string) => void;
+  /** El técnico aprueba filas (o les quita la aprobación). Devuelve cuántas cambian. */
+  aprobarFilasPlan: (a: { ids: string[]; aprobada: boolean; expect: { docToken: string } }) => number;
+  /** La segunda medida de una fila: la pone el motor (`comprobar`), no el agente. */
+  ponerComprobacionFila: (id: string, comprobacion: ComprobacionFila) => void;
+
   /* ---- estudio de seguridad y salud (v11, `slices/essSlice`) ---- */
   /** Empieza el estudio: datos vacíos, el capítulo de seguridad y salud
    *  propuesto por el título, y el redactor y la fecha del estudio de residuos
@@ -841,6 +853,7 @@ function estadoAlCargar(data: ObraData | ImportedObra) {
     planCalidad: undefined,
     ofertas: undefined,
     seguridadSalud: undefined,
+    planMedicion: undefined,
     _ilegible: undefined,
     ...data,
     ...seedUi(data.certs),
@@ -1087,6 +1100,7 @@ function crearTiendaObra() {
       ...createPccSlice(set, get, store),
       ...createOfertasSlice(set, get, store),
       ...createEssSlice(set, get, store),
+      ...createPlanMedicionSlice(set, get, store),
     };
   }),
   ),

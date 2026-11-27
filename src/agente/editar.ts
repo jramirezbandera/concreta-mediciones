@@ -28,7 +28,15 @@ import {
 import { aplicarLote, type ReciboLote } from './motor';
 import { leerOperaciones, type ErrorForma, type OperacionAgente } from './operaciones';
 import { partidaDeBase } from './bases';
-import { medirParaObra } from './medirEnPlano';
+import {
+  comprobarParaObra,
+  medirFilaParaObra,
+  medirParaObra,
+  planoDeFila,
+} from './medirEnPlano';
+import { origenCadLegible } from '../core/planoDatos';
+import type { FilaPlan } from '../core/planMedicion';
+import type { OrigenCad } from '../core/types';
 import { escribirDiario, escribirObra, leerObra } from './fichero';
 import { compararObras } from './cambios';
 import { VERSION_DIARIO, type Autor } from './diario';
@@ -110,7 +118,65 @@ export function editarObra(
   // entre intentos, y así el motor y el diario no dependen del disco. Y lo mismo
   // las medidas de `medir_en_plano`, leídas de su dibujo.
   const ops: OperacionAgente[] = [];
+  // Las filas del plan, como están en el fichero: una fila creada en este mismo
+  // lote no se puede medir todavía (la tiene que aprobar el técnico).
+  let filas: FilaPlan[] | null = null;
+  let lineasDeFila: (id: string) => OrigenCad[] = () => [];
+  const filaDe = (id: string): FilaPlan | string => {
+    if (!filas) {
+      const l = leerObra(fichero);
+      if (!l.ok) return l.mensaje;
+      filas = l.data.planMedicion?.filas ?? [];
+      const todas = Object.values(l.data.partidas).flatMap((ps) => ps.flatMap((p) => p.med));
+      lineasDeFila = (x) =>
+        todas.flatMap((ln) => (origenCadLegible(ln.origen) && ln.origen.fila === x ? [ln.origen] : []));
+    }
+    return (
+      filas.find((x) => x.id === id) ??
+      `no hay ninguna fila «${id}» en el plan de medición (míralo con plan_medicion)`
+    );
+  };
+  const noPreparada = (i: number, op: string, mensaje: string): ResultadoEditar => ({
+    ok: false,
+    fichero,
+    motivo: 'plano',
+    mensaje: `la operación ${i + 1} (${op}) no se pudo preparar: ${mensaje}. No se ha aplicado ninguna.`,
+  });
   for (const [i, op] of lectura.ops.entries()) {
+    if (op.op === 'plan_fila') {
+      const p = planoDeFila(fichero, op.plano);
+      if (!p.ok) return noPreparada(i, op.op, p.mensaje);
+      ops.push({ ...op, planoFila: p.plano });
+      continue;
+    }
+    if (op.op === 'medir_fila') {
+      const fila = filaDe(op.fila);
+      if (typeof fila === 'string') return noPreparada(i, op.op, fila);
+      if (!fila.aprobada)
+        return noPreparada(
+          i,
+          op.op,
+          `la fila ${fila.id} no está aprobada: la aprueba el técnico en la app (Planos → Qué medir). Sin aprobar no se mide`,
+        );
+      const m = medirFilaParaObra(fichero, fila, op);
+      if (!m.ok) return noPreparada(i, op.op, m.mensaje);
+      ops.push({ ...op, medida: m.medida, consulta: fila.consulta });
+      continue;
+    }
+    if (op.op === 'comprobar') {
+      const fila = filaDe(op.fila);
+      if (typeof fila === 'string') return noPreparada(i, op.op, fila);
+      // Con las unidades con las que se midió, si las dio el técnico.
+      const dadas = lineasDeFila(fila.id).find((o) => o.unidadesDadas)?.unidades;
+      const r = comprobarParaObra(fichero, fila, {
+        con: op.con,
+        ...(op.plano ? { plano: op.plano } : {}),
+        ...(dadas ? { unidades: dadas } : {}),
+      });
+      if (!r.ok) return noPreparada(i, op.op, r.mensaje);
+      ops.push({ ...op, resultado: r.resultado });
+      continue;
+    }
     if (op.op === 'medir_en_plano') {
       const m = medirParaObra(fichero, op);
       if (!m.ok)

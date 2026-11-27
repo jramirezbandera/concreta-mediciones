@@ -37,7 +37,16 @@ import {
 import type { MedLine, Partida, Rates, SubChapter } from '../core/types';
 import type { NewMedLine, ObraState } from '../store';
 import type { CertModo, LineaField, OpLinea, PartidaField } from '../ai/ops';
-import { conIds } from '../core/id';
+import { conIds, rawUuid } from '../core/id';
+import {
+  TEXTO_ESTADO_FILA,
+  TOPES_PLAN,
+  UNIDAD_QUE,
+  cuadran,
+  resumenFila,
+  toleranciaDe,
+  type FilaPlan,
+} from '../core/planMedicion';
 import { detectCollisions, type Resolution } from '../core/refdata';
 import { anclar, type Ancla } from './anclas';
 import { CAMPOS_OBRA_NUMERO, type OperacionAgente } from './operaciones';
@@ -701,6 +710,22 @@ function aplicarUna(t: Tienda, op: OperacionAgente): Omit<ReciboLote, 'indice' |
       if (guarda) return omitida(x.label, que, guarda);
       return conRef(medirEnPlano(t, x.hit, x.label, op), x.hit.partida);
     }
+    case 'plan_fila':
+      return planFila(t, op);
+    case 'plan_borrar_fila': {
+      const f = filaDelPlan(st, op.fila);
+      if (!f) return sinFila(op.fila, 'quitar la fila del plan');
+      const r = resumenFila(f, st.partidas);
+      t.getState().quitarFilaPlan(f.id);
+      return aplicada(
+        etiquetaFila(f),
+        `fila quitada del plan${r.lineas ? ` · sus ${r.lineas} línea(s) medidas siguen en la partida` : ''}`,
+      );
+    }
+    case 'medir_fila':
+      return medirFila(t, op);
+    case 'comprobar':
+      return comprobarFila(t, op);
     case 'editar_obra': {
       const label = `Ficha · ${op.campo}`;
       if ((CAMPOS_OBRA_NUMERO as readonly string[]).includes(op.campo)) {
@@ -812,6 +837,182 @@ function medirEnPlano(
   if (tras) bits.push(`la partida queda en ${fmtNum(partidaCantidad(tras))} ${tras.ud}`);
   for (const a of m.avisos) bits.push(`AVISO: ${a}`);
   return aplicada(label, bits.join(' · '));
+}
+
+/* ---- el plan de medición (B3) ---------------------------------------------- */
+
+const filaDelPlan = (st: ObraState, id: string): FilaPlan | undefined =>
+  st.planMedicion?.filas.find((f) => f.id === id);
+
+const etiquetaFila = (f: Pick<FilaPlan, 'id' | 'que'>) => `Fila ${f.id} · ${f.que || '(sin nombre)'}`;
+
+const sinFila = (id: string, que: string): Recibo =>
+  noEncontrada(
+    `Fila ${id}`,
+    que,
+    `no hay ninguna fila «${id}» en el plan de medición (míralo con plan_medicion)`,
+  );
+
+const cifraDe = (que: FilaPlan['consulta']['que'], v: number) =>
+  `${que === 'recuento' ? v : fmtNum(v)} ${UNIDAD_QUE[que]}`;
+
+/** `plan_fila`: crea una fila del plan o la cambia. La aprueba el técnico, no el agente. */
+function planFila(t: Tienda, op: Extract<OperacionAgente, { op: 'plan_fila' }>): Recibo {
+  const que = op.fila ? 'cambiar la fila del plan' : 'añadir una fila al plan';
+  const st = t.getState();
+  const antes = op.fila ? filaDelPlan(st, op.fila) : undefined;
+  if (op.fila && !antes) return sinFila(op.fila, que);
+  if (!op.planoFila) return noEncontrada('Plan de medición', que, `no se ha leído el plano ${op.plano}`);
+  const filas = st.planMedicion?.filas ?? [];
+  if (!antes && filas.length >= TOPES_PLAN.filas)
+    return omitida('Plan de medición', que, `el plan ya tiene ${TOPES_PLAN.filas} filas, que es el tope`);
+  let partidaId: string | undefined;
+  let destino = 'sin partida todavía';
+  if (op.partida) {
+    const hit = resolvePartidaRef(st.partidas, op.partida);
+    if (!hit)
+      return noEncontrada(
+        `Partida ${op.partida}`,
+        que,
+        `no encuentro la partida ${op.partida} (usa su número en el árbol, «1.2.3», o su id)`,
+      );
+    partidaId = hit.partida.id;
+    destino = `→ ${hit.partida.pos} ${hit.partida.title}`;
+  }
+  let id = antes?.id;
+  while (!id) {
+    const nuevo = `f${rawUuid().replace(/-/g, '').slice(0, 6)}`;
+    if (!filas.some((x) => x.id === nuevo)) id = nuevo;
+  }
+  t.getState().ponerFilaPlan({
+    id,
+    que: op.que,
+    plano: op.planoFila,
+    consulta: op.consulta,
+    ...(op.desglose ? { desglose: op.desglose } : {}),
+    ...(partidaId ? { partidaId } : {}),
+    ...(op.aprox !== undefined ? { aprox: op.aprox } : {}),
+    ...(op.criterio ? { criterio: op.criterio } : {}),
+  });
+  const tras = filaDelPlan(t.getState(), id);
+  if (!tras) return omitida('Plan de medición', que, 'la fila no se guardó');
+  const bits = [
+    describirConsulta(op.consulta),
+    op.planoFila.nombre,
+    destino,
+    ...(op.aprox !== undefined ? [`se esperan unas ${cifraDe(op.consulta.que, op.aprox)}`] : []),
+    tras.aprobada
+      ? 'sigue aprobada'
+      : 'SIN APROBAR: la aprueba el técnico en la app (Planos → Qué medir) antes de medirla',
+  ];
+  return aplicada(etiquetaFila(tras), bits.join(' · '), id);
+}
+
+/** `medir_fila`: la medida de una fila aprobada (ya leída: `op.medida`), a su partida. */
+function medirFila(t: Tienda, op: Extract<OperacionAgente, { op: 'medir_fila' }>): Recibo {
+  const que = 'medir la fila del plan';
+  const st = t.getState();
+  const f = filaDelPlan(st, op.fila);
+  if (!f) return sinFila(op.fila, que);
+  const label = etiquetaFila(f);
+  if (!f.aprobada)
+    return omitida(
+      label,
+      que,
+      'la fila no está aprobada: la aprueba el técnico en la app (Planos → Qué medir). Sin aprobar no se mide',
+    );
+  if (!op.medida || !op.consulta) return noEncontrada(label, que, 'no se ha leído el plano de la fila');
+  if (JSON.stringify(op.consulta) !== JSON.stringify(f.consulta))
+    return omitida(label, que, 'la fila cambió mientras se medía: vuelve a intentarlo');
+  const r0 = resumenFila(f, st.partidas);
+  if (r0.lineas > 0)
+    return omitida(
+      label,
+      que,
+      `la fila ya está medida (${r0.lineas} línea(s), ${cifraDe(f.consulta.que, r0.medido)}): con remedir se ve si el plano ha cambiado; para medirla de nuevo, borra antes sus líneas`,
+    );
+  const hit = f.partidaId ? findPartidaById(st.partidas, f.partidaId) : null;
+  if (!hit)
+    return omitida(
+      label,
+      que,
+      'la fila no tiene partida (o ya no está en la obra): dásela con plan_fila; el técnico la aprueba de nuevo',
+    );
+  const guarda = guardaCertificada(st, hit.partida, op.forzar);
+  if (guarda) return omitida(label, que, guarda);
+  const p = hit.partida;
+  const m = op.medida;
+  const r = prepararLineasCad({
+    medida: m,
+    consulta: f.consulta,
+    partida: p,
+    comentario: op.comentario ?? f.que,
+    restar: op.restar,
+    fijas: op.fijas,
+    factor: op.factor,
+    superficieDirecta: op.superficieDirecta,
+    fila: f.id,
+  });
+  if (!r.ok) return omitida(label, que, r.mensaje);
+  const antes = p.med.length;
+  t.getState().addCadLines(hit.chapterId, p.id, r.lineas, r.cambioForma);
+  const tras = findPartidaById(t.getState().partidas, p.id)?.partida;
+  if ((tras?.med.length ?? antes) - antes !== r.lineas.length)
+    return omitida(label, que, 'no se añadió ninguna línea');
+  const bits = [
+    `+${r.lineas.length} línea(s) propuesta(s) en ${p.pos} ${p.title}`,
+    `${op.restar ? '−' : ''}${cifraDe(m.que, m.cantidad)} en ${m.elementos} elemento(s) de ${m.plano.nombre}`,
+    describirConsulta(f.consulta),
+  ];
+  if (f.aprox !== undefined && !cuadran(m.cantidad, f.aprox, 0.1))
+    bits.push(`AVISO: se esperaban unas ${cifraDe(m.que, f.aprox)}: míralo antes de seguir`);
+  if (r.cambioForma) bits.push('la partida pasa a medirse por Superficie directa');
+  if (tras) bits.push(`la partida queda en ${fmtNum(partidaCantidad(tras))} ${tras.ud}`);
+  for (const a of m.avisos) bits.push(`AVISO: ${a}`);
+  bits.push('falta comprobarla por otro método (comprobar)');
+  return { ...aplicada(label, bits.join(' · ')), id: f.id };
+}
+
+/**
+ * `comprobar`: las dos medidas de una fila (ya leídas: `op.resultado`). Si cuadran
+ * lo decide esto, no quien llama: es lo que escribe «comprobada» o «no cuadra».
+ */
+function comprobarFila(t: Tienda, op: Extract<OperacionAgente, { op: 'comprobar' }>): Recibo {
+  const que = 'comprobar la fila por otro método';
+  const st = t.getState();
+  const f = filaDelPlan(st, op.fila);
+  if (!f) return sinFila(op.fila, que);
+  const label = etiquetaFila(f);
+  const res = op.resultado;
+  if (!res) return noEncontrada(label, que, 'no se ha leído el plano de la fila');
+  const r = resumenFila(f, st.partidas);
+  if (!r.lineas)
+    return omitida(label, que, 'la fila no está medida todavía: mídela antes con medir_fila');
+  const q = f.consulta.que;
+  if (Math.abs(res.medido - r.medido) >= 0.005)
+    return omitida(
+      label,
+      que,
+      `lo medido en la obra (${cifraDe(q, r.medido)}) no es lo que da hoy el plano (${cifraDe(q, res.medido)}): míralo con remedir antes de comprobar`,
+    );
+  const tolerancia = op.tolerancia ?? toleranciaDe(q);
+  const cuadra = cuadran(res.medido, res.otro, tolerancia);
+  t.getState().ponerComprobacionFila(f.id, {
+    at: res.at,
+    metodo: res.metodo,
+    medido: res.medido,
+    otro: res.otro,
+    tolerancia,
+    cuadra,
+  });
+  const tras = filaDelPlan(t.getState(), f.id);
+  const estado = tras ? resumenFila(tras, t.getState().partidas).estado : 'medida';
+  return aplicada(
+    label,
+    cuadra
+      ? `${TEXTO_ESTADO_FILA[estado]}: ${cifraDe(q, res.medido)} por la consulta y ${cifraDe(q, res.otro)} por ${res.metodo}`
+      : `NO CUADRA: ${cifraDe(q, res.medido)} por la consulta y ${cifraDe(q, res.otro)} por ${res.metodo}. Queda apuntado; míralo con el técnico antes de darlo por bueno`,
+  );
 }
 
 /**

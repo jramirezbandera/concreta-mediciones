@@ -17,6 +17,7 @@ import { apartarPccIlegibles } from '../core/pcc/datos';
 import type { PlanCalidadDatos } from '../core/pcc/tipos';
 import { apartarOfertasIlegibles, type Oferta } from '../core/ofertas';
 import { apartarEssIlegible } from '../core/ess/guardado';
+import { apartarPlanIlegible, type PlanMedicion } from '../core/planMedicion';
 import type { EstudioSsDatos } from '../core/ess/tipos';
 import { buildRecursos, precioCuadraDescompuesto, recursoUsage } from '../core/banco';
 import { CHAPTERS, DEFAULT_OBRA, DEFAULT_RATES, PARTIDAS, makeCertsInit } from '../core/seed';
@@ -94,8 +95,14 @@ import { nextAgenteId } from './base';
  *   v12 → v13 (2026-11-01, emitir certificaciones, T-2): `Cert.emitidaAt` y
  *   `Cert.historial`, opcionales. Migración: solo sube la versión (las certs
  *   de antes son borradores). Mismo espacio de claves `concreta6.*`.
+ *
+ *   v13 → v14 (2026-11-27, plan de medición, B3): `planMedicion` (las filas de
+ *   qué se mide en cada plano, su aprobación y su comprobación) y
+ *   `OrigenCad.fila` (con qué fila se midió una línea), los dos opcionales
+ *   (docs/plan-medicion-agentica-planos.md §6). Migración: solo sube la
+ *   versión, por la regla de v6. Mismo espacio de claves `concreta6.*`.
  */
-export const SCHEMA_VERSION = 13;
+export const SCHEMA_VERSION = 14;
 
 /** Estado de dominio de la obra (lo que persistiría en F6). Serializable. */
 export interface ObraData {
@@ -125,6 +132,9 @@ export interface ObraData {
   /** Estudio de seguridad y salud (v11): los datos que no salen del presupuesto.
    *  Ausente = la obra no tiene estudio. Ver `core/ess/tipos`. */
   seguridadSalud?: EstudioSsDatos;
+  /** Plan de medición (v14): qué se mide en cada plano y a qué partida va.
+   *  Ausente = la obra no tiene plan. Ver `core/planMedicion`. */
+  planMedicion?: PlanMedicion;
   /** Datos de planos que romperían el render y se apartaron al cargar, con su
    *  valor crudo y su ruta. Se escriben de vuelta tal cual (ver
    *  `core/planoDatos.apartarIlegibles`). Ausente = ninguno. */
@@ -152,6 +162,7 @@ export const DOMAIN_KEYS = [
   'planCalidad',
   'ofertas',
   'seguridadSalud',
+  'planMedicion',
   '_ilegible',
 ] as const satisfies readonly (keyof ObraData)[];
 export type DomainKey = (typeof DOMAIN_KEYS)[number];
@@ -198,6 +209,7 @@ export function seedObraData(): ObraData {
     planCalidad: undefined,
     ofertas: undefined,
     seguridadSalud: undefined,
+    planMedicion: undefined,
   };
 }
 
@@ -222,6 +234,7 @@ export function blankObraData(name = 'Obra nueva'): ObraData {
     planCalidad: undefined,
     ofertas: undefined,
     seguridadSalud: undefined,
+    planMedicion: undefined,
   };
 }
 
@@ -254,6 +267,7 @@ export function toSerializable(s: ObraData): ObraData {
     ...(s.planCalidad ? { planCalidad: s.planCalidad } : {}),
     ...(s.ofertas?.length ? { ofertas: s.ofertas } : {}),
     ...(s.seguridadSalud ? { seguridadSalud: s.seguridadSalud } : {}),
+    ...(s.planMedicion?.filas.length ? { planMedicion: s.planMedicion } : {}),
     ...(s._ilegible?.length ? { _ilegible: s._ilegible } : {}),
   };
 }
@@ -308,6 +322,8 @@ const MIGRATIONS: Record<number, (d: ObraData) => ObraData> = {
   11: (d) => ({ ...migrarLineSnap(d), schemaVersion: 12 }),
   // v12 → v13 (emitir certificaciones): las certs de antes son borradores.
   12: (d) => ({ ...d, schemaVersion: 13 }),
+  // v13 → v14 (plan de medición): `planMedicion` y `OrigenCad.fila` son opcionales.
+  13: (d) => ({ ...d, schemaVersion: 14 }),
 };
 
 /**
@@ -407,5 +423,7 @@ export function fromSerializable(data: ObraData): ObraData {
       `schemaVersion ${data.schemaVersion} no soportada (esperada ≤ ${SCHEMA_VERSION}); sin ruta de migración.`,
     );
   }
-  return apartarEssIlegible(apartarOfertasIlegibles(apartarPccIlegibles(apartarRcdIlegibles(apartarIlegibles(d)))));
+  return apartarPlanIlegible(
+    apartarEssIlegible(apartarOfertasIlegibles(apartarPccIlegibles(apartarRcdIlegibles(apartarIlegibles(d))))),
+  );
 }

@@ -164,6 +164,7 @@ export function origenCadLegible(x: unknown): x is OrigenCad {
   if (p.ruta !== undefined && !texto(p.ruta)) return false;
   if (p.huellaRefs !== undefined && !texto(p.huellaRefs)) return false;
   if (!texto(x.medicionId) || !texto(x.at)) return false;
+  if (x.fila !== undefined && !texto(x.fila)) return false;
   if (!isRecord(x.consulta) || !QUE_CAD.includes(x.consulta.que as string)) return false;
   if (!QUE_CAD.includes(x.magnitud as string) || !UNIDADES_CAD.includes(x.unidades as string))
     return false;

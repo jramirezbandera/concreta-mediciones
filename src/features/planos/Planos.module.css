@@ -1570,3 +1570,79 @@ button.qmPorRevisar {
   gap: var(--sp-6);
   margin-left: auto;
 }
+
+/* ---- [B3] el plan de medición, en «Qué medir» ----------------------------------------- */
+.qmPlanResumen {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-6);
+  margin: var(--sp-6) var(--sp-8) 0;
+  padding: var(--sp-6) var(--sp-8);
+  border-radius: 6px;
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  font-size: var(--fs-caption);
+}
+.qmPlanResumen .btn {
+  justify-content: center;
+  white-space: normal;
+  height: auto;
+  min-height: 28px;
+  padding: var(--sp-4) var(--sp-8);
+}
+.qmPlan {
+  list-style: none;
+  margin: 0 0 var(--sp-4);
+  padding: 0 var(--sp-4) 0 var(--sp-16);
+}
+.qmFilaPlan {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  padding: var(--sp-2) 0 var(--sp-2) var(--sp-8);
+  border-left: 2px solid var(--border-main);
+}
+.qmPlanTexto {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  font-size: var(--fs-caption);
+}
+.qmPlanQue {
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.qmPlanMide {
+  color: var(--text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.qmAprobar {
+  cursor: pointer;
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.qmAprobar:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.qmNoCuadra {
+  color: var(--capa-peligro);
+  background: color-mix(in srgb, var(--state-danger) 14%, transparent);
+}
+.qmQuitar {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  color: var(--text-secondary);
+  opacity: 0.6;
+}
+.qmQuitar:hover:not(:disabled) {
+  opacity: 1;
+}

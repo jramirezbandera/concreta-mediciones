@@ -69,11 +69,16 @@ export function anclar(st: St, op: OperacionAgente): Ancla {
     case 'borrar_partida':
     case 'duplicar_partida':
       return { op: { ...op, ref: idPartida(st, op.ref) } };
+    case 'plan_fila':
+      return { op: op.partida ? { ...op, partida: idPartida(st, op.partida) } : op };
     case 'crear_capitulo':
     case 'crear_certificacion':
     case 'set_porcentajes':
     case 'set_coef_k':
     case 'editar_obra':
+    case 'plan_borrar_fila': // las filas del plan van por su id, que no cambia
+    case 'medir_fila':
+    case 'comprobar':
       return { op };
   }
 }

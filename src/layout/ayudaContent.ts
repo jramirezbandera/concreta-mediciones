@@ -170,6 +170,9 @@ export const AYUDA_PLANOS: SeccionAyuda[] = [
       'Las líneas que escribe Claude entran como propuestas: cuentan en el presupuesto, pero van marcadas con «?» hasta que las das por buenas. «N por revisar», en la cabecera, abre la revisión.',
       'La revisión las recorre una a una: abre su partida, va a su hoja y destaca en el dibujo lo que midió. Cada una se da por buena o se quita; con las flechas se pasa a otra sin decidir. También se dan por buenas de una vez todas las de la partida o todas las que quedan: es un solo paso de Deshacer.',
       'Si el dibujo con el que se midió una propuesta no está adjunto, la revisión lo dice y se puede decidir igual, con sus números a la vista.',
+      'El plan de medición: cuando Claude mide una obra entera, antes propone qué va a medir. Cada fila del plan dice lo del plano que mide (un bloque, una capa, en qué hoja), cuánto espera encontrar y a qué partida va. Sale en «Qué medir», bajo su partida.',
+      'Las filas del plan las apruebas tú: cada una tiene su botón «Aprobar», y arriba hay uno para todas. Claude no puede medir una fila sin aprobar ni aprobarla él. Si no te convence, la quitas con la ×; si Claude cambia lo que mide, la tienes que aprobar otra vez.',
+      'Una fila pasa de «pendiente» a «medida» cuando Claude la mide. «Comprobada» quiere decir que la midió otra vez por otro método (las etiquetas, la superficie escrita en cada estancia) y dio lo mismo; «no cuadra», que dio otra cosa: al pasar el ratón salen las dos cifras. Esos dos estados los pone la aplicación, no Claude.',
     ],
   },
   {

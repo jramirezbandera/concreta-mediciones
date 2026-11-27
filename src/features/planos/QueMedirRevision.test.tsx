@@ -351,3 +351,112 @@ describe('la revisión de lo que propuso el agente', () => {
     expect(screen.getByRole('button', { name: '1 por revisar' })).toBeInTheDocument();
   });
 });
+
+describe('el plan de medición en «Qué medir»', () => {
+  /** Dos filas que propone el agente: los enchufes al tabique, y una sin partida. */
+  function planear(plano: PlanoMeta): void {
+    const dibujo = { nombre: 'proyecto.dxf', huella: plano.huella };
+    act(() => {
+      st().ponerFilaPlan({
+        id: 'f00001',
+        que: 'Bases de enchufe',
+        plano: dibujo,
+        consulta: { que: 'recuento', bloque: ['ENCH16'] },
+        partidaId: EJEMPLO.tabique,
+        aprox: 2,
+      });
+      st().ponerFilaPlan({
+        id: 'f00002',
+        que: 'Tabiquería',
+        plano: dibujo,
+        consulta: { que: 'longitud', capa: ['TABIQUE'] },
+      });
+    });
+  }
+  const fila = (c: HTMLElement, id: string) => c.querySelector<HTMLElement>(`[data-fila-plan="${id}"]`)!;
+
+  it('cada fila va bajo su partida y el técnico la aprueba: una, o todas de una vez', async () => {
+    const { container, plano } = await montar();
+    planear(plano);
+    __resetHistoryForTests();
+    initHistory(useObraStore);
+    fireEvent.click(screen.getByRole('button', { name: 'Qué medir' }));
+    const panel = screen.getByRole('complementary', { name: 'Qué medir' });
+    expect(container.querySelector('[data-plan-resumen]')).toHaveTextContent(/Plan de medición: 2 filas/);
+    // La de los enchufes, bajo el tabique; la otra, en «sin partida».
+    const lista = within(panel).getByRole('list', { name: /Lo que mide la partida 1\.1/ });
+    expect(within(lista).getByRole('listitem')).toHaveTextContent(/Bases de enchufe.*bloque ENCH16.*unas 2 ud/);
+    expect(within(panel).getByRole('region', { name: 'Filas del plan sin partida' })).toHaveTextContent(/Tabiquería/);
+    // Se aprueba una.
+    fireEvent.click(within(fila(container, 'f00001')).getByRole('button', { name: 'Aprobar' }));
+    expect(st().planMedicion!.filas[0]!.aprobada).toBe(true);
+    expect(fila(container, 'f00001')).toHaveTextContent(/pendiente/);
+    // Y las que quedan, de una vez; un Deshacer lo devuelve.
+    fireEvent.click(within(panel).getByRole('button', { name: 'Aprobar la fila sin aprobar' }));
+    expect(st().planMedicion!.filas.every((f) => f.aprobada)).toBe(true);
+    expect(within(panel).queryByRole('button', { name: /sin aprobar/ })).toBeNull();
+    act(() => {
+      undo();
+    });
+    expect(st().planMedicion!.filas.map((f) => !!f.aprobada)).toEqual([true, false]);
+  });
+
+  it('el estado de una fila sale de la obra: medida, comprobada o no cuadra', async () => {
+    const { container, plano } = await montar();
+    planear(plano);
+    act(() => {
+      st().aprobarFilasPlan({ ids: ['f00001'], aprobada: true, expect: { docToken: st().docToken } });
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Qué medir' }));
+    // Las líneas que escribe el agente al medir la fila llevan su id.
+    const linea: NewCadLine = {
+      comment: 'Bases de enchufe',
+      uds: 2,
+      largo: 1,
+      ancho: '',
+      alto: '',
+      origen: {
+        tipo: 'cad',
+        plano: { nombre: 'proyecto.dxf', huella: plano.huella },
+        medicionId: 'm9',
+        fila: 'f00001',
+        consulta: { que: 'recuento', bloque: ['ENCH16'] },
+        unidades: 'm',
+        parte: { por: 'total' },
+        magnitud: 'recuento',
+        cantidad: 2,
+        elementos: 2,
+        ids: ENCHUFES.map(idDe),
+        slots: ['uds'],
+        valores: { uds: 2 },
+        fijas: { largo: 1 },
+        propuesta: true,
+        at: '2026-11-27T10:00:00.000Z',
+      },
+    };
+    act(() => st().addCadLines(EJEMPLO.capitulo, EJEMPLO.tabique, [linea]));
+    expect(fila(container, 'f00001')).toHaveTextContent(/2 ud.*medida/);
+    const comprobar = (otro: number) =>
+      act(() =>
+        st().ponerComprobacionFila('f00001', {
+          at: '2026-11-27T10:05:00.000Z',
+          metodo: 'los textos que contienen «E16»',
+          medido: 2,
+          otro,
+          tolerancia: 0,
+          cuadra: otro === 2,
+        }),
+      );
+    comprobar(2);
+    expect(fila(container, 'f00001')).toHaveTextContent(/comprobada/);
+    expect(container.querySelector('[data-plan-resumen]')).toHaveTextContent(/1 comprobadas/);
+    comprobar(3);
+    expect(fila(container, 'f00001')).toHaveTextContent(/no cuadra/);
+    expect(fila(container, 'f00001')).toHaveAttribute('title', expect.stringMatching(/2 ud por la consulta y 3 ud por los textos/));
+    // Una fila se quita del plan; sus líneas se quedan.
+    const n = P(EJEMPLO.tabique).med.length;
+    fireEvent.click(within(fila(container, 'f00001')).getByRole('button', { name: /Quitar del plan/ }));
+    expect(st().planMedicion!.filas.map((f) => f.id)).toEqual(['f00002']);
+    expect(P(EJEMPLO.tabique).med).toHaveLength(n);
+  });
+});

@@ -21,6 +21,11 @@
      · `medir_en_plano` va igual: nombra el plano (DWG o DXF) por su ruta y da
        la consulta; `agente/editar` lee el dibujo, mide y le pega la `medida`.
        El agente no puede pasar `medida` (sería una cantidad inventada).
+     · El plan de medición (B3): `plan_fila` y `plan_borrar_fila` lo cambian,
+       `medir_fila` mide una fila aprobada y `comprobar` la mide por otro
+       método. La aprobación no tiene operación: la pone el técnico en la app.
+       Y el `resultado` de `comprobar` lo pega `agente/editar`, como la medida:
+       el agente no puede darse por bueno a sí mismo.
    =========================================================================== */
 import {
   CERT_AMBITOS,
@@ -41,6 +46,7 @@ import {
   type UnidadDibujo,
 } from '../core/cadConsulta';
 import { DESGLOSES, leerMedidaCad, type Desglose, type MedidaCad } from '../core/cadLineas';
+import { TOPES_PLAN, type PlanoFila } from '../core/planMedicion';
 import type { RefCopyItem } from '../core/refdata';
 
 /** Campos de la ficha de la obra que puede cambiar `editar_obra`: los de «Datos
@@ -84,7 +90,28 @@ export const OP_KINDS_AGENTE = [
   'editar_obra',
   'copiar_de_base',
   'medir_en_plano',
+  'plan_fila',
+  'plan_borrar_fila',
+  'medir_fila',
+  'comprobar',
 ] as const;
+
+/** Con qué se comprueba una fila del plan: otra medida, por OTRO método. */
+export type ConComprobar =
+  /** Otra consulta sobre el dibujo (otro bloque, otra capa, otra magnitud). */
+  | { consulta: Consulta }
+  /** Un recuento, frente a los textos que contienen esto (las etiquetas). */
+  | { textos: { buscar: string; capa?: string[] } }
+  /** Una superficie, frente a la que lleva escrita cada recinto. */
+  | { escrito: true };
+
+/** Lo que dieron las dos medidas de un `comprobar` (lo pone `agente/editar`). */
+export interface ResultadoComprobar {
+  at: string;
+  metodo: string;
+  medido: number;
+  otro: number;
+}
 
 /** Las casillas que puede fijar el agente en un `medir_en_plano` (uds la da el plano). */
 export const FIJAS_PLANO = ['largo', 'ancho', 'alto'] as const;
@@ -173,6 +200,51 @@ export type OperacionAgente =
       forzar?: boolean;
       /** Lo que dio el plano (lo pone `agente/editar`, no el agente). */
       medida?: MedidaCad;
+    }
+  | {
+      op: 'plan_fila';
+      /** La fila que se cambia (su id). Sin él, se crea. */
+      fila?: string;
+      /** Qué es, para el técnico: «Bases de enchufe». */
+      que: string;
+      /** Ruta absoluta del .dwg o .dxf. */
+      plano: string;
+      consulta: Consulta;
+      desglose?: Desglose;
+      /** La partida a la que va (su número o su id). */
+      partida?: string;
+      /** Lo que se espera encontrar, por el inventario. */
+      aprox?: number;
+      criterio?: string;
+      /** El dibujo, ya leído (lo pone `agente/editar`). */
+      planoFila?: PlanoFila;
+    }
+  | { op: 'plan_borrar_fila'; fila: string }
+  | {
+      op: 'medir_fila';
+      fila: string;
+      /** Ruta absoluta del dibujo, si no se encuentra por la que guarda la fila. */
+      plano?: string;
+      unidades?: UnidadDibujo;
+      comentario?: string;
+      restar?: boolean;
+      fijas?: Partial<Record<FijaPlano, number>>;
+      factor?: number;
+      superficieDirecta?: boolean;
+      forzar?: boolean;
+      /** Lo que dio el plano y con qué consulta (lo pone `agente/editar`). */
+      medida?: MedidaCad;
+      consulta?: Consulta;
+    }
+  | {
+      op: 'comprobar';
+      fila: string;
+      con: ConComprobar;
+      /** Cuánto pueden diferir, en fracción. Sin decirlo: nada al contar, un 2 % al medir. */
+      tolerancia?: number;
+      plano?: string;
+      /** Las dos medidas (lo pone `agente/editar`). */
+      resultado?: ResultadoComprobar;
     };
 
 /** Error de forma de una op del lote: cuál (desde 0) y por qué. */
@@ -303,12 +375,29 @@ const CAMPOS: Record<OpAgenteKind, readonly string[]> = {
     'superficieDirecta',
     'forzar',
   ],
+  plan_fila: ['fila', 'que', 'plano', 'consulta', 'desglose', 'partida', 'aprox', 'criterio'],
+  plan_borrar_fila: ['fila'],
+  medir_fila: [
+    'fila',
+    'plano',
+    'unidades',
+    'comentario',
+    'restar',
+    'fijas',
+    'factor',
+    'superficieDirecta',
+    'forzar',
+  ],
+  comprobar: ['fila', 'con', 'tolerancia', 'plano'],
 };
 
 /** Lo que pega `agente/editar` a cada op, que solo vale en el diario. */
-const INTERNOS: Partial<Record<OpAgenteKind, string>> = {
-  copiar_de_base: 'copia',
-  medir_en_plano: 'medida',
+const INTERNOS: Partial<Record<OpAgenteKind, readonly string[]>> = {
+  copiar_de_base: ['copia'],
+  medir_en_plano: ['medida'],
+  plan_fila: ['planoFila'],
+  medir_fila: ['medida', 'consulta'],
+  comprobar: ['resultado'],
 };
 
 /** ¿Ruta absoluta? (Windows o POSIX; sin `node:path`: esto corre también en la app.) */
@@ -349,8 +438,8 @@ function leerUna(raw: unknown, interno: boolean): OperacionAgente {
     throw new Forma(`«op» no es una operación conocida (son: ${TODAS_LAS_OPS.join(', ')})`);
   }
   const op = kind as OpAgenteKind;
-  const propio = INTERNOS[op];
-  const permitidos = interno && propio ? [...CAMPOS[op], propio] : CAMPOS[op];
+  const propios = INTERNOS[op];
+  const permitidos = interno && propios ? [...CAMPOS[op], ...propios] : CAMPOS[op];
   for (const k of Object.keys(raw)) {
     if (k !== 'op' && !permitidos.includes(k)) {
       throw new Forma(
@@ -508,21 +597,8 @@ function leerUna(raw: unknown, interno: boolean): OperacionAgente {
       if (!esAbsoluta(plano)) throw new Forma(`«plano» tiene que ser una ruta absoluta (${plano})`);
       const c = leerConsulta(o.consulta);
       if (!c.ok) throw new Forma(`«consulta»: ${c.mensaje}`);
-      let fijas: Partial<Record<FijaPlano, number>> | undefined;
-      if (o.fijas !== undefined && o.fijas !== null) {
-        if (!isObj(o.fijas)) throw new Forma('«fijas» tiene que ser un objeto: { "alto": 2.7 }');
-        fijas = {};
-        for (const [k, v] of Object.entries(o.fijas)) {
-          if (!(FIJAS_PLANO as readonly string[]).includes(k))
-            throw new Forma(`«fijas.${k}» no existe (son ${FIJAS_PLANO.join(', ')})`);
-          if (typeof v !== 'number' || !Number.isFinite(v) || v <= 0)
-            throw new Forma(`«fijas.${k}» tiene que ser un número mayor que 0`);
-          fijas[k as FijaPlano] = v;
-        }
-        if (!Object.keys(fijas).length) fijas = undefined;
-      }
-      const factor = numero(o, 'factor', true);
-      if (factor !== undefined && factor <= 0) throw new Forma('«factor» tiene que ser mayor que 0');
+      const fijas = fijasDe(o);
+      const factor = factorDe(o);
       let medida: MedidaCad | undefined;
       if (interno) {
         medida = leerMedidaCad(o.medida) ?? undefined;
@@ -544,7 +620,157 @@ function leerUna(raw: unknown, interno: boolean): OperacionAgente {
         medida,
       });
     }
+    case 'plan_fila': {
+      const plano = texto(o, 'plano')!;
+      if (!esAbsoluta(plano)) throw new Forma(`«plano» tiene que ser una ruta absoluta (${plano})`);
+      const c = leerConsulta(o.consulta);
+      if (!c.ok) throw new Forma(`«consulta»: ${c.mensaje}`);
+      const aprox = numero(o, 'aprox', true);
+      if (aprox !== undefined && aprox < 0) throw new Forma('«aprox» no puede ser negativo');
+      let planoFila: PlanoFila | undefined;
+      if (interno) {
+        const p = o.planoFila;
+        if (!isObj(p) || typeof p.nombre !== 'string' || !p.nombre)
+          throw new Forma('falta «planoFila», el dibujo leído');
+        planoFila = {
+          nombre: p.nombre,
+          ...(typeof p.ruta === 'string' ? { ruta: p.ruta } : {}),
+          ...(typeof p.huella === 'string' ? { huella: p.huella } : {}),
+        };
+      }
+      return limpio({
+        op,
+        fila: corto(o, 'fila', true),
+        que: corto(o, 'que')!.trim(),
+        plano,
+        consulta: c.consulta,
+        desglose: o.desglose === undefined ? undefined : uno(o, 'desglose', DESGLOSES),
+        partida: texto(o, 'partida', true),
+        aprox,
+        criterio: corto(o, 'criterio', true),
+        planoFila,
+      });
+    }
+    case 'plan_borrar_fila':
+      return { op, fila: corto(o, 'fila')! };
+    case 'medir_fila': {
+      let medida: MedidaCad | undefined;
+      let consulta: Consulta | undefined;
+      if (interno) {
+        medida = leerMedidaCad(o.medida) ?? undefined;
+        if (!medida) throw new Forma('falta «medida», lo que dio el plano');
+        const c = leerConsulta(o.consulta);
+        if (!c.ok) throw new Forma(`«consulta»: ${c.mensaje}`);
+        consulta = c.consulta;
+      }
+      return limpio({
+        op,
+        fila: corto(o, 'fila')!,
+        plano: planoOpcional(o),
+        unidades: o.unidades === undefined ? undefined : uno(o, 'unidades', UNIDADES_DIBUJO),
+        comentario: texto(o, 'comentario', true),
+        restar: booleano(o, 'restar'),
+        fijas: fijasDe(o),
+        factor: factorDe(o),
+        superficieDirecta: booleano(o, 'superficieDirecta'),
+        forzar: booleano(o, 'forzar'),
+        medida,
+        consulta,
+      });
+    }
+    case 'comprobar': {
+      const tolerancia = numero(o, 'tolerancia', true);
+      if (tolerancia !== undefined && (tolerancia < 0 || tolerancia > 0.1))
+        throw new Forma('«tolerancia» va de 0 a 0.1 (un 10 %)');
+      let resultado: ResultadoComprobar | undefined;
+      if (interno) {
+        const r = o.resultado;
+        if (
+          !isObj(r) ||
+          typeof r.at !== 'string' ||
+          typeof r.metodo !== 'string' ||
+          typeof r.medido !== 'number' ||
+          typeof r.otro !== 'number' ||
+          !Number.isFinite(r.medido) ||
+          !Number.isFinite(r.otro)
+        )
+          throw new Forma('falta «resultado», lo que dieron las dos medidas');
+        resultado = { at: r.at, metodo: r.metodo, medido: r.medido, otro: r.otro };
+      }
+      return limpio({
+        op,
+        fila: corto(o, 'fila')!,
+        con: conComprobar(o.con),
+        tolerancia,
+        plano: planoOpcional(o),
+        resultado,
+      });
+    }
   }
+}
+
+/** Un texto corto (un id de fila, lo que es, un criterio). */
+function corto(o: Obj, k: string, opcional = false): string | undefined {
+  const v = texto(o, k, opcional);
+  if (v !== undefined && v.length > TOPES_PLAN.texto)
+    throw new Forma(`«${k}» es demasiado largo (el tope son ${TOPES_PLAN.texto} letras)`);
+  return v;
+}
+
+function planoOpcional(o: Obj): string | undefined {
+  const plano = texto(o, 'plano', true);
+  if (plano !== undefined && !esAbsoluta(plano))
+    throw new Forma(`«plano» tiene que ser una ruta absoluta (${plano})`);
+  return plano;
+}
+
+function fijasDe(o: Obj): Partial<Record<FijaPlano, number>> | undefined {
+  if (o.fijas === undefined || o.fijas === null) return undefined;
+  if (!isObj(o.fijas)) throw new Forma('«fijas» tiene que ser un objeto: { "alto": 2.7 }');
+  const fijas: Partial<Record<FijaPlano, number>> = {};
+  for (const [k, v] of Object.entries(o.fijas)) {
+    if (!(FIJAS_PLANO as readonly string[]).includes(k))
+      throw new Forma(`«fijas.${k}» no existe (son ${FIJAS_PLANO.join(', ')})`);
+    if (typeof v !== 'number' || !Number.isFinite(v) || v <= 0)
+      throw new Forma(`«fijas.${k}» tiene que ser un número mayor que 0`);
+    fijas[k as FijaPlano] = v;
+  }
+  return Object.keys(fijas).length ? fijas : undefined;
+}
+
+function factorDe(o: Obj): number | undefined {
+  const factor = numero(o, 'factor', true);
+  if (factor !== undefined && factor <= 0) throw new Forma('«factor» tiene que ser mayor que 0');
+  return factor;
+}
+
+/** El otro método de un `comprobar`: uno, y solo uno. */
+function conComprobar(x: unknown): ConComprobar {
+  const como =
+    '«con» dice el otro método: { "consulta": {…} }, { "textos": { "buscar": "E16" } } o { "escrito": true }';
+  if (!isObj(x) || Object.keys(x).length !== 1) throw new Forma(como);
+  if (x.consulta !== undefined) {
+    const c = leerConsulta(x.consulta);
+    if (!c.ok) throw new Forma(`«con.consulta»: ${c.mensaje}`);
+    return { consulta: c.consulta };
+  }
+  if (x.textos !== undefined) {
+    const t = x.textos;
+    if (!isObj(t) || typeof t.buscar !== 'string' || !t.buscar.trim())
+      throw new Forma('«con.textos.buscar» es el texto que llevan las etiquetas');
+    for (const k of Object.keys(t))
+      if (k !== 'buscar' && k !== 'capa') throw new Forma(`«con.textos.${k}» no existe (son buscar, capa)`);
+    let capa: string[] | undefined;
+    if (t.capa !== undefined) {
+      const lista = typeof t.capa === 'string' ? [t.capa] : t.capa;
+      if (!Array.isArray(lista) || !lista.length || lista.some((c) => typeof c !== 'string' || !c.trim()))
+        throw new Forma('«con.textos.capa» es una capa o una lista de capas');
+      capa = lista as string[];
+    }
+    return { textos: { buscar: t.buscar.trim(), ...(capa ? { capa } : {}) } };
+  }
+  if (x.escrito === true) return { escrito: true };
+  throw new Forma(como);
 }
 
 /**

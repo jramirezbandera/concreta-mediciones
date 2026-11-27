@@ -213,6 +213,8 @@ export interface EntradaLineasCad {
   /** `false`: las mide el técnico en el visor, que las ve al hacerlas; no son
    *  propuestas. Por defecto lo son (las escribe el agente). */
   propuesta?: boolean;
+  /** La fila del plan de medición con la que se mide (su id). */
+  fila?: string;
 }
 
 export type LineasCad =
@@ -322,6 +324,7 @@ export function prepararLineasCad(e: EntradaLineasCad): LineasCad {
       tipo: 'cad',
       plano: { ...m.plano },
       medicionId: m.id,
+      ...(e.fila ? { fila: e.fila } : {}),
       consulta: e.consulta,
       unidades: m.unidades,
       ...(m.unidadesDadas ? { unidadesDadas: true } : {}),

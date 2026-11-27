@@ -172,6 +172,7 @@ function filaLinea(l: MedLine, n: number) {
             plano: {
               cad: l.origen.plano.ruta ?? l.origen.plano.nombre,
               medicion: l.origen.medicionId,
+              ...(l.origen.fila ? { fila: l.origen.fila } : {}),
               consulta: describirConsulta(l.origen.consulta),
               parte: l.origen.parte,
               medido: l.origen.cantidad,

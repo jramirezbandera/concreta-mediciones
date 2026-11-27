@@ -520,6 +520,8 @@ export interface OrigenCad {
   tipo: 'cad';
   plano: PlanoCadRef;
   medicionId: string;
+  /** [v14] La fila del plan de medición con la que se midió (`FilaPlan.id`). */
+  fila?: string;
   consulta: import('./cadConsulta').Consulta;
   /** Las unidades del dibujo con las que se midió. */
   unidades: import('./cadConsulta').UnidadDibujo;

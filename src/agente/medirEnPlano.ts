@@ -22,7 +22,8 @@ import {
 } from '../core/cadConsulta';
 import type { DibujoCad } from '../core/cadDibujo';
 import { partesDe, type Desglose, type MedidaCad } from '../core/cadLineas';
-import { medir } from '../core/cadMedir';
+import { buscarTextos, medir } from '../core/cadMedir';
+import type { FilaPlan, PlanoFila } from '../core/planMedicion';
 import { rawUuid } from '../core/id';
 import { lineParcial } from '../core/medicion';
 import { TOPES_CAD, origenCadLegible } from '../core/planoDatos';
@@ -30,6 +31,7 @@ import { lineaRetocada } from '../core/planoMedida';
 import { resolvePartidaRef } from '../core/tree';
 import type { MedLine, OrigenCad, ParteCad, Partida } from '../core/types';
 import type { ObraState } from '../store';
+import type { ConComprobar, ResultadoComprobar } from './operaciones';
 import { leerPlanoCad } from './planosCad';
 
 export interface PeticionMedida {
@@ -270,5 +272,133 @@ export function remedirObra(
       cambian: mediciones.filter((m) => m.estado === 'cambia').length,
       sinPlano: mediciones.filter((m) => m.estado === 'sin-plano').length,
     },
+  };
+}
+
+/* ---- el plan de medición (B3) ---------------------------------------------- */
+
+/** El dibujo de una fila nueva: su nombre, su ruta desde la obra y su huella. */
+export function planoDeFila(
+  ficheroObra: string,
+  plano: string,
+): { ok: true; plano: PlanoFila } | { ok: false; mensaje: string } {
+  const l = leerPlanoCad(plano);
+  if (!l.ok) return { ok: false, mensaje: l.mensaje };
+  const ruta = rutaDesdeObra(ficheroObra, l.fichero);
+  return {
+    ok: true,
+    plano: { nombre: basename(l.fichero), ...(ruta ? { ruta } : {}), huella: l.huella },
+  };
+}
+
+/** Dónde está el dibujo de una fila: el que se dé, el de su ruta o el de la carpeta de la obra. */
+export function ficheroDeFila(ficheroObra: string, f: FilaPlan, dado?: string): string | null {
+  if (dado) return dado;
+  if (f.plano.ruta) {
+    const r = resolve(dirname(ficheroObra), f.plano.ruta);
+    if (existsSync(r)) return r;
+  }
+  return f.plano.huella ? planoEnCarpeta(ficheroObra, f.plano.huella) : null;
+}
+
+const sinDibujo = (f: FilaPlan) =>
+  `no sé dónde está ${f.plano.nombre}, el dibujo de la fila ${f.id}: da su ruta en «plano»`;
+
+/** Mide una fila del plan con su consulta: lo que se pega a un `medir_fila`. */
+export function medirFilaParaObra(
+  ficheroObra: string,
+  f: FilaPlan,
+  o: { plano?: string; unidades?: UnidadDibujo },
+): ResultadoMedida {
+  const plano = ficheroDeFila(ficheroObra, f, o.plano);
+  if (!plano) return { ok: false, mensaje: sinDibujo(f) };
+  return medirParaObra(ficheroObra, {
+    plano,
+    consulta: f.consulta,
+    ...(f.desglose ? { desglose: f.desglose } : {}),
+    ...(o.unidades ? { unidades: o.unidades } : {}),
+  });
+}
+
+const lista = (l: readonly string[] | undefined) =>
+  JSON.stringify([...(l ?? [])].map((x) => x.toLowerCase()).sort());
+
+/**
+ * ¿Miden dos consultas lo mismo por el mismo camino? Un recuento, si cuenta los
+ * mismos bloques; una medida, si mide las mismas capas. Acotarla más (otra
+ * zona, una capa añadida a los mismos bloques) no la hace otro método: saldría
+ * siempre lo mismo y no comprobaría nada.
+ */
+export function mismoMetodo(a: Consulta, b: Consulta): boolean {
+  if (a.que !== b.que) return false;
+  return a.que === 'recuento' ? lista(a.bloque) === lista(b.bloque) : lista(a.capa) === lista(b.capa);
+}
+
+const r2 = (x: number) => Math.round(x * 100) / 100;
+
+/**
+ * Las dos medidas de un `comprobar`: la de la fila y la del otro método, sobre
+ * el dibujo tal como está hoy. Solo mide: si cuadran lo decide el motor.
+ */
+export function comprobarParaObra(
+  ficheroObra: string,
+  f: FilaPlan,
+  o: { con: ConComprobar; plano?: string; unidades?: UnidadDibujo },
+): { ok: true; resultado: ResultadoComprobar } | { ok: false; mensaje: string } {
+  const plano = ficheroDeFila(ficheroObra, f, o.plano);
+  if (!plano) return { ok: false, mensaje: sinDibujo(f) };
+  const l = leerPlanoCad(plano);
+  if (!l.ok) return { ok: false, mensaje: l.mensaje };
+  const que = f.consulta.que;
+  if (que !== 'recuento' && !o.unidades && !l.dibujo.unidades.seguro)
+    return {
+      ok: false,
+      mensaje: `las unidades de ${f.plano.nombre} no son seguras y la fila aún no está medida: mídela antes (medir_fila, con sus unidades)`,
+    };
+  const d = conUnidades(l.dibujo, o.unidades);
+  const m = medir(d, { ...f.consulta, max: TODOS });
+  let otro: number;
+  let metodo: string;
+  if ('consulta' in o.con) {
+    if (mismoMetodo(o.con.consulta, f.consulta))
+      return {
+        ok: false,
+        mensaje:
+          'esa consulta mide lo mismo que la fila y por el mismo camino (los mismos bloques, o las mismas capas): comprobar es medir por OTRO método. Usa otros bloques u otras capas, otra magnitud, las etiquetas con «textos» o la superficie escrita con «escrito»',
+      };
+    otro = medir(d, { ...o.con.consulta, max: 0 }).cantidad;
+    metodo = describirConsulta(o.con.consulta);
+  } else if ('textos' in o.con) {
+    if (que !== 'recuento')
+      return { ok: false, mensaje: 'con «textos» se comprueba un recuento: la fila mide otra cosa' };
+    const t = buscarTextos(d, {
+      buscar: o.con.textos.buscar,
+      ...(o.con.textos.capa ? { capa: o.con.textos.capa } : {}),
+      ...(f.consulta.hoja ? { hoja: f.consulta.hoja } : {}),
+      ...(f.consulta.dentro ? { dentro: f.consulta.dentro } : {}),
+      max: TODOS,
+    });
+    otro = t.textos.length + t.sinListar;
+    metodo = `los textos que contienen «${o.con.textos.buscar}»${
+      o.con.textos.capa ? ` · capa ${o.con.textos.capa.join(', ')}` : ''
+    }`;
+  } else {
+    if (que !== 'area')
+      return {
+        ok: false,
+        mensaje: 'con «escrito» se comprueba una superficie: la fila mide otra cosa',
+      };
+    const sin = m.items.filter((i) => i.escrito === undefined).length;
+    if (sin)
+      return {
+        ok: false,
+        mensaje: `${sin} de los ${m.elementos} recintos no llevan su superficie escrita dentro (o llevan varias): no se puede comprobar así`,
+      };
+    otro = r2(m.items.reduce((s, i) => s + (i.escrito ?? 0), 0));
+    metodo = 'la superficie escrita en cada recinto';
+  }
+  return {
+    ok: true,
+    resultado: { at: new Date().toISOString(), metodo, medido: m.cantidad, otro },
   };
 }

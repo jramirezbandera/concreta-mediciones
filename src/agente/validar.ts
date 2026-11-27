@@ -10,6 +10,7 @@
      el «qué queda por hacer» del agente.
    Cada código sale como mucho `TOPE` veces, con el total en `cuantos`.
    =========================================================================== */
+import { resumenFila } from '../core/planMedicion';
 import { origenCadLegible } from '../core/planoDatos';
 import { lineaRetocada } from '../core/planoMedida';
 import { flattenContainers } from '../core/tree';
@@ -195,6 +196,52 @@ export function validarObra(st: ObraState): ResultadoValidar {
         ref: refs[0],
       });
     }
+  }
+
+  // El plan de medición: lo que falta por aprobar, por medir y por comprobar.
+  const resumenes = (st.planMedicion?.filas ?? []).map((f) => resumenFila(f, st.partidas));
+  const sinAprobar = resumenes.filter((r) => r.estado === 'sin-aprobar');
+  if (sinAprobar.length)
+    aviso({
+      codigo: 'plan/sin-aprobar',
+      mensaje: `el plan de medición tiene ${sinAprobar.length} fila(s) sin aprobar (${sinAprobar
+        .slice(0, 5)
+        .map((r) => r.fila.id)
+        .join(', ')}${sinAprobar.length > 5 ? '…' : ''}): las aprueba el técnico en la app`,
+    });
+  for (const r of resumenes) {
+    const ref = r.partida?.pos;
+    const cual = `la fila ${r.fila.id} (${r.fila.que})`;
+    if (!r.partida)
+      aviso({ codigo: 'plan/sin-partida', mensaje: `${cual} no tiene partida a la que ir` });
+    if (r.estado === 'pendiente')
+      aviso({ codigo: 'plan/pendiente', mensaje: `${cual} está aprobada y sin medir`, ...(ref ? { ref } : {}) });
+    else if (r.estado === 'medida')
+      aviso({
+        codigo: 'plan/sin-comprobar',
+        mensaje: `${cual} está medida y sin comprobar por otro método`,
+        ...(ref ? { ref } : {}),
+      });
+    else if (r.estado === 'no-cuadra' && r.fila.comprobacion)
+      aviso({
+        codigo: 'plan/no-cuadra',
+        mensaje: `${cual} no cuadra: ${r.fila.comprobacion.medido} ${r.unidad} por la consulta y ${r.fila.comprobacion.otro} por ${r.fila.comprobacion.metodo}`,
+        ...(ref ? { ref } : {}),
+      });
+  }
+  // Con plan, lo medido a mano se dice: nadie puede repetirlo sobre el plano.
+  if (resumenes.length) {
+    const aMano = Object.values(st.partidas)
+      .flat()
+      .filter((p) => p.med.length > 0 && !p.med.some((l) => l.origen !== undefined));
+    if (aMano.length)
+      aviso({
+        codigo: 'medicion/sin-origen',
+        mensaje: `${aMano.length} partida(s) tienen la medición escrita a mano, sin plano del que salga (${aMano
+          .slice(0, 5)
+          .map((p) => p.pos)
+          .join(', ')}${aMano.length > 5 ? '…' : ''})`,
+      });
   }
 
   return { ok: errores.length === 0, errores, avisos, cuantos };

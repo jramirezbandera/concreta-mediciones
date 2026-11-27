@@ -154,6 +154,7 @@ writeFileSync(join(SALIDA, `${NOMBRE}.mjs`), mjs);
 /* ---- 2. el .mcpb (Claude Desktop) ------------------------------------------ */
 
 const guia = readFileSync(join(RAIZ, 'src', 'agente', 'guia.md'), 'utf8');
+const guiaMedir = readFileSync(join(RAIZ, 'src', 'agente', 'medir-planos.md'), 'utf8');
 
 const manifest = {
   manifest_version: '0.3',
@@ -208,7 +209,10 @@ const zipPlugin = zipSync(
     '.claude-plugin': { 'plugin.json': strToU8(`${JSON.stringify(plugin, null, 2)}\n`) },
     '.mcp.json': strToU8(`${JSON.stringify(mcpJson, null, 2)}\n`),
     server: { [`${NOMBRE}.mjs`]: mjs },
-    skills: { mediciones: { 'SKILL.md': strToU8(guia) } },
+    skills: {
+      mediciones: { 'SKILL.md': strToU8(guia) },
+      'medir-planos': { 'SKILL.md': strToU8(guiaMedir) },
+    },
   },
   { level: 9 },
 );

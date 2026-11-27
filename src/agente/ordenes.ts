@@ -30,18 +30,24 @@ import { MAX_CONSULTAS, terminos } from '../ai/referenciaBusqueda';
 import { validarObra } from './validar';
 import { leerPlanoCad, planosEnCarpeta } from './planosCad';
 import { remedirObra } from './medirEnPlano';
+import { cuentaPlan, resumenFila } from '../core/planMedicion';
 import { A_METROS, UNIDADES_DIBUJO, type UnidadDibujo } from '../core/cadConsulta';
 import { QUE_MEDIR, buscarTextos, inventario, medir, type Consulta, type QueMedir } from '../core/cadMedir';
 import type { Caja } from '../core/cadDibujo';
 import GUIA from './guia.md?raw';
+import GUIA_MEDIR from './medir-planos.md?raw';
 
 /** La app publicada. */
 export const URL_APP = 'https://jramirezbandera.github.io/concreta-mediciones/';
 export const NOMBRE_MCP = 'concreta-mediciones';
 
+/** Las guías: la general y la de medir una obra entera sobre sus planos. */
+export const TEMAS_GUIA = ['mediciones', 'medir-planos'] as const;
+export type TemaGuia = (typeof TEMAS_GUIA)[number];
+
 /** La guía sin la cabecera de la skill (`name`, `description`). */
-export function textoGuia(): string {
-  return GUIA.replace(/^---[\s\S]*?---\s*/, '');
+export function textoGuia(tema: TemaGuia = 'mediciones'): string {
+  return (tema === 'medir-planos' ? GUIA_MEDIR : GUIA).replace(/^---[\s\S]*?---\s*/, '');
 }
 
 type Esquema = Record<string, unknown>;
@@ -268,10 +274,22 @@ export const ORDENES: Orden[] = [
   {
     nombre: 'guia',
     descripcion:
-      'La guía de trabajo con Concreta Mediciones: reglas (los precios y las mediciones no se inventan), flujo, referencias y todas las operaciones de editar con ejemplos. Léela antes de empezar.',
-    entrada: obj({}),
+      'La guía de trabajo con Concreta Mediciones: reglas (los precios y las mediciones no se inventan), flujo, referencias y todas las operaciones de editar con ejemplos. Léela antes de empezar. ' +
+      'Con tema: "medir-planos", la de medir una obra entera sobre sus planos en DWG o DXF: el plan de medición, las trampas del CAD y cómo comprobar cada medida.',
+    entrada: obj({
+      tema: {
+        type: 'string',
+        enum: [...TEMAS_GUIA],
+        description: 'Qué guía: «mediciones» (la general, por defecto) o «medir-planos».',
+      },
+    }),
     soloLectura: true,
-    ejecutar: () => ({ ok: true, guia: textoGuia() }),
+    ejecutar: (a) => {
+      const tema = a.tema === undefined || a.tema === null ? 'mediciones' : a.tema;
+      if (!(TEMAS_GUIA as readonly unknown[]).includes(tema))
+        throw new Fallo('argumentos', `«tema» es uno de: ${TEMAS_GUIA.join(', ')}`);
+      return { ok: true, tema, guia: textoGuia(tema as TemaGuia) };
+    },
   },
   {
     nombre: 'obra',
@@ -473,7 +491,8 @@ export const ORDENES: Orden[] = [
       `Operaciones: ${RESUMEN_OPS}. Sus campos y ejemplos están en la guía (herramienta guia). ` +
       'Partidas por su número («1.2.3») o id; capítulos por código, título o id; líneas por su número en la partida, desde 1. ' +
       'Lo certificado solo con forzar: true y si el técnico lo pidió. Los precios no se inventan. ' +
-      'Las cantidades que salen de un DWG o un DXF se escriben con medir_en_plano (el plano y la consulta), no con agregar_lineas.',
+      'Las cantidades que salen de un DWG o un DXF se escriben con medir_en_plano (el plano y la consulta), no con agregar_lineas. ' +
+      'Con plan de medición: plan_fila propone una fila, el técnico la aprueba en la app, medir_fila la mide y comprobar la mide por otro método.',
     entrada: obj(
       {
         obra: OBRA,
@@ -764,6 +783,49 @@ export const ORDENES: Orden[] = [
         ...(r.mediciones.length
           ? {}
           : { mensaje: 'no hay ninguna línea medida sobre un plano DWG o DXF' }),
+      };
+    },
+  },
+  {
+    nombre: 'plan_medicion',
+    descripcion:
+      'El plan de medición de la obra: qué se mide en cada plano (un dibujo y una consulta), a qué partida va y cómo está cada fila: sin aprobar, pendiente, medida, comprobada o no cuadra. ' +
+      'Las filas se proponen con la operación plan_fila de editar; las aprueba el técnico en la app (tú no puedes); se miden con medir_fila y se comprueban por otro método con comprobar. No escribe nada.',
+    entrada: obj({ obra: OBRA }, ['obra']),
+    soloLectura: true,
+    ejecutar: (a) => {
+      const c = cargar(a);
+      const resumenes = (c.st.planMedicion?.filas ?? []).map((f) => resumenFila(f, c.st.partidas));
+      return {
+        ok: true,
+        fichero: c.fichero,
+        filas: resumenes.map((r) => ({
+          fila: r.fila.id,
+          que: r.fila.que,
+          plano: r.fila.plano.ruta ?? r.fila.plano.nombre,
+          mide: r.consulta,
+          consulta: r.fila.consulta,
+          ...(r.fila.desglose ? { desglose: r.fila.desglose } : {}),
+          partida: r.partida ? `${r.partida.pos} ${r.partida.title}` : null,
+          ...(r.fila.aprox !== undefined ? { aprox: r.fila.aprox } : {}),
+          ...(r.fila.criterio ? { criterio: r.fila.criterio } : {}),
+          aprobada: !!r.fila.aprobada,
+          estado: r.estado,
+          ...(r.lineas ? { lineas: r.lineas, medido: r.medido, unidad: r.unidad } : {}),
+          ...(r.propuestas ? { sinRevisar: r.propuestas } : {}),
+          ...(r.fila.comprobacion
+            ? {
+                comprobacion: {
+                  ...r.fila.comprobacion,
+                  vigente: r.estado === 'comprobada' || r.estado === 'no-cuadra',
+                },
+              }
+            : {}),
+        })),
+        cuantas: cuentaPlan(resumenes),
+        ...(resumenes.length
+          ? {}
+          : { mensaje: 'la obra no tiene plan de medición: propón sus filas con plan_fila' }),
       };
     },
   },
