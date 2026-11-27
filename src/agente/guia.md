@@ -1,6 +1,6 @@
 ---
 name: mediciones
-description: Montar, medir y revisar el presupuesto de una obra de Concreta Mediciones (capítulos, partidas, líneas de medición, precios, certificaciones) con las herramientas del MCP concreta-mediciones, sobre un fichero <obra>.mediciones.json en la carpeta de la obra. Úsala cuando haya que crear o cambiar partidas o mediciones, buscar y copiar partidas de una base de precios (BCCA, Extremadura…), leer el presupuesto o comprobar qué le falta.
+description: Montar, medir y revisar el presupuesto de una obra de Concreta Mediciones (capítulos, partidas, líneas de medición, precios, certificaciones) con las herramientas del MCP concreta-mediciones, sobre un fichero <obra>.mediciones.json en la carpeta de la obra. Úsala cuando haya que crear o cambiar partidas o mediciones, buscar y copiar partidas de una base de precios (BCCA, Extremadura…), contar y medir sobre los planos en DWG o DXF, leer el presupuesto o comprobar qué le falta.
 ---
 
 # Concreta Mediciones: el presupuesto de una obra
@@ -10,7 +10,7 @@ Trabajas sobre **un fichero `<obra>.mediciones.json`** en la carpeta de la obra.
 ## Reglas
 
 1. **Los precios no salen de tu memoria.** Un precio lo da el técnico o sale de una base de precios: búscala con `buscar_base` y cópiala con `copiar_de_base`. Si no lo tienes, crea la partida sin precio y dilo al final: `validar` la lista como «sin precio».
-2. **Las mediciones no se inventan.** Cada línea sale de una cota que te da el técnico o de un documento que has leído, y su `comentario` dice de dónde: «Planta baja · eje A (plano A-02)». Si una cifra no se lee o falta, pregunta. Medir sobre el plano calibrado lo hace el técnico en la app.
+2. **Las mediciones no se inventan.** Cada línea sale de una cota que te da el técnico o de un documento que has leído, y su `comentario` dice de dónde: «Planta baja · eje A (plano A-02)». Si una cifra no se lee o falta, pregunta. De un plano en DWG o DXF, la cantidad la da `medir` (abajo, «Los planos en DWG o DXF»). Medir sobre un PDF calibrado lo hace el técnico en la app.
 3. **Lee justo antes de cambiar.** El técnico puede haber cambiado la obra desde la app: no trabajes de memoria con números de partida o de línea de hace un rato. «Esta partida», «aquí» o «estas líneas» se resuelven con `seleccion`, nunca adivinando.
 4. **El fichero no se toca a mano.** Ni con herramientas de ficheros ni con scripts: solo con `editar`. Tiene datos que dependen unos de otros (la numeración, el precio del descompuesto, lo certificado) y una edición a mano los rompe sin aviso.
 5. **Lo certificado no se toca sin que lo pida el técnico.** Cambiar la medición o la cantidad de una partida certificada, o borrarla, exige `forzar: true`, y eso solo cuando él lo ha pedido. Una certificación emitida está cerrada: solo él puede reabrirla.
@@ -94,6 +94,31 @@ Pregúntale al técnico dónde las tiene la primera vez, y no vuelvas a pregunta
 3. **Copiar.** `copiar_de_base` en `editar`, con la `base` y el `codigo` del resultado. La partida llega con su descompuesto, la descripción y el precio de la base, y marcada como de base (BASE). Luego mídela con `agregar_lineas` como cualquier otra.
    - Si el resultado trae `id`, la base tiene otra partida distinta con el mismo código: pon el `id` en `partida`.
    - Si un recurso del descompuesto ya está en la obra con otro precio o unidad (el peón de otra base, por ejemplo), la copia se para y dice cuál. Pregúntale al técnico y repite con `colision`: `fusionar` deja el recurso de la obra; `aparte` mete el de la base con otro código (`O01~2`). El precio de la partida es el de la base en los dos casos.
+
+## Los planos en DWG o DXF
+
+Si el técnico tiene los planos en DWG o en DXF, las cantidades se sacan de ellos con `medir`. De un PDF no se puede medir desde aquí.
+
+1. **Qué planos hay.** `planos` con la carpeta. Si solo hay PDF, pídele el DWG.
+2. **Qué tiene cada uno.** `plano_inventario` da sus unidades, sus hojas (cada marco con su título), sus capas y sus bloques. En un plano grande, pide una `hoja`.
+3. **Qué es cada cosa.** El nombre de una capa o de un bloque no siempre lo dice. Lee la leyenda y los rótulos con `plano_textos`: por `hoja`, o `cerca` del `ejemplo` de un bloque. Si no queda claro, pregunta.
+4. **Qué se va a medir.** Antes de medir, enséñale al técnico la lista: cada partida con su consulta (capa o bloque, y hoja) y su criterio. Mide cuando la apruebe.
+5. **Medir.** `medir` con `que`: `recuento` (bloques), `longitud`, `area` o `perimetro`. Se acota con `capa`, `bloque`, `hoja`, `dentro` y `fuera`.
+6. **Escribirlo.** `agregar_lineas` con las cantidades de `medir`, tal cual, una línea por estancia o por planta. El `comentario` dice de dónde sale: «Dormitorio 1 (A-08, capa SUTIL)».
+
+Lo que hay que saber:
+
+- **La cantidad la da `medir`.** No la calcules ni la leas de un texto del plano. Un texto sirve para comprobar, no para medir.
+- **Siempre con `hoja` o con `dentro`.** Un DWG trae todas las plantas y todos los oficios, y la misma planta suele estar copiada en varias hojas. Sin acotar, se cuentan todas las copias.
+- **Las unidades.** Si `unidades.seguro` es false, son una suposición: confírmalas con el técnico antes de dar ninguna cantidad.
+- **La leyenda cuenta de más.** Trae un símbolo de cada tipo y una muestra de cada superficie. Quítala con `fuera`, o descarta los recintos sin nombre.
+- **`enBloques` no está contado.** Es lo que casa con la consulta pero está dentro de otro bloque: la leyenda, o una planta pegada como bloque. Mira cuál es. Si es de la obra, repite con `contenedores`.
+- **Bloques sin nombre** (`sinNombre`: «A$C…», «*U…»). Salen al copiar y pegar entre dibujos. Averigua qué son con la leyenda o pregunta: no los cuentes por parecido.
+- **Lo que el presupuesto agrupa.** Una base doble son dos bloques juntos, y un punto de luz conmutado son dos conmutadores. `agrupar` (en metros) dice cuántos grupos hay de 1, de 2 y de 3. Cómo se presupuestan lo decide el técnico.
+- **Las superficies** salen de las polilíneas cerradas de una capa de superficies, una por estancia. Cada una trae el `nombre` y la superficie escritos dentro (`escrito`), y `noCuadra` si difieren más de un 2 %. Si el plano no tiene esas polilíneas, dilo: no se pueden sacar.
+- **Una superficie va en una sola dimensión** de la línea (`largo`), como las de un cuadro de superficies.
+- **Lo que no se lee:** los sombreados, el espacio papel y las referencias externas que no estén en la carpeta del plano. `avisos` lo dice.
+- **Comprueba con otro método** cuando lo haya: el cuadro de superficies, o el de carpintería («5 uds.»). Si no cuadra, enséñale las dos cifras al técnico.
 
 ## La app
 

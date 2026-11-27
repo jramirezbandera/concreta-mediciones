@@ -28,6 +28,9 @@ import { TODAS_LAS_OPS } from './operaciones';
 import { buscarEnBases } from './bases';
 import { MAX_CONSULTAS, terminos } from '../ai/referenciaBusqueda';
 import { validarObra } from './validar';
+import { leerPlanoCad, planosEnCarpeta } from './planosCad';
+import { QUE_MEDIR, buscarTextos, inventario, medir, type Consulta, type QueMedir } from '../core/cadMedir';
+import type { Caja } from '../core/cadDibujo';
 import GUIA from './guia.md?raw';
 
 /** La app publicada. */
@@ -119,6 +122,91 @@ function textoArg(a: Args, k: string, opcional = false): string | undefined {
   }
   if (typeof v !== 'string') throw new Fallo('argumentos', `«${k}» tiene que ser un texto`);
   return v;
+}
+
+const PLANO: Esquema = { type: 'string', description: 'Ruta absoluta del plano (.dwg o .dxf).' };
+const HOJAS: Esquema = {
+  type: 'array',
+  items: { type: 'integer', minimum: 0 },
+  description: 'Hojas, por su número (el de plano_inventario; 0 = lo que está fuera de todas).',
+};
+const PATRONES = (que: string): Esquema => ({
+  type: 'array',
+  items: { type: 'string' },
+  description: `${que}: nombres o patrones con «*» («TABIQUE*»), sin distinguir mayúsculas.`,
+});
+const CAJA = (description: string): Esquema => ({
+  type: 'array',
+  items: { type: 'number' },
+  minItems: 4,
+  maxItems: 4,
+  description: `${description} [x0, y0, x1, y1], en coordenadas del dibujo.`,
+});
+
+/** Un número opcional. */
+function numero(a: Args, k: string): number | undefined {
+  const v = a[k];
+  if (v === undefined || v === null) return undefined;
+  if (typeof v !== 'number' || !Number.isFinite(v))
+    throw new Fallo('argumentos', `«${k}» tiene que ser un número`);
+  return v;
+}
+
+function entero(a: Args, k: string): number | undefined {
+  const v = numero(a, k);
+  if (v !== undefined && !Number.isInteger(v))
+    throw new Fallo('argumentos', `«${k}» tiene que ser un número entero`);
+  return v;
+}
+
+/** [x0, y0, x1, y1] con x0 ≤ x1 e y0 ≤ y1, se den las esquinas que se den. */
+const ordenarCaja = (c: number[]): number[] => [
+  Math.min(c[0]!, c[2]!),
+  Math.min(c[1]!, c[3]!),
+  Math.max(c[0]!, c[2]!),
+  Math.max(c[1]!, c[3]!),
+];
+
+/** Una lista opcional de números: de `n`, o de los que sean. */
+function numeros(a: Args, k: string, n?: number): number[] | undefined {
+  const v = a[k];
+  if (v === undefined || v === null) return undefined;
+  if (
+    !Array.isArray(v) ||
+    v.some((x) => typeof x !== 'number' || !Number.isFinite(x)) ||
+    (n !== undefined && v.length !== n)
+  )
+    throw new Fallo('argumentos', `«${k}» tiene que ser una lista de ${n ? `${n} ` : ''}números`);
+  return n === 4 ? ordenarCaja(v as number[]) : (v as number[]);
+}
+
+function enteros(a: Args, k: string): number[] | undefined {
+  const v = numeros(a, k);
+  if (v?.some((x) => !Number.isInteger(x)))
+    throw new Fallo('argumentos', `«${k}» tiene que ser una lista de números enteros`);
+  return v;
+}
+
+function cajas(a: Args, k: string): Caja[] {
+  const v = a[k];
+  if (!Array.isArray(v))
+    throw new Fallo('argumentos', `«${k}» tiene que ser una lista de rectángulos [x0, y0, x1, y1]`);
+  return v.map((c) => numeros({ [k]: c }, k, 4) as Caja);
+}
+
+/** Una lista opcional de patrones (o uno solo, como texto). */
+function patrones(a: Args, k: string): string[] | undefined {
+  const v = a[k];
+  if (v === undefined || v === null) return undefined;
+  if (typeof v === 'string' && v.trim()) return [v];
+  return textos(a, k);
+}
+
+/** El plano de `a.plano`, leído. */
+function plano(a: Args) {
+  const l = leerPlanoCad(ruta(a, 'plano'));
+  if (!l.ok) throw new Fallo('plano', l.mensaje);
+  return l;
 }
 
 /** Resuelve la obra y la carga en el store, recién leída del disco. */
@@ -446,6 +534,178 @@ export const ORDENES: Orden[] = [
         abierta: true,
         sello: l.sello,
         ...seleccionPara(useObraStore.getState(), e, l.huella),
+      };
+    },
+  },
+  {
+    nombre: 'planos',
+    descripcion:
+      'Los planos que hay en una carpeta y en sus subcarpetas directas: DWG, DXF y PDF, con su tamaño y su fecha. Los DWG y los DXF se leen con plano_inventario, plano_textos y medir. Los PDF no: se miden en la app.',
+    entrada: obj(
+      { carpeta: { type: 'string', description: 'Ruta absoluta de la carpeta (la de la obra, o donde estén los planos).' } },
+      ['carpeta'],
+    ),
+    soloLectura: true,
+    ejecutar: (a) => {
+      const carpeta = ruta(a, 'carpeta');
+      if (!existsSync(carpeta) || !statSync(carpeta).isDirectory())
+        throw new Fallo('argumentos', `${carpeta} no es una carpeta`);
+      const planos = planosEnCarpeta(carpeta);
+      return {
+        ok: true,
+        carpeta,
+        planos,
+        ...(planos.some((p) => p.tipo !== 'pdf')
+          ? {}
+          : {
+              mensaje:
+                'no hay ningún DWG ni DXF: pídele al técnico el DWG de los planos. De un PDF no se puede medir desde aquí.',
+            }),
+      };
+    },
+  },
+  {
+    nombre: 'plano_inventario',
+    descripcion:
+      'Qué hay en un plano DWG o DXF, para decidir qué medir: sus unidades, sus hojas (cada marco con su título), sus capas (trazos, longitud, recintos cerrados y su área, bloques y textos) y sus bloques (cuántas veces está cada uno, en qué hojas y capas, su tamaño y dónde hay uno). Carga solo las referencias externas que estén en su carpeta. ' +
+      'Las posiciones y las cajas van en coordenadas del dibujo; las longitudes y las áreas, en m y m². Con muchas capas o bloques, pide una hoja.',
+    entrada: obj(
+      {
+        plano: PLANO,
+        hoja: { type: 'integer', minimum: 0, description: 'Solo lo de esta hoja.' },
+        max: {
+          type: 'integer',
+          minimum: 1,
+          maximum: 300,
+          description: 'Cuántas capas y cuántos bloques se listan (50 por defecto).',
+        },
+      },
+      ['plano'],
+    ),
+    soloLectura: true,
+    ejecutar: (a) => {
+      const l = plano(a);
+      return {
+        ok: true,
+        plano: l.fichero,
+        ...(l.referencias.length ? { referencias: l.referencias } : {}),
+        ...inventario(l.dibujo, { hoja: entero(a, 'hoja'), max: entero(a, 'max') }),
+      };
+    },
+  },
+  {
+    nombre: 'plano_textos',
+    descripcion:
+      'Los textos de un plano DWG o DXF con su posición: para leer la leyenda, los nombres de las estancias, los cuadros (de superficies, de carpinterías, de luminarias) y lo que hay escrito junto a un símbolo. Se filtran por lo que contienen, por hoja, por capa, por zona, o por cercanía a un punto (los más cercanos primero).',
+    entrada: obj(
+      {
+        plano: PLANO,
+        buscar: {
+          type: 'string',
+          description: 'Lo que tiene que contener (sin distinguir mayúsculas ni acentos).',
+        },
+        hoja: HOJAS,
+        capa: PATRONES('Capas'),
+        dentro: CAJA('Solo los textos de este rectángulo.'),
+        cerca: {
+          type: 'array',
+          items: { type: 'number' },
+          minItems: 2,
+          maxItems: 2,
+          description: 'Un punto [x, y] del dibujo: los textos más cercanos a él.',
+        },
+        radio: {
+          type: 'number',
+          exclusiveMinimum: 0,
+          description: 'Con «cerca»: hasta esta distancia, en unidades del dibujo.',
+        },
+        max: { type: 'integer', minimum: 1, maximum: 500, description: 'Cuántos se listan (80 por defecto).' },
+      },
+      ['plano'],
+    ),
+    soloLectura: true,
+    ejecutar: (a) => {
+      const l = plano(a);
+      return {
+        ok: true,
+        plano: l.fichero,
+        ...buscarTextos(l.dibujo, {
+          buscar: textoArg(a, 'buscar', true),
+          hoja: enteros(a, 'hoja'),
+          capa: patrones(a, 'capa'),
+          dentro: numeros(a, 'dentro', 4) as Caja | undefined,
+          cerca: numeros(a, 'cerca', 2) as [number, number] | undefined,
+          radio: numero(a, 'radio'),
+          max: entero(a, 'max'),
+        }),
+      };
+    },
+  },
+  {
+    nombre: 'medir',
+    descripcion:
+      'Cuenta o mide sobre un plano DWG o DXF, sin escribir nada en la obra. «que» es recuento (bloques), longitud (líneas, arcos y polilíneas), area o perimetro (polilíneas cerradas y círculos). Se acota por capa, bloque, hoja y zona. ' +
+      'Da la cantidad (ud, m o m²), su reparto por hoja y por capa o bloque, y cada elemento con su posición; en las áreas, el nombre y la superficie escritos dentro del recinto. ' +
+      'Lo que está dentro de otros bloques (la leyenda, una planta pegada como bloque) NO se cuenta: sale aparte en «enBloques», y entra con «contenedores». ' +
+      'Las cantidades de una línea de medición sobre un DWG salen de aquí, nunca de leer el plano a ojo.',
+    entrada: obj(
+      {
+        plano: PLANO,
+        que: { type: 'string', enum: [...QUE_MEDIR], description: 'Qué se mide.' },
+        capa: PATRONES('Capas'),
+        bloque: PATRONES('Bloques (solo para el recuento)'),
+        hoja: HOJAS,
+        dentro: CAJA('Solo lo que cae en este rectángulo (una planta, una vivienda, una zona).'),
+        fuera: {
+          type: 'array',
+          items: CAJA('Un rectángulo.'),
+          description: 'Menos lo que cae en estos rectángulos (la leyenda, el cajetín).',
+        },
+        contenedores: PATRONES('Bloques cuyo interior también cuenta («*» = todos)'),
+        agrupar: {
+          type: 'number',
+          exclusiveMinimum: 0,
+          description:
+            'Recuento: los bloques a menos de esta distancia (m) forman un grupo; da cuántos grupos hay de 1, de 2, de 3… (bases dobles y triples).',
+        },
+        areaMin: { type: 'number', minimum: 0, description: 'Área: solo los recintos de al menos estos m².' },
+        areaMax: { type: 'number', minimum: 0, description: 'Área: solo los recintos de hasta estos m².' },
+        max: {
+          type: 'integer',
+          minimum: 0,
+          maximum: 500,
+          description: 'Cuántos elementos se listan (60 por defecto).',
+        },
+      },
+      ['plano', 'que'],
+    ),
+    soloLectura: true,
+    ejecutar: (a) => {
+      const l = plano(a);
+      const que = textoArg(a, 'que')! as QueMedir;
+      if (!QUE_MEDIR.includes(que)) throw new Fallo('argumentos', `«que» es ${QUE_MEDIR.join(', ')}`);
+      const cont = patrones(a, 'contenedores');
+      const consulta: Consulta = {
+        que,
+        capa: patrones(a, 'capa'),
+        bloque: patrones(a, 'bloque'),
+        hoja: enteros(a, 'hoja'),
+        dentro: numeros(a, 'dentro', 4) as Caja | undefined,
+        fuera: a.fuera === undefined || a.fuera === null ? undefined : cajas(a, 'fuera'),
+        contenedores: cont?.includes('*') ? 'todos' : cont,
+        agrupar: numero(a, 'agrupar'),
+        areaMin: numero(a, 'areaMin'),
+        areaMax: numero(a, 'areaMax'),
+        max: entero(a, 'max'),
+      };
+      // La consulta, sin lo que no se dijo: es lo que se cita en el comentario de la línea.
+      const dicha = Object.fromEntries(Object.entries(consulta).filter(([, v]) => v !== undefined));
+      return {
+        ok: true,
+        plano: l.fichero,
+        unidades: l.dibujo.unidades.unidad,
+        consulta: dicha,
+        ...medir(l.dibujo, consulta),
       };
     },
   },

@@ -55,3 +55,6 @@ docs/spike/import/data.generated.js
 
 # Planos PDF de obras reales para probar el visor (NO subir: datos de cliente)
 ejemplos pdf/
+
+# Ejemplos de mediciones de obras reales: DWG, PDF y memorias (NO subir: datos de cliente)
+ej mediciones/

@@ -1,0 +1,526 @@
+/* ===========================================================================
+   core/cadMedir — contar y medir sobre un `DibujoCad`.
+   ---------------------------------------------------------------------------
+   (docs/plan-medicion-agentica-planos.md §5 y §8, B1)
+
+   Tres lecturas, puras:
+
+   · `inventario`: qué hay en el dibujo (hojas, capas, bloques), para decidir
+     qué medir;
+   · `medir`: una consulta (recuento, longitud, área o perímetro, por capa,
+     bloque, hoja y zona) y su resultado, elemento a elemento;
+   · `buscarTextos`: los textos con su posición.
+
+   Las cantidades salen en metros, metros cuadrados o unidades, redondeadas a
+   dos decimales como las líneas de medición: el total es la suma de lo
+   redondeado, para que cuadre con las líneas que se escriban.
+
+   Por defecto solo cuenta lo que está en el espacio modelo o en una referencia
+   externa. Lo de dentro de otros bloques (el dibujo de un símbolo, la leyenda,
+   una planta pegada como bloque) se da aparte, en `enBloques`, y entra si se
+   pide con `contenedores`.
+   =========================================================================== */
+import {
+  dentroDeCaja,
+  dentroDePoligono,
+  type Caja,
+  type DibujoCad,
+  type ElementoCad,
+} from './cadDibujo';
+
+const r2 = (x: number) => Math.round(x * 100) / 100;
+const sinAcentos = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
+/** Un patrón con «*» y «?», sin distinguir mayúsculas. Casa con el nombre entero o con
+ *  lo que va tras el «|» de una referencia externa («formato» casa con «00-BASES|formato»). */
+export function patron(p: string): (nombre: string) => boolean {
+  const re = new RegExp(
+    `^${p
+      .replace(/[.+^${}()|[\]\\]/g, '\\$&')
+      .replace(/\*/g, '.*')
+      .replace(/\?/g, '.')}$`,
+    'i',
+  );
+  return (nombre) =>
+    re.test(nombre) || (nombre.includes('|') && re.test(nombre.slice(nombre.lastIndexOf('|') + 1)));
+}
+const alguno = (ps: readonly string[] | undefined): ((n: string) => boolean) | null => {
+  if (!ps?.length) return null;
+  const fs = ps.map(patron);
+  return (n) => fs.some((f) => f(n));
+};
+
+/** ¿Un nombre de bloque que no dice qué es? Pegado («A$C…») o anónimo («*U…»). */
+export const sinNombre = (bloque: string) => /^A\$C/i.test(bloque) || bloque.startsWith('*');
+
+/* ---- medir -------------------------------------------------------------- */
+
+export type QueMedir = 'recuento' | 'longitud' | 'area' | 'perimetro';
+export const QUE_MEDIR: readonly QueMedir[] = ['recuento', 'longitud', 'area', 'perimetro'];
+
+export interface Consulta {
+  que: QueMedir;
+  /** Capas (patrones con «*»). Sin decirlas, todas. */
+  capa?: string[];
+  /** Bloques (patrones). Solo para el recuento. */
+  bloque?: string[];
+  /** Hojas, por su número. */
+  hoja?: number[];
+  /** Solo lo que cae en este rectángulo, en coordenadas del dibujo. */
+  dentro?: Caja;
+  /** Menos lo que cae en estos (la leyenda, el cajetín). */
+  fuera?: Caja[];
+  /** Bloques cuyo interior también cuenta (patrones), o 'todos'. */
+  contenedores?: string[] | 'todos';
+  /** Recuento: los que estén a menos de esta distancia (m) cuentan como un grupo. */
+  agrupar?: number;
+  /** Área: solo los recintos entre estos m². */
+  areaMin?: number;
+  areaMax?: number;
+  /** Cuántos elementos se listan (por defecto 60). */
+  max?: number;
+}
+
+export interface ItemMedido {
+  id: string;
+  hoja: number;
+  x: number;
+  y: number;
+  capa: string;
+  valor: number;
+  bloque?: string;
+  /** Área o perímetro: el texto de dentro del recinto («DORMITORIO»). */
+  nombre?: string;
+  /** Área: la superficie escrita dentro del recinto, y si no cuadra con la medida. */
+  escrito?: number;
+  noCuadra?: boolean;
+  /** Recuento: los atributos del bloque. */
+  atributos?: Record<string, string>;
+}
+
+export interface Reparto {
+  nombre: string;
+  cantidad: number;
+  elementos: number;
+}
+
+export interface Medida {
+  que: QueMedir;
+  unidad: 'ud' | 'm' | 'm2';
+  cantidad: number;
+  elementos: number;
+  porHoja: { hoja: number; titulo: string; cantidad: number; elementos: number }[];
+  /** Por capa (longitud, área, perímetro) o por bloque (recuento). */
+  reparto: Reparto[];
+  items: ItemMedido[];
+  /** Cuántos no caben en `items`. */
+  sinListar: number;
+  /** Recuento con `agrupar`: cuántos grupos hay de cada tamaño. */
+  grupos?: { de: number; grupos: number }[];
+  /** Lo que casa con la consulta pero está dentro de un bloque: NO está contado. */
+  enBloques: Reparto[];
+  avisos: string[];
+}
+
+const TOLERANCIA_ESCRITO = 0.02;
+
+/** El nombre y la superficie escritos dentro de un recinto. */
+function rotulo(d: DibujoCad, e: ElementoCad): { nombre?: string; escrito?: number } {
+  if (!e.pts) return {};
+  const dentro = d.textos.filter(
+    (t) => dentroDeCaja(e.caja, t.x, t.y) && dentroDePoligono(e.pts!, t.x, t.y),
+  );
+  const nombres = dentro
+    .filter((t) => /[A-Za-zÁÉÍÓÚÑáéíóúñ]{3}/.test(t.texto) && !/\bm\s?[2²]\b/i.test(t.texto))
+    .sort((a, b) => b.altura - a.altura)
+    .map((t) => t.texto);
+  const sup = dentro
+    .map((t) => /^(?:[^\d]*?)(\d{1,5}[.,]\d{1,2})\s*m\s?[2²]?\.?$/i.exec(t.texto))
+    .filter((m): m is RegExpExecArray => !!m)
+    .map((m) => Number(m[1]!.replace(',', '.')));
+  return {
+    ...(nombres.length
+      ? { nombre: [...new Set(nombres)].slice(0, 2).join(' / ').slice(0, 80) }
+      : {}),
+    // Con varias superficies escritas dentro, no se sabe cuál es la suya.
+    ...(sup.length === 1 ? { escrito: sup[0]! } : {}),
+  };
+}
+
+/** Grupos de puntos a menos de `dist` (encadenados): cuántos hay de cada tamaño. */
+function agrupar(
+  ps: readonly { x: number; y: number }[],
+  dist: number,
+): { de: number; grupos: number }[] {
+  const padre = ps.map((_, i) => i);
+  const raiz = (i: number): number => {
+    while (padre[i] !== i) {
+      padre[i] = padre[padre[i]!]!;
+      i = padre[i]!;
+    }
+    return i;
+  };
+  for (let i = 0; i < ps.length; i++)
+    for (let j = i + 1; j < ps.length; j++)
+      if (Math.hypot(ps[i]!.x - ps[j]!.x, ps[i]!.y - ps[j]!.y) <= dist) padre[raiz(i)] = raiz(j);
+  const tam = new Map<number, number>();
+  for (let i = 0; i < ps.length; i++) tam.set(raiz(i), (tam.get(raiz(i)) ?? 0) + 1);
+  const porTam = new Map<number, number>();
+  for (const n of tam.values()) porTam.set(n, (porTam.get(n) ?? 0) + 1);
+  return [...porTam.entries()].sort((a, b) => a[0] - b[0]).map(([de, grupos]) => ({ de, grupos }));
+}
+
+const TOPE_AGRUPAR = 5000;
+
+export function medir(d: DibujoCad, q: Consulta): Medida {
+  const k = d.unidades.aMetros;
+  const enCapa = alguno(q.capa);
+  const esBloque = alguno(q.bloque);
+  const cont = q.contenedores === 'todos' ? () => true : (alguno(q.contenedores) ?? (() => false));
+  const avisos: string[] = [];
+  if (q.hoja?.some((h) => !d.hojas.some((x) => x.n === h)))
+    avisos.push(`El dibujo tiene ${d.hojas.length} hojas: alguna de las pedidas no existe.`);
+  if (q.que !== 'recuento' && q.bloque?.length)
+    avisos.push('«bloque» solo vale para el recuento: no se ha usado.');
+  if (!d.unidades.seguro)
+    avisos.push(
+      `Las unidades del dibujo (${d.unidades.unidad}) son ${d.unidades.motivo}: confírmalas con el técnico.`,
+    );
+
+  const valor = (e: ElementoCad): number | null => {
+    if (q.que === 'recuento') return e.clase === 'INSERT' ? 1 : null;
+    if (e.clase === 'INSERT') return null;
+    if (q.que === 'longitud') return e.longitud === undefined ? null : e.longitud * k;
+    if (!e.cerrada) return null;
+    if (q.que === 'perimetro') return e.longitud === undefined ? null : e.longitud * k;
+    return e.area === undefined ? null : e.area * k * k;
+  };
+
+  const contados: { e: ElementoCad; v: number }[] = [];
+  const aparte = new Map<string, Reparto>();
+  for (const e of d.elementos) {
+    const bruto = valor(e);
+    if (bruto === null) continue;
+    if (enCapa && !enCapa(e.capa)) continue;
+    if (q.que === 'recuento' && esBloque && !esBloque(e.bloque ?? '')) continue;
+    if (q.hoja?.length && !q.hoja.includes(e.hoja)) continue;
+    if (q.dentro && !dentroDeCaja(q.dentro, e.x, e.y)) continue;
+    if (q.fuera?.some((c) => dentroDeCaja(c, e.x, e.y))) continue;
+    if (
+      q.que === 'area' &&
+      ((q.areaMin !== undefined && bruto < q.areaMin) ||
+        (q.areaMax !== undefined && bruto > q.areaMax))
+    )
+      continue;
+    const v = q.que === 'recuento' ? 1 : r2(bruto);
+    if (e.contenedor && !cont(e.contenedor)) {
+      const a = aparte.get(e.contenedor) ?? { nombre: e.contenedor, cantidad: 0, elementos: 0 };
+      a.cantidad = r2(a.cantidad + v);
+      a.elementos++;
+      aparte.set(e.contenedor, a);
+      continue;
+    }
+    contados.push({ e, v });
+  }
+
+  const repartir = (clave: (e: ElementoCad) => string): Reparto[] => {
+    const m = new Map<string, Reparto>();
+    for (const { e, v } of contados) {
+      const n = clave(e);
+      const r = m.get(n) ?? { nombre: n, cantidad: 0, elementos: 0 };
+      r.cantidad = r2(r.cantidad + v);
+      r.elementos++;
+      m.set(n, r);
+    }
+    return [...m.values()].sort((a, b) => b.cantidad - a.cantidad);
+  };
+  const porHoja = repartir((e) => String(e.hoja))
+    .map((r) => {
+      const h = Number(r.nombre);
+      return {
+        hoja: h,
+        titulo: h ? (d.hojas[h - 1]?.titulo.join(' · ') ?? '') : 'fuera de las hojas',
+        cantidad: r.cantidad,
+        elementos: r.elementos,
+      };
+    })
+    .sort((a, b) => a.hoja - b.hoja);
+
+  const max = Math.max(0, q.max ?? 60);
+  const orden = [...contados].sort((a, b) => a.e.hoja - b.e.hoja || b.e.y - a.e.y || a.e.x - b.e.x);
+  const items: ItemMedido[] = orden.slice(0, max).map(({ e, v }) => {
+    const rot = q.que === 'area' || q.que === 'perimetro' ? rotulo(d, e) : {};
+    const noCuadra =
+      q.que === 'area' &&
+      rot.escrito !== undefined &&
+      Math.abs(v - rot.escrito) > TOLERANCIA_ESCRITO * rot.escrito;
+    return {
+      id: e.id,
+      hoja: e.hoja,
+      x: r2(e.x),
+      y: r2(e.y),
+      capa: e.capa,
+      valor: v,
+      ...(e.bloque ? { bloque: e.bloque } : {}),
+      ...(e.atributos ? { atributos: e.atributos } : {}),
+      ...rot,
+      ...(noCuadra ? { noCuadra: true } : {}),
+    };
+  });
+
+  let grupos: Medida['grupos'];
+  if (q.que === 'recuento' && q.agrupar !== undefined && q.agrupar > 0) {
+    if (contados.length > TOPE_AGRUPAR)
+      avisos.push(
+        `Son ${contados.length} elementos: no se agrupan (el tope es ${TOPE_AGRUPAR}). Pide una hoja o una zona.`,
+      );
+    else
+      grupos = agrupar(
+        contados.map((c) => c.e),
+        q.agrupar / k,
+      );
+  }
+  const enBloques = [...aparte.values()].sort((a, b) => b.cantidad - a.cantidad);
+  if (enBloques.length)
+    avisos.push(
+      `Hay ${enBloques.reduce((s, r) => s + r.elementos, 0)} elementos más que casan, dentro de bloques (${enBloques
+        .slice(0, 3)
+        .map((r) => r.nombre)
+        .join(
+          ', ',
+        )}${enBloques.length > 3 ? '…' : ''}): no están contados. Pueden ser la leyenda o una planta pegada como bloque: míralo en «enBloques» y, si son de la obra, repite con «contenedores».`,
+    );
+  if (q.que === 'area' && items.some((i) => i.noCuadra))
+    avisos.push(
+      'Algún recinto no cuadra con la superficie escrita dentro: míralo antes de darlo por bueno.',
+    );
+
+  return {
+    que: q.que,
+    unidad: q.que === 'recuento' ? 'ud' : q.que === 'area' ? 'm2' : 'm',
+    cantidad: r2(contados.reduce((s, c) => s + c.v, 0)),
+    elementos: contados.length,
+    porHoja,
+    reparto: repartir(q.que === 'recuento' ? (e) => e.bloque ?? '' : (e) => e.capa),
+    items,
+    sinListar: Math.max(0, contados.length - items.length),
+    ...(grupos ? { grupos } : {}),
+    enBloques,
+    avisos,
+  };
+}
+
+/* ---- inventario --------------------------------------------------------- */
+
+export interface CapaInventario {
+  capa: string;
+  /** Trazos (líneas, arcos, polilíneas) y su longitud total, m. */
+  trazos: number;
+  longitud: number;
+  /** Polilíneas cerradas y círculos, y su área total, m². */
+  cerradas: number;
+  area: number;
+  inserciones: number;
+  textos: number;
+}
+
+export interface BloqueInventario {
+  bloque: string;
+  /** Inserciones en el dibujo (espacio modelo y referencias externas). */
+  n: number;
+  /** Inserciones dentro de otros bloques (no cuentan en `n`). */
+  enBloques: number;
+  capas: string[];
+  /** Ancho y alto de una inserción, m. */
+  tamano: [number, number];
+  /** Dónde hay una, para mirarla. */
+  ejemplo: [number, number];
+  /** Cuántas hay en cada hoja: { "12": 31 }. */
+  porHoja: Record<string, number>;
+  /** Las etiquetas de sus atributos. */
+  atributos?: string[];
+  /** Su nombre no dice qué es (pegado «A$C…» o anónimo «*U…»). */
+  sinNombre?: boolean;
+}
+
+export interface Inventario {
+  version: string | null;
+  unidades: DibujoCad['unidades'];
+  /** En unidades de dibujo. */
+  extension: Caja | null;
+  hojas: { n: number; titulo: string[]; caja: Caja; elementos: number }[];
+  capas: CapaInventario[];
+  capasSinListar: number;
+  bloques: BloqueInventario[];
+  bloquesSinListar: number;
+  textos: number;
+  cotas: number;
+  xrefs: DibujoCad['xrefs'];
+  noLeido: Record<string, number>;
+  avisos: string[];
+}
+
+export function inventario(d: DibujoCad, o: { hoja?: number; max?: number } = {}): Inventario {
+  const k = d.unidades.aMetros;
+  const max = Math.max(1, o.max ?? 50);
+  const enHoja = (h: number) => o.hoja === undefined || h === o.hoja;
+  const capas = new Map<string, CapaInventario>();
+  const capa = (n: string) => {
+    let c = capas.get(n);
+    if (!c)
+      capas.set(
+        n,
+        (c = { capa: n, trazos: 0, longitud: 0, cerradas: 0, area: 0, inserciones: 0, textos: 0 }),
+      );
+    return c;
+  };
+  const bloques = new Map<string, BloqueInventario & { caps: Set<string>; atr: Set<string> }>();
+  for (const e of d.elementos) {
+    if (!enHoja(e.hoja)) continue;
+    if (e.clase === 'INSERT') {
+      const n = e.bloque ?? '';
+      let b = bloques.get(n);
+      if (!b)
+        bloques.set(
+          n,
+          (b = {
+            bloque: n,
+            n: 0,
+            enBloques: 0,
+            capas: [],
+            tamano: [r2((e.caja[2] - e.caja[0]) * k), r2((e.caja[3] - e.caja[1]) * k)],
+            ejemplo: [r2(e.x), r2(e.y)],
+            porHoja: {},
+            caps: new Set(),
+            atr: new Set(),
+          }),
+        );
+      if (e.contenedor) b.enBloques++;
+      else {
+        b.n++;
+        b.porHoja[String(e.hoja)] = (b.porHoja[String(e.hoja)] ?? 0) + 1;
+        b.caps.add(e.capa);
+        capa(e.capa).inserciones++;
+      }
+      for (const a of Object.keys(e.atributos ?? {})) b.atr.add(a);
+      continue;
+    }
+    // Lo de dentro de los bloques (el dibujo de cada símbolo) no es del inventario de capas.
+    if (e.contenedor) continue;
+    const c = capa(e.capa);
+    c.trazos++;
+    c.longitud += (e.longitud ?? 0) * k;
+    if (e.cerrada) {
+      c.cerradas++;
+      c.area += (e.area ?? 0) * k * k;
+    }
+  }
+  let textos = 0;
+  for (const t of d.textos)
+    if (enHoja(t.hoja)) {
+      textos++;
+      capa(t.capa).textos++;
+    }
+  const listaCapas = [...capas.values()]
+    .map((c) => ({ ...c, longitud: r2(c.longitud), area: r2(c.area) }))
+    .sort((a, b) => b.trazos + b.inserciones + b.textos - (a.trazos + a.inserciones + a.textos));
+  const listaBloques = [...bloques.values()]
+    .map(({ caps, atr, ...b }) => ({
+      ...b,
+      capas: [...caps].slice(0, 4),
+      ...(atr.size ? { atributos: [...atr] } : {}),
+      ...(sinNombre(b.bloque) ? { sinNombre: true } : {}),
+    }))
+    .sort((a, b) => b.n - a.n || b.enBloques - a.enBloques);
+  const elementosHoja = new Map<number, number>();
+  for (const e of d.elementos)
+    if (!e.contenedor) elementosHoja.set(e.hoja, (elementosHoja.get(e.hoja) ?? 0) + 1);
+  return {
+    version: d.version,
+    unidades: d.unidades,
+    extension: d.extension ? (d.extension.map(r2) as Caja) : null,
+    hojas: d.hojas
+      .filter((h) => enHoja(h.n))
+      .map((h) => ({
+        n: h.n,
+        titulo: h.titulo,
+        caja: h.caja.map(r2) as Caja,
+        elementos: elementosHoja.get(h.n) ?? 0,
+      })),
+    capas: listaCapas.slice(0, max),
+    capasSinListar: Math.max(0, listaCapas.length - max),
+    bloques: listaBloques.slice(0, max),
+    bloquesSinListar: Math.max(0, listaBloques.length - max),
+    textos,
+    cotas: d.cotas.filter((c) => enHoja(c.hoja)).length,
+    xrefs: d.xrefs,
+    noLeido: d.noLeido,
+    avisos: d.avisos,
+  };
+}
+
+/* ---- textos ------------------------------------------------------------- */
+
+export interface ConsultaTextos {
+  /** Lo que tiene que contener (sin distinguir mayúsculas ni acentos). */
+  buscar?: string;
+  hoja?: number[];
+  dentro?: Caja;
+  /** Los más cercanos a este punto, a menos de `radio` (unidades de dibujo). */
+  cerca?: [number, number];
+  radio?: number;
+  capa?: string[];
+  max?: number;
+}
+
+export interface TextoEncontrado {
+  texto: string;
+  x: number;
+  y: number;
+  /** Altura de letra, m. */
+  altura: number;
+  capa: string;
+  hoja: number;
+  /** Con `cerca`: a qué distancia está, en unidades de dibujo. */
+  distancia?: number;
+}
+
+export function buscarTextos(
+  d: DibujoCad,
+  q: ConsultaTextos = {},
+): { textos: TextoEncontrado[]; sinListar: number } {
+  const k = d.unidades.aMetros;
+  const aguja = q.buscar ? sinAcentos(q.buscar) : null;
+  const enCapa = alguno(q.capa);
+  const max = Math.max(1, q.max ?? 80);
+  let ts = d.textos.filter(
+    (t) =>
+      (!aguja || sinAcentos(t.texto).includes(aguja)) &&
+      (!q.hoja?.length || q.hoja.includes(t.hoja)) &&
+      (!q.dentro || dentroDeCaja(q.dentro, t.x, t.y)) &&
+      (!enCapa || enCapa(t.capa)),
+  );
+  let con: { t: (typeof ts)[number]; dist?: number }[];
+  if (q.cerca) {
+    const [cx, cy] = q.cerca;
+    con = ts
+      .map((t) => ({ t, dist: Math.hypot(t.x - cx, t.y - cy) }))
+      .filter((x) => q.radio === undefined || x.dist <= q.radio)
+      .sort((a, b) => a.dist - b.dist);
+  } else {
+    ts = [...ts].sort((a, b) => a.hoja - b.hoja || b.y - a.y || a.x - b.x);
+    con = ts.map((t) => ({ t }));
+  }
+  return {
+    textos: con.slice(0, max).map(({ t, dist }) => ({
+      texto: t.texto.slice(0, 200),
+      x: r2(t.x),
+      y: r2(t.y),
+      altura: r2(t.altura * k),
+      capa: t.capa,
+      hoja: t.hoja,
+      ...(dist !== undefined ? { distancia: r2(dist) } : {}),
+    })),
+    sinListar: Math.max(0, con.length - max),
+  };
+}

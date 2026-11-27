@@ -57,6 +57,10 @@ describe('el servidor', () => {
       'validar',
       'editar',
       'seleccion',
+      'planos',
+      'plano_inventario',
+      'plano_textos',
+      'medir',
       'abrir_app',
     ]);
     const por = Object.fromEntries(tools.map((t) => [t.name, t]));

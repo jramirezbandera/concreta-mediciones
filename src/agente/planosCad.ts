@@ -1,0 +1,152 @@
+/* ===========================================================================
+   agente/planosCad — los planos en DWG o DXF del disco.
+   ---------------------------------------------------------------------------
+   (docs/plan-medicion-agentica-planos.md §8, B1)
+
+   Lee un DWG o un DXF con el lector de `vendor/cad`, le funde las referencias
+   externas que encuentre en su misma carpeta (por el nombre del bloque que
+   falta: «00-BASES» → 00-BASES.dwg) y lo deja listo para medir
+   (`core/cadDibujo`). Un plano leído se guarda mientras no cambie su fichero ni
+   los de sus referencias: leer uno de 9 MB lleva medio segundo.
+   =========================================================================== */
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { basename, dirname, extname, join } from 'node:path';
+import { dibujoCad, fundirXrefs, type DibujoCad } from '../core/cadDibujo';
+import { esDwg, leerDwg } from '../vendor/cad/dwg/lector';
+import { ErrorDxf, leerDxf, type Dxf } from '../vendor/cad/dxf/lector';
+
+export const EXTENSIONES_CAD = ['.dwg', '.dxf'] as const;
+export const esFicheroCad = (f: string) =>
+  (EXTENSIONES_CAD as readonly string[]).includes(extname(f).toLowerCase());
+
+export type LecturaPlano =
+  | { ok: true; fichero: string; dibujo: DibujoCad; referencias: string[] }
+  | { ok: false; mensaje: string };
+
+const leidos = new Map<string, { firma: string; dibujo: DibujoCad; referencias: string[] }>();
+const LEIDOS_MAX = 4;
+
+/** Vacía la caché (tests). */
+export function olvidarPlanos(): void {
+  leidos.clear();
+}
+
+const firmaDe = (f: string): string => {
+  const s = statSync(f);
+  return `${s.size}:${s.mtimeMs}`;
+};
+
+function leerFichero(f: string): Dxf {
+  const bytes = new Uint8Array(readFileSync(f));
+  return esDwg(bytes) ? leerDwg(bytes) : leerDxf(bytes);
+}
+
+/** El fichero de una referencia externa: mismo nombre que el bloque, en la misma carpeta. */
+function ficheroDeXref(carpeta: string, nombre: string): string | null {
+  let dentro: string[];
+  try {
+    dentro = readdirSync(carpeta);
+  } catch {
+    return null;
+  }
+  const n = nombre.toLowerCase();
+  // El DWG antes que el DXF, si están los dos.
+  for (const ext of EXTENSIONES_CAD) {
+    const f = dentro.find((x) => x.toLowerCase() === `${n}${ext}`);
+    if (f) return join(carpeta, f);
+  }
+  return null;
+}
+
+/** Lee un plano del disco (o de la caché, si ni él ni sus referencias han cambiado). */
+export function leerPlanoCad(fichero: string): LecturaPlano {
+  if (!existsSync(fichero) || !statSync(fichero).isFile())
+    return { ok: false, mensaje: `no existe el fichero ${fichero}` };
+  if (!esFicheroCad(fichero))
+    return { ok: false, mensaje: `${basename(fichero)} no es un .dwg ni un .dxf` };
+  const ya = leidos.get(fichero);
+  if (ya) {
+    const firma = [fichero, ...ya.referencias]
+      .map((f) => (existsSync(f) ? firmaDe(f) : '-'))
+      .join('|');
+    if (firma === ya.firma) {
+      leidos.delete(fichero);
+      leidos.set(fichero, ya);
+      return { ok: true, fichero, dibujo: ya.dibujo, referencias: ya.referencias };
+    }
+  }
+  try {
+    const carpeta = dirname(fichero);
+    const referencias: string[] = [];
+    const visto = new Set<string>([fichero.toLowerCase()]);
+    const { dxf, xrefs } = fundirXrefs(leerFichero(fichero), (nombre) => {
+      const f = ficheroDeXref(carpeta, nombre);
+      // Una referencia que se referencia a sí misma, o al plano, se corta.
+      if (!f || visto.has(f.toLowerCase())) return null;
+      visto.add(f.toLowerCase());
+      try {
+        const x = leerFichero(f);
+        referencias.push(f);
+        return x;
+      } catch {
+        return null;
+      }
+    });
+    const dibujo = dibujoCad(dxf, xrefs);
+    const firma = [fichero, ...referencias].map(firmaDe).join('|');
+    leidos.set(fichero, { firma, dibujo, referencias });
+    while (leidos.size > LEIDOS_MAX) leidos.delete(leidos.keys().next().value!);
+    return { ok: true, fichero, dibujo, referencias };
+  } catch (e) {
+    return {
+      ok: false,
+      mensaje: `${basename(fichero)} no se puede leer: ${e instanceof ErrorDxf || e instanceof Error ? e.message : String(e)}`,
+    };
+  }
+}
+
+export interface FicheroPlano {
+  fichero: string;
+  nombre: string;
+  tipo: 'dwg' | 'dxf' | 'pdf';
+  kB: number;
+  modificado: string;
+}
+
+/** Los planos (DWG, DXF y PDF) de una carpeta y de sus subcarpetas directas. */
+export function planosEnCarpeta(carpeta: string): FicheroPlano[] {
+  const out: FicheroPlano[] = [];
+  const mirar = (dir: string, hondo: boolean) => {
+    let dentro: string[];
+    try {
+      dentro = readdirSync(dir);
+    } catch {
+      return;
+    }
+    for (const n of dentro.sort((a, b) => a.localeCompare(b, 'es'))) {
+      if (n.startsWith('.')) continue;
+      const f = join(dir, n);
+      let s;
+      try {
+        s = statSync(f);
+      } catch {
+        continue;
+      }
+      if (s.isDirectory()) {
+        if (hondo) mirar(f, false);
+        continue;
+      }
+      const ext = extname(n).toLowerCase();
+      if (ext !== '.dwg' && ext !== '.dxf' && ext !== '.pdf') continue;
+      out.push({
+        fichero: f,
+        nombre: n,
+        tipo: ext.slice(1) as FicheroPlano['tipo'],
+        kB: Math.round(s.size / 1024),
+        modificado: s.mtime.toISOString().slice(0, 10),
+      });
+    }
+  };
+  mirar(carpeta, true);
+  return out;
+}

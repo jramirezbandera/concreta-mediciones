@@ -146,7 +146,12 @@ cota de calibración, cota de comprobación, precisión y desviación en %, «no
 «ajustada», «Copiar escala» a otras páginas, y la etiqueta de la página en el mismo
 sitio.
 
-La propuesta es que **la escala salga sola de las cotas del plano:**
+> **Corregido por E0 (§10):** en los PDF de la oficina las cotas son trazos, no texto,
+> y esto no funciona. El orden bueno es: el cajetín (leyendo también «1.100») y el
+> tamaño del marco; las cotas, solo si hay texto y con filtro; y si no, elegir entre
+> las escalas normales con la regla. Los puntos de abajo están por reescribir.
+
+La propuesta era que **la escala saliera sola de las cotas del plano:**
 
 1. **Calibrar con las cotas, sin pedir nada.** Al abrir una página se emparejan sus
    cotas con sus líneas (lo que ya hace la prueba con planos reales) y se toma la escala
@@ -410,6 +415,30 @@ usuario** (hacen falta: hoy no hay ninguno). Contestan a lo que decide el resto:
 
 Si los DWG no sirven para contar, el camino B cambia antes de gastar nada en él.
 
+**Hecha el 2026-11-27:** `docs/spike/04-e0-dwg-reales.md`. Lo que salió:
+
+- **Los DWG sirven.** Once DWG de tres obras se leen sin fallos. Las superficies por
+  polilínea de estancia cuadran con la medición real (137,13 m² frente a 137,07 m² de
+  solado). Los recuentos cuadran solo en parte.
+- **Los PDF de la oficina no tienen casi texto ni capas.** Las cotas y los nombres de
+  las estancias son trazos. La escala por cotas (§3.2, punto 1) no sale en ninguna de
+  76 páginas, y en tres da una escala falsa.
+- **La escala del PDF está en el cajetín, escrita «1.100»,** que la app hoy no lee. El
+  marco mide lo mismo en todas las páginas y sirve para saber que el PDF está a su
+  tamaño.
+- **Contar iguales en PDF no sale** y el recinto con un clic no está comprobado.
+
+Lo que cambia:
+
+- **§3.2 se reordena:** primero el cajetín (leyendo también «1.100») y el tamaño del
+  marco; las cotas, solo si hay texto y con un filtro de escalas normales; y si no hay
+  nada, elegir la escala entre las normales con la regla.
+- **El DWG en el visor (C1) sube de prioridad:** en el DWG no hay escala, que era la
+  queja, y hay capas, bloques y textos.
+- **A B1 se le añade:** referencias externas, bloques pegados sin nombre, situar cada
+  bloque por su geometría y las hojas por la capa `formato`.
+- **El agente sobre PDF sale del plan** mientras los PDF sean así.
+
 ### Camino A · El visor (para el técnico)
 
 1. **A1 · Los tramos y la escala:** `trazados()` en el adaptador, la escala automática
@@ -420,15 +449,54 @@ Si los DWG no sirven para contar, el camino B cambia antes de gastar nada en él
 
 ### Camino B · El agente (sobre DWG)
 
-1. **B1 · El lector y el inventario,** en `src/` y en el MCP: `planos`,
-   `plano_inventario`, `plano_textos` y `medir` (solo lee). Ya se puede probar con
-   Claude sobre un DWG real, sin visor.
+1. **B1 · El lector y el inventario. Hecho el 2026-11-27** (abajo, «B1 hecho»).
 2. **B2 · Escribir:** el origen-consulta, `medir_en_plano` y las líneas «propuesta».
    En la app, las líneas se ven en el presupuesto aunque el visor de CAD no esté.
 3. **B3 · El plan de medición:** en la obra, con `plan_medicion`, `comprobar` y la
    skill «medir-planos».
 4. **B4 · Los precios:** la fuente del precio, las operaciones de descompuesto y
    `buscar_base` para recursos.
+
+### B1 hecho (2026-11-27)
+
+Solo lee: no escribe nada en la obra ni cambia el esquema.
+
+- **El lector,** copiado de Concreta FEM a `src/vendor/cad/` (con su `VENDOR.md` y la
+  licencia de ACadSharp). Sin cambios respecto al origen.
+- **`src/core/cadDibujo.ts`:** de las entidades a un dibujo listo para medir.
+  - Funde las referencias externas (`fundirXrefs`), con el nombre de la referencia
+    delante de sus capas y sus bloques, como en AutoCAD.
+  - Expande los bloques, también los anidados. Cada inserción se sitúa por el centro
+    de su geometría. Entiende el giro, la escala y el espejo.
+  - Longitud y área exactas de líneas, arcos, círculos y polilíneas con arcos.
+  - Las hojas: los marcos de la capa `formato` o, si no hay, los rectángulos con
+    proporción de papel. Con la tira del cajetín y el título.
+  - Las unidades, por el tamaño de los marcos o de las cotas. Si es una suposición, lo
+    dice (`seguro: false`).
+- **`src/core/cadMedir.ts`:** `inventario`, `medir` y `buscarTextos`.
+  - `medir` cuenta bloques o mide longitud, área o perímetro, por capa, bloque, hoja y
+    zona, y da cada elemento con su posición.
+  - En las áreas, el nombre y la superficie escritos dentro del recinto, y si no cuadran.
+  - Lo de dentro de otros bloques (la leyenda, una planta pegada) no se cuenta: sale
+    aparte y entra con `contenedores`.
+  - `agrupar` dice cuántos grupos hay de 1, de 2 y de 3 (bases dobles y triples).
+- **El MCP:** `planos`, `plano_inventario`, `plano_textos` y `medir`, y la sección
+  «Los planos en DWG o DXF» de la guía. El plano se da por su ruta: todavía no hace
+  falta que esté en la obra.
+- **Pruebas:** 59 con dibujos escritos a mano, y una con los DWG reales de
+  `ej mediciones/` (fuera de git; sin la carpeta se salta). Con ellos:
+  - los once se leen, en metros, y las referencias externas se cargan;
+  - el solado sale a 137,13 m² (la medición real dice 137,07);
+  - la hoja de electricidad da los bloques contados en E0.
+
+Lo que queda para más adelante:
+
+- **Los bloques pegados sin nombre** se marcan (`sinNombre`), pero no se resuelven
+  solos: el agente lee la leyenda con `plano_textos` o pregunta.
+- **Los sombreados** siguen sin leerse, y los **bloques dinámicos** salen sin nombre.
+- **Zonas dentro de una hoja** (dos viviendas en la misma planta): hoy solo con `dentro`.
+- **La cantidad la escribe el agente** con `agregar_lineas`, copiándola de `medir`. Que
+  la escriba el motor, con su origen, es B2.
 
 ### Donde se juntan
 
@@ -464,9 +532,9 @@ par (`plan-agente-carpeta.md`, D8).
 - **D7 · Qué IA mide:** propuesta, solo el agente del MCP (Claude). El asistente de
   dentro de la app (Gemini `flash-lite`) no mide sobre planos, por lo que dice el
   análisis de `TODOS.md`.
-- **D8 · Por qué camino se empieza** después de E0: el A (lo nota el técnico ya) o el
-  B (el flujo del vídeo). Se pueden llevar a la vez en dos sesiones, porque no tocan
-  los mismos ficheros hasta C1.
+- **D8 · Por qué camino se empieza.** Tras E0, la propuesta es empezar por el DWG: B1
+  (el lector y el inventario) y, enseguida, C1 (el DWG en el visor). Del camino A,
+  solo lo barato: leer «1.100» en el cajetín, la regla y el imán.
 
 ## 12. Riesgos
 

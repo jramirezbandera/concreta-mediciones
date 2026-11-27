@@ -1,0 +1,101 @@
+/* ===========================================================================
+   Los planos CAD con DWG REALES (docs/spike/04-e0-dwg-reales.md).
+
+   Los DWG son de obras reales (datos de cliente): viven en `ej mediciones/`,
+   fuera de git. Sin esa carpeta la prueba se salta. Aquí no van nombres de
+   ficheros ni de obras: los dibujos se reconocen por lo que tienen.
+
+   · Todos se leen, con sus hojas y sus unidades.
+   · El que tiene una polilínea por estancia (capa SUTIL) da las superficies de
+     la medición real de esa obra: 137,07 m² de solado de gres, 14,30 m² de
+     patio y 2,90 m² de terraza (el DWG da 137,13 por el redondeo de cada una).
+   · Su hoja de electricidad da los bloques que se contaron en E0.
+   · Los que cuelgan de una referencia externa la cargan de su carpeta.
+   =========================================================================== */
+import { existsSync, readdirSync, statSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { inventario, medir } from '../core/cadMedir';
+import { leerPlanoCad } from './planosCad';
+
+const CARPETA = resolve(__dirname, '../..', 'ej mediciones');
+
+function dwgs(dir: string): string[] {
+  const out: string[] = [];
+  for (const n of readdirSync(dir)) {
+    const f = join(dir, n);
+    if (statSync(f).isDirectory()) out.push(...dwgs(f));
+    else if (/\.dwg$/i.test(n)) out.push(f);
+  }
+  return out;
+}
+
+describe.skipIf(!existsSync(CARPETA))('planos CAD reales (ej mediciones/)', () => {
+  const ficheros = existsSync(CARPETA) ? dwgs(CARPETA) : [];
+  const leidos = ficheros.map((f) => leerPlanoCad(f));
+
+  it('se leen todos, en metros', () => {
+    expect(ficheros.length).toBeGreaterThan(0);
+    for (const l of leidos) {
+      expect(l.ok, l.ok ? '' : l.mensaje).toBe(true);
+      if (l.ok) expect(l.dibujo.unidades.unidad).toBe('m');
+    }
+  });
+
+  it('los que cuelgan de una referencia externa la cargan de su carpeta', () => {
+    const con = leidos.filter((l) => l.ok && l.dibujo.xrefs.length > 0);
+    expect(con.length).toBeGreaterThan(0);
+    for (const l of con) if (l.ok) expect(l.dibujo.xrefs.every((x) => x.cargada)).toBe(true);
+  });
+
+  /** El dibujo que tiene una polilínea cerrada por estancia en la capa SUTIL. */
+  const conSutil = () => {
+    for (const l of leidos)
+      if (l.ok && l.dibujo.elementos.some((e) => e.capa === 'SUTIL' && e.cerrada)) return l.dibujo;
+    return null;
+  };
+
+  it('las superficies por estancia dan las de la medición real', () => {
+    const d = conSutil();
+    expect(d).not.toBeNull();
+    if (!d) return;
+    const r = medir(d, { que: 'area', capa: ['SUTIL'] });
+    expect(r.elementos).toBe(15);
+    const de = (nombre: RegExp) => r.items.filter((i) => nombre.test(i.nombre ?? ''));
+    expect(de(/PATIO/).map((i) => i.valor)).toEqual([14.3]);
+    expect(de(/TERRAZA/).map((i) => i.valor)).toEqual([2.9]);
+    // El solado de gres: todas menos el patio y la terraza.
+    const gres = r.items
+      .filter((i) => !/PATIO|TERRAZA/.test(i.nombre ?? ''))
+      .reduce((s, i) => s + i.valor, 0);
+    expect(gres).toBeCloseTo(137.13, 2);
+    expect(Math.abs(gres - 137.07) / 137.07).toBeLessThan(0.001);
+    // Cada estancia cuadra con lo escrito dentro, salvo la que está partida en dos polilíneas.
+    expect(r.items.filter((i) => i.noCuadra)).toHaveLength(1);
+    expect(
+      r.items.filter((i) => i.escrito !== undefined && !i.noCuadra).length,
+    ).toBeGreaterThanOrEqual(13);
+  });
+
+  it('las hojas salen solas, con su título, y la electricidad da los bloques de E0', () => {
+    const d = conSutil();
+    if (!d) return;
+    expect(d.hojas).toHaveLength(14);
+    const elec = d.hojas.find((h) => h.titulo.some((t) => /ELECTRICIDAD/.test(t)));
+    expect(elec).toBeDefined();
+    const cuenta = (bloque: string) =>
+      medir(d, { que: 'recuento', bloque: [bloque], hoja: [elec!.n] });
+    expect(cuenta('ENCH16').cantidad).toBe(31);
+    expect(cuenta('Interruptor').cantidad).toBe(10);
+    expect(cuenta('CONMUTADOR').cantidad).toBe(20);
+    expect(cuenta('ENCH20').cantidad).toBe(2);
+    // El de la leyenda no está contado: va aparte.
+    expect(cuenta('ENCH16').enBloques.reduce((s, b) => s + b.elementos, 0)).toBe(1);
+    // Ningún bloque queda fuera de las hojas.
+    expect(
+      d.elementos.filter((e) => e.clase === 'INSERT' && e.nivel === 0 && e.hoja === 0),
+    ).toHaveLength(0);
+    const inv = inventario(d, { hoja: elec!.n });
+    expect(inv.bloques.find((b) => b.bloque === 'ENCH16')).toMatchObject({ n: 31, enBloques: 1 });
+  });
+});
