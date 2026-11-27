@@ -54,6 +54,7 @@ import {
   type ExpectRecalculo,
   type ExpectRemedir,
 } from './slices/planosSlice';
+import type { NewCadLine } from '../core/cadLineas';
 import type { NewPlanoLine } from '../core/planoMedida';
 // Historial de Deshacer/Rehacer (undo/redo global): `loadObra`/`reset` envuelven
 // su `set` en `pauseHistory` para NO registrar la carga y vaciar el historial (un
@@ -572,6 +573,17 @@ export interface ObraState extends ObraData {
    * repetidos en un único `set`; partida inexistente o lista vacía = no-op.
    */
   addMedLines: (chapterId: string, partidaId: string, lines: NewMedLine[]) => void;
+  /**
+   * Añade las líneas de una medida sobre un plano CAD (el agente, B2), con su
+   * `origen`. Con `medForma`, la partida pasa antes a Superficie directa. Como
+   * `addMedLines`: un solo `set`; partida inexistente o lista vacía = no-op.
+   */
+  addCadLines: (
+    chapterId: string,
+    partidaId: string,
+    lines: NewCadLine[],
+    medForma?: 'area',
+  ) => void;
   /** Elimina una partida y renumera su capítulo. */
   deletePartida: (chapterId: string, partidaId: string) => void;
   /**
@@ -687,6 +699,9 @@ export interface ObraState extends ObraData {
   acceptLineValues: (a: { lineId: string; expect: ExpectLinea }) => MedResult;
   /** [A1] «Desvincular del plano»: quita `origen` y conserva los números. */
   unlinkLineOrigen: (a: { lineId: string; expect: ExpectLinea }) => MedResult;
+  /** [B2] «Dar por buena»: quita la marca «propuesta» de las líneas que el
+   *  agente midió sobre un DWG. UN paso de Deshacer. */
+  acceptCadPropuestas: (a: { lineIds: string[]; expect: ExpectDoc }) => MedResult;
   /** [A1] «Usar esta calibración en otras páginas»: copia la escala de `desde`
    *  a `paginas` (sin escala), con `rev` nueva. UN paso de Deshacer. */
   copyPlanoPageScale: (a: {

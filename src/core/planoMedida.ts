@@ -27,7 +27,7 @@ import { lineParcial } from './medicion';
 import { resumenCantidad, type ResumenCantidad } from './medPaste';
 import { round2 } from './money';
 import { nombrePerfil, perfilEnTexto } from './perfiles';
-import { TOPES, etiquetaDe, origenLegible } from './planoDatos';
+import { TOPES, etiquetaDe, origenCadLegible, origenLegible } from './planoDatos';
 import {
   areaMetros,
   cifra,
@@ -189,7 +189,7 @@ export function valoresDesdeOrigen(
 /** ¿La línea tiene alguna casilla de `slots` distinta de lo que escribió el plano? */
 export function lineaRetocada(l: MedLine): boolean {
   const o = l.origen;
-  if (!origenLegible(o)) return false;
+  if (!origenLegible(o) && !origenCadLegible(o)) return false;
   return o.slots.some((s) => l[s] !== o.valores[s]);
 }
 

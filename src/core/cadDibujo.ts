@@ -19,12 +19,13 @@
    Puro: no lee ficheros. Las medidas van en unidades de dibujo; `unidades`
    dice cuántos metros son.
    =========================================================================== */
+import type { Caja } from './cadConsulta';
 import { aplanarDxf } from '../vendor/cad/dxf/aplanar';
 import { num, texto, tiene, type Bloque, type Dxf, type Entidad } from '../vendor/cad/dxf/lector';
 
 /* ---- tipos -------------------------------------------------------------- */
 
-export type Caja = [number, number, number, number];
+export type { Caja };
 
 export type ClaseCad = 'INSERT' | 'LINE' | 'ARC' | 'CIRCLE' | 'POLILINEA';
 

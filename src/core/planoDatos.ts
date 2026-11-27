@@ -19,6 +19,7 @@ import type {
   Magnitud,
   MedDim,
   MedLine,
+  OrigenCad,
   OrigenPlano,
   PartidasMap,
   PlanoMeta,
@@ -143,6 +144,47 @@ export function origenLegible(x: unknown): x is OrigenPlano {
       break;
   }
   return texto(x.calRev) && finito(x.mPorUnidad) && x.mPorUnidad > 0 && finito(x.n);
+}
+
+/** Topes de un `OrigenCad` escrito por otro (un diario, un .json importado). */
+export const TOPES_CAD = { idsPorLinea: 2000, lineasPorMedicion: 500 } as const;
+
+const QUE_CAD = ['recuento', 'longitud', 'area', 'perimetro'];
+const UNIDADES_CAD = ['m', 'cm', 'mm'];
+
+/**
+ * ¿Se entiende este `origen` de un plano CAD? Mira lo que usa la app para
+ * pintarlo (el marcador, «retocada», «propuesta»). La consulta solo tiene que
+ * ser un objeto con su `que`: quien la repite (el agente) la valida entera.
+ */
+export function origenCadLegible(x: unknown): x is OrigenCad {
+  if (!isRecord(x) || x.tipo !== 'cad') return false;
+  const p = x.plano;
+  if (!isRecord(p) || !texto(p.nombre) || !texto(p.huella)) return false;
+  if (p.ruta !== undefined && !texto(p.ruta)) return false;
+  if (p.huellaRefs !== undefined && !texto(p.huellaRefs)) return false;
+  if (!texto(x.medicionId) || !texto(x.at)) return false;
+  if (!isRecord(x.consulta) || !QUE_CAD.includes(x.consulta.que as string)) return false;
+  if (!QUE_CAD.includes(x.magnitud as string) || !UNIDADES_CAD.includes(x.unidades as string))
+    return false;
+  const parte = x.parte;
+  if (!isRecord(parte)) return false;
+  if (parte.por === 'hoja') {
+    if (!Number.isInteger(parte.hoja)) return false;
+  } else if (parte.por === 'elemento') {
+    if (!texto(parte.id)) return false;
+  } else if (parte.por !== 'total') return false;
+  if (!finito(x.cantidad) || !Number.isInteger(x.elementos)) return false;
+  if (
+    x.ids !== undefined &&
+    (!Array.isArray(x.ids) || x.ids.length > TOPES_CAD.idsPorLinea || !x.ids.every(texto))
+  )
+    return false;
+  if (!Array.isArray(x.slots) || !x.slots.every((s) => SLOTS.includes(s as MedDim))) return false;
+  if (!numerosLegibles(x.valores)) return false;
+  if (x.fijas !== undefined && !numerosLegibles(x.fijas)) return false;
+  if (x.factor !== undefined && !finito(x.factor)) return false;
+  return true;
 }
 
 /** Líneas de la obra con su ruta (capítulo, partida). */

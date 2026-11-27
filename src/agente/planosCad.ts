@@ -9,6 +9,7 @@
    (`core/cadDibujo`). Un plano leído se guarda mientras no cambie su fichero ni
    los de sus referencias: leer uno de 9 MB lleva medio segundo.
    =========================================================================== */
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { basename, dirname, extname, join } from 'node:path';
 import { dibujoCad, fundirXrefs, type DibujoCad } from '../core/cadDibujo';
@@ -20,10 +21,26 @@ export const esFicheroCad = (f: string) =>
   (EXTENSIONES_CAD as readonly string[]).includes(extname(f).toLowerCase());
 
 export type LecturaPlano =
-  | { ok: true; fichero: string; dibujo: DibujoCad; referencias: string[] }
+  | {
+      ok: true;
+      fichero: string;
+      dibujo: DibujoCad;
+      referencias: string[];
+      /** sha256 del fichero. */
+      huella: string;
+      /** sha256 de sus referencias externas, juntas, si cargó alguna. */
+      huellaRefs?: string;
+    }
   | { ok: false; mensaje: string };
 
-const leidos = new Map<string, { firma: string; dibujo: DibujoCad; referencias: string[] }>();
+interface Leido {
+  firma: string;
+  dibujo: DibujoCad;
+  referencias: string[];
+  huella: string;
+  huellaRefs?: string;
+}
+const leidos = new Map<string, Leido>();
 const LEIDOS_MAX = 4;
 
 /** Vacía la caché (tests). */
@@ -36,9 +53,11 @@ const firmaDe = (f: string): string => {
   return `${s.size}:${s.mtimeMs}`;
 };
 
-function leerFichero(f: string): Dxf {
+const sha256 = (b: Uint8Array | string): string => createHash('sha256').update(b).digest('hex');
+
+function leerFichero(f: string): { dxf: Dxf; huella: string } {
   const bytes = new Uint8Array(readFileSync(f));
-  return esDwg(bytes) ? leerDwg(bytes) : leerDxf(bytes);
+  return { dxf: esDwg(bytes) ? leerDwg(bytes) : leerDxf(bytes), huella: sha256(bytes) };
 }
 
 /** El fichero de una referencia externa: mismo nombre que el bloque, en la misma carpeta. */
@@ -72,14 +91,23 @@ export function leerPlanoCad(fichero: string): LecturaPlano {
     if (firma === ya.firma) {
       leidos.delete(fichero);
       leidos.set(fichero, ya);
-      return { ok: true, fichero, dibujo: ya.dibujo, referencias: ya.referencias };
+      return {
+        ok: true,
+        fichero,
+        dibujo: ya.dibujo,
+        referencias: ya.referencias,
+        huella: ya.huella,
+        ...(ya.huellaRefs ? { huellaRefs: ya.huellaRefs } : {}),
+      };
     }
   }
   try {
     const carpeta = dirname(fichero);
     const referencias: string[] = [];
     const visto = new Set<string>([fichero.toLowerCase()]);
-    const { dxf, xrefs } = fundirXrefs(leerFichero(fichero), (nombre) => {
+    const huellasRefs: string[] = [];
+    const principal = leerFichero(fichero);
+    const { dxf, xrefs } = fundirXrefs(principal.dxf, (nombre) => {
       const f = ficheroDeXref(carpeta, nombre);
       // Una referencia que se referencia a sí misma, o al plano, se corta.
       if (!f || visto.has(f.toLowerCase())) return null;
@@ -87,16 +115,32 @@ export function leerPlanoCad(fichero: string): LecturaPlano {
       try {
         const x = leerFichero(f);
         referencias.push(f);
-        return x;
+        huellasRefs.push(x.huella);
+        return x.dxf;
       } catch {
         return null;
       }
     });
     const dibujo = dibujoCad(dxf, xrefs);
     const firma = [fichero, ...referencias].map(firmaDe).join('|');
-    leidos.set(fichero, { firma, dibujo, referencias });
+    const huellaRefs = huellasRefs.length ? sha256(huellasRefs.join('|')) : undefined;
+    const leido: Leido = {
+      firma,
+      dibujo,
+      referencias,
+      huella: principal.huella,
+      ...(huellaRefs ? { huellaRefs } : {}),
+    };
+    leidos.set(fichero, leido);
     while (leidos.size > LEIDOS_MAX) leidos.delete(leidos.keys().next().value!);
-    return { ok: true, fichero, dibujo, referencias };
+    return {
+      ok: true,
+      fichero,
+      dibujo,
+      referencias,
+      huella: leido.huella,
+      ...(huellaRefs ? { huellaRefs } : {}),
+    };
   } catch (e) {
     return {
       ok: false,

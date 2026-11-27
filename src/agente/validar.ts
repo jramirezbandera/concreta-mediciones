@@ -6,10 +6,12 @@
      el fichero se tocó a mano o hay un fallo que arreglar.
    · AVISOS: lo que falta para que el presupuesto esté completo (partidas sin
      precio, sin cantidad o sin unidad, capítulos vacíos, partidas distintas con
-     el mismo código). Son
+     el mismo código, líneas medidas en un plano sin dar por buenas). Son
      el «qué queda por hacer» del agente.
    Cada código sale como mucho `TOPE` veces, con el total en `cuantos`.
    =========================================================================== */
+import { origenCadLegible } from '../core/planoDatos';
+import { lineaRetocada } from '../core/planoMedida';
 import { flattenContainers } from '../core/tree';
 import type { Chapter, Partida } from '../core/types';
 import type { ObraState } from '../store';
@@ -139,6 +141,21 @@ export function validarObra(st: ObraState): ResultadoValidar {
             ref,
           });
       }
+
+      const propuestas = p.med.filter((l) => origenCadLegible(l.origen) && l.origen.propuesta);
+      if (propuestas.length)
+        aviso({
+          codigo: 'medicion/propuesta',
+          mensaje: `la partida ${ref} ${p.title} tiene ${propuestas.length} línea(s) medidas en el plano que el técnico no ha dado por buenas (se revisan en la app)`,
+          ref,
+        });
+      const retocadas = p.med.filter((l) => origenCadLegible(l.origen) && lineaRetocada(l));
+      if (retocadas.length)
+        aviso({
+          codigo: 'medicion/retocada',
+          mensaje: `la partida ${ref} ${p.title} tiene ${retocadas.length} línea(s) medidas en el plano con alguna casilla cambiada a mano`,
+          ref,
+        });
 
       if (!p.ud.trim())
         aviso({ codigo: 'partida/sin-unidad', mensaje: `la partida ${ref} no tiene unidad`, ref });

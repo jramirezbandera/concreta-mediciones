@@ -283,7 +283,7 @@ describe('líneas con `origen` (planos PDF)', () => {
     const out = lineaParaDestino(src, 'lin');
     expect(out.origen).toEqual(src.origen);
     expect(out.origen).not.toBe(src.origen);
-    expect((out.origen as typeof origen).puntos).not.toBe(src.origen!.puntos);
+    expect((out.origen as typeof origen).puntos).not.toBe((src.origen as typeof origen).puntos);
   });
 
   it('el TSV nunca lleva el `origen`', () => {

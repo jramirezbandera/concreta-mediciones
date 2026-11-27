@@ -46,8 +46,12 @@ export interface MedLine {
    * schema v6). Opcional: una línea sin `origen` es una línea de siempre. Lo que
    * cuenta sigue siendo el número de cada casilla; `origen.valores` guarda lo
    * que escribió el plano, así una casilla retocada a mano se ve.
+   *
+   * Una línea medida por el agente sobre un DWG o un DXF lleva un `OrigenCad`
+   * (`tipo: 'cad'`): la consulta con la que se midió, para repetirla. Una app
+   * que no lo conozca lo trata como ilegible: lo conserva y no toca los números.
    */
-  origen?: OrigenPlano;
+  origen?: OrigenPlano | OrigenCad;
 }
 
 /**
@@ -482,6 +486,64 @@ export type OrigenPlano =
   | (OrigenConEscala & { herramienta: 'superficie'; puntos: Punto[] })
   | (OrigenConEscala & { herramienta: 'rectangulo'; puntos: [Punto, Punto, Punto, Punto] })
   | (OrigenComun & { herramienta: 'recuento'; puntos: Punto[]; mPorUnidad: 1 });
+
+/* ---- medir sobre un plano CAD (el agente, B2) ---------------------------- */
+
+/** Qué parte de una medición es una línea: toda, la de una hoja o un elemento. */
+export type ParteCad =
+  | { por: 'total' }
+  | { por: 'hoja'; hoja: number }
+  | { por: 'elemento'; id: string };
+
+/** El dibujo sobre el que se midió. */
+export interface PlanoCadRef {
+  /** El nombre del fichero («proyecto.dwg»). */
+  nombre: string;
+  /** Su ruta desde la carpeta de la obra, con «/» («planos/proyecto.dwg»). Sin
+   *  ella (el dibujo está en otro disco), para repetir la medida hay que darla. */
+  ruta?: string;
+  /** sha256 del fichero con el que se midió. */
+  huella: string;
+  /** sha256 de sus referencias externas, juntas, si tiene. */
+  huellaRefs?: string;
+}
+
+/**
+ * De dónde sale una línea medida sobre un DWG o un DXF: la CONSULTA que se
+ * lanzó y lo que dio (docs/plan-medicion-agentica-planos.md §5). Las líneas de
+ * una misma medición comparten `medicionId` y `consulta`, y cada una dice qué
+ * parte es. Con eso la medida se repite sobre el mismo dibujo, o sobre su
+ * revisión, y se ve qué cambió.
+ */
+export interface OrigenCad {
+  tipo: 'cad';
+  plano: PlanoCadRef;
+  medicionId: string;
+  consulta: import('./cadConsulta').Consulta;
+  /** Las unidades del dibujo con las que se midió. */
+  unidades: import('./cadConsulta').UnidadDibujo;
+  /** Las dio el técnico (el dibujo no las decía con seguridad). */
+  unidadesDadas?: boolean;
+  parte: ParteCad;
+  magnitud: import('./cadConsulta').QueMedir;
+  /** Lo medido en esta parte: ud, m o m². Siempre positivo. */
+  cantidad: number;
+  /** Cuántos elementos del dibujo. */
+  elementos: number;
+  /** Sus identificadores en el dibujo (handles), si no son demasiados. */
+  ids?: string[];
+  /** Casillas que salen del plano, fijadas al medir. */
+  slots: MedDim[];
+  /** Lo escrito en cada casilla de `slots` al medir. */
+  valores: Partial<Record<MedDim, number>>;
+  /** Dimensiones fijas escritas en casillas (la altura del tabique). */
+  fijas?: Partial<Record<MedDim, number>>;
+  /** La altura que multiplica dentro de la casilla («12,5×2,7»). */
+  factor?: number;
+  /** La escribió el agente y el técnico aún no la ha dado por buena. */
+  propuesta?: boolean;
+  at: string;
+}
 
 /** Dato de planos que rompería el render y se aparta al cargar, con su valor
  *  crudo y su ruta (`planos/3`, `partidas/c01/p-12/med/l-4/origen`). */

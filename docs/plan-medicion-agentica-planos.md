@@ -450,8 +450,7 @@ Lo que cambia:
 ### Camino B · El agente (sobre DWG)
 
 1. **B1 · El lector y el inventario. Hecho el 2026-11-27** (abajo, «B1 hecho»).
-2. **B2 · Escribir:** el origen-consulta, `medir_en_plano` y las líneas «propuesta».
-   En la app, las líneas se ven en el presupuesto aunque el visor de CAD no esté.
+2. **B2 · Escribir. Hecho el 2026-11-27** (abajo, «B2 hecho»).
 3. **B3 · El plan de medición:** en la obra, con `plan_medicion`, `comprobar` y la
    skill «medir-planos».
 4. **B4 · Los precios:** la fuente del precio, las operaciones de descompuesto y
@@ -497,6 +496,66 @@ Lo que queda para más adelante:
 - **Zonas dentro de una hoja** (dos viviendas en la misma planta): hoy solo con `dentro`.
 - **La cantidad la escribe el agente** con `agregar_lineas`, copiándola de `medir`. Que
   la escriba el motor, con su origen, es B2.
+
+### B2 hecho (2026-11-27)
+
+La cantidad ya no la copia el agente: la escribe el motor, y la línea guarda de dónde
+sale.
+
+- **La operación `medir_en_plano` de `editar`.** El agente da la partida, el plano y la
+  consulta. Quien aplica el lote lee el dibujo, mide y le pega la medida a la
+  operación, como hace `copiar_de_base` con la partida de la base. El agente no puede
+  pasar la medida: se rechaza.
+- **El origen de la línea** (`OrigenCad`, `tipo: 'cad'`): el dibujo (nombre, ruta desde
+  la carpeta de la obra y huella), la consulta, las unidades, qué parte de la medición
+  es (el total, una hoja o un elemento), lo medido y los handles.
+- **El desglose:** `total`, `hoja` o `elemento`. Una línea por estancia sale con
+  `elemento`, con el nombre escrito dentro del recinto.
+- **Las casillas las decide la forma de medir de la partida,** con la misma tabla que el
+  visor de PDF (`TABLA_MEDIDA`). Lo que el plano no da (la altura del tabique, el
+  espesor) lo da el agente en `fijas` o en `factor`; si falta, no se escribe y se dice
+  cuál. Una superficie en una partida de largo × ancho la pasa a «Superficie directa».
+- **Las unidades.** Si el dibujo no las da seguras, una longitud o una superficie no se
+  escriben hasta que el técnico las dice (`unidades`). `medir` también las admite.
+- **«Propuesta».** Las líneas cuentan en el presupuesto, pero salen marcadas («?»). El
+  técnico las da por buenas en la app, una a una o todas las de la partida, y es un paso
+  de deshacer. El agente no puede. `validar` dice cuántas quedan y cuáles se han
+  retocado a mano.
+- **En la app,** el marcador de la línea dice el dibujo, la consulta y lo medido. Se ve
+  aunque el visor de planos esté apagado. No hay «Ver en plano»: eso es C1.
+- **`remedir`** vuelve a lanzar las consultas guardadas y dice qué cambió, línea a
+  línea, y las hojas o recintos nuevos. Con `plano`, sobre otro dibujo: es «comparar
+  revisiones». Solo lee.
+- **El diario** lleva la medida, así que la app repite el lote sin tener el dibujo.
+- **`partida`** dice ahora la forma de medir de la partida y el origen de cada línea.
+
+Decisiones que se tomaron al hacerlo:
+
+- **El esquema no sube de versión.** Una app que no conozca el origen CAD lo trata como
+  «procedencia ilegible»: lo conserva y no toca los números (la regla de
+  `core/planoDatos`). Así el agente no tiene que pedir `subirVersion`.
+- **El dibujo no entra en la obra todavía.** La línea guarda su ruta y su huella; el
+  plano como `PlanoMeta` de `tipo: 'cad'` llega con el visor (C1).
+- **La ruta es relativa a la carpeta de la obra.** Si el dibujo está en otro disco no se
+  guarda (una ruta absoluta lleva el nombre del usuario y la obra viaja), y `remedir`
+  pide el plano.
+- **El lector de DWG no entra en la app:** la consulta y sus tipos van aparte
+  (`core/cadConsulta`), sin el lector.
+
+Probado con el DWG real del proyecto único, por el MCP empaquetado: 15 líneas de
+solado (una por estancia, 154,33 m² con el patio y la terraza) y 31 enchufes en la hoja
+de electricidad, con el aviso del de la leyenda. `remedir` da las dos medidas iguales.
+
+Lo que queda:
+
+- **Cambiar la forma de medir de una partida** desde el agente. Hoy, si una superficie
+  no encaja en una partida de volumen, se dice y lo cambia el técnico en la app.
+- **Las zonas** dentro de una hoja (dos viviendas en una planta) siguen yendo con
+  `dentro`, a mano.
+- **Aplicar un `remedir`** es borrar las líneas y volver a medir: no hay una operación
+  que actualice las líneas que cambiaron.
+- **No está probado desde Claude como cliente,** en una conversación de verdad, ni
+  visto el marcador en un navegador (sí con sus pruebas de componente).
 
 ### Donde se juntan
 

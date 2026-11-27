@@ -17,7 +17,15 @@
    =========================================================================== */
 import { medFormaDe } from '../../core/medForma';
 import { indiceInsercion, lineaParaDestino, lineasCertificadas } from '../../core/medPaste';
-import { TOPES, escalaDe, escalaLegible, origenLegible, paginaValida, planoLegible } from '../../core/planoDatos';
+import {
+  TOPES,
+  escalaDe,
+  escalaLegible,
+  origenCadLegible,
+  origenLegible,
+  paginaValida,
+  planoLegible,
+} from '../../core/planoDatos';
 import { lineaRetocada, lineasConEscala, valoresDesdeOrigen, type NewPlanoLine } from '../../core/planoMedida';
 import { planRecalculo, recalcularLinea } from '../../core/planoRecalculo';
 import { siguienteRevision } from '../../core/planoRevision';
@@ -90,6 +98,7 @@ type PlanosSlice = Pick<
   | 'copyPlanoPageScale'
   | 'acceptLineValues'
   | 'unlinkLineOrigen'
+  | 'acceptCadPropuestas'
   | 'attachPlanoRevision'
   | 'relinkPlano'
 >;
@@ -448,6 +457,27 @@ export const createPlanosSlice: ObraSlice<PlanosSlice> = (set, get) => ({
       }),
     );
     return { ids: [lineId] };
+  },
+
+  acceptCadPropuestas: ({ lineIds, expect }) => {
+    const s0 = get();
+    if (expect.docToken !== s0.docToken) return stale('obra');
+    const pendientes = lineIds.filter((id) => {
+      const h = lineaPorId(s0, id);
+      const o = h?.partida.med[h.index]?.origen;
+      return origenCadLegible(o) && !!o.propuesta;
+    });
+    if (!pendientes.length) return { ids: [], reason: 'noop' };
+    structural(() =>
+      set((s) => {
+        for (const id of pendientes) {
+          const h = lineaPorId(s, id);
+          const o = h?.partida.med[h.index]?.origen;
+          if (origenCadLegible(o)) delete o.propuesta; // los números no cambian
+        }
+      }),
+    );
+    return { ids: pendientes };
   },
 
   copyPlanoPageScale: ({ planoId, desde, paginas, expect }) => {

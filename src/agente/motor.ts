@@ -20,6 +20,8 @@
    =========================================================================== */
 import { estaCertToOrigen, prevDataOf } from '../core/certificacion';
 import type { Edificio } from '../core/edificio';
+import { describirConsulta } from '../core/cadConsulta';
+import { prepararLineasCad } from '../core/cadLineas';
 import { fmtEur, fmtNum, round2 } from '../core/money';
 import { partidaCantidad } from '../core/medicion';
 import {
@@ -691,6 +693,14 @@ function aplicarUna(t: Tienda, op: OperacionAgente): Omit<ReciboLote, 'indice' |
     }
     case 'copiar_de_base':
       return copiarDeBase(t, op);
+    case 'medir_en_plano': {
+      const que = 'medir en el plano';
+      const x = partida(op.ref, que);
+      if ('status' in x) return x;
+      const guarda = guardaCertificada(st, x.hit.partida, op.forzar);
+      if (guarda) return omitida(x.label, que, guarda);
+      return conRef(medirEnPlano(t, x.hit, x.label, op), x.hit.partida);
+    }
     case 'editar_obra': {
       const label = `Ficha · ${op.campo}`;
       if ((CAMPOS_OBRA_NUMERO as readonly string[]).includes(op.campo)) {
@@ -758,6 +768,50 @@ function copiarDeBase(
     ),
     ref: nueva.pos,
   };
+}
+
+/**
+ * `medir_en_plano`: la medida del dibujo (ya leída: `op.medida`) a líneas de
+ * la partida, con su origen y marcadas «propuesta». Las casillas las decide la
+ * forma de medir de la partida, como en el visor de planos; si la medida no
+ * encaja, se dice por qué y no se escribe nada.
+ */
+function medirEnPlano(
+  t: Tienda,
+  hit: PartidaHit,
+  label: string,
+  op: Extract<OperacionAgente, { op: 'medir_en_plano' }>,
+): Recibo {
+  const que = 'medir en el plano';
+  const m = op.medida;
+  if (!m) return noEncontrada(label, que, `no se ha leído el plano ${op.plano}`);
+  const p = hit.partida;
+  const r = prepararLineasCad({
+    medida: m,
+    consulta: op.consulta,
+    partida: p,
+    comentario: op.comentario,
+    restar: op.restar,
+    fijas: op.fijas,
+    factor: op.factor,
+    superficieDirecta: op.superficieDirecta,
+  });
+  if (!r.ok) return omitida(label, que, r.mensaje);
+  const antes = p.med.length;
+  t.getState().addCadLines(hit.chapterId, p.id, r.lineas, r.cambioForma);
+  const tras = findPartidaById(t.getState().partidas, p.id)?.partida;
+  const nuevas = (tras?.med.length ?? antes) - antes;
+  if (nuevas !== r.lineas.length) return omitida(label, que, 'no se añadió ninguna línea');
+  const ud = m.que === 'recuento' ? 'ud' : m.que === 'area' ? 'm²' : 'm';
+  const bits = [
+    `+${nuevas} línea(s) propuesta(s)`,
+    `${op.restar ? '−' : ''}${m.que === 'recuento' ? m.cantidad : fmtNum(m.cantidad)} ${ud} en ${m.elementos} elemento(s) de ${m.plano.nombre}`,
+    describirConsulta(op.consulta),
+  ];
+  if (r.cambioForma) bits.push('la partida pasa a medirse por Superficie directa');
+  if (tras) bits.push(`la partida queda en ${fmtNum(partidaCantidad(tras))} ${tras.ud}`);
+  for (const a of m.avisos) bits.push(`AVISO: ${a}`);
+  return aplicada(label, bits.join(' · '));
 }
 
 /**

@@ -18,6 +18,9 @@
        partida entera (`copia`): así el motor no toca el disco y el diario lleva
        todo lo que hace falta para repetirla en la app. Un agente no puede pasar
        `copia` (sería un precio inventado); solo el diario (`interno`).
+     · `medir_en_plano` va igual: nombra el plano (DWG o DXF) por su ruta y da
+       la consulta; `agente/editar` lee el dibujo, mide y le pega la `medida`.
+       El agente no puede pasar `medida` (sería una cantidad inventada).
    =========================================================================== */
 import {
   CERT_AMBITOS,
@@ -31,6 +34,13 @@ import {
   type OpLinea,
   type PartidaField,
 } from '../ai/ops';
+import {
+  UNIDADES_DIBUJO,
+  leerConsulta,
+  type Consulta,
+  type UnidadDibujo,
+} from '../core/cadConsulta';
+import { DESGLOSES, leerMedidaCad, type Desglose, type MedidaCad } from '../core/cadLineas';
 import type { RefCopyItem } from '../core/refdata';
 
 /** Campos de la ficha de la obra que puede cambiar `editar_obra`: los de «Datos
@@ -73,7 +83,12 @@ export const OP_KINDS_AGENTE = [
   'set_coef_k',
   'editar_obra',
   'copiar_de_base',
+  'medir_en_plano',
 ] as const;
+
+/** Las casillas que puede fijar el agente en un `medir_en_plano` (uds la da el plano). */
+export const FIJAS_PLANO = ['largo', 'ancho', 'alto'] as const;
+export type FijaPlano = (typeof FIJAS_PLANO)[number];
 
 /** Qué hacer con un recurso de la base que ya está en la obra a otro precio o
  *  con otra unidad: quedarse con el de la obra o meter el de la base aparte. */
@@ -139,6 +154,25 @@ export type OperacionAgente =
       colision?: Colision;
       /** La partida ya leída de la base (la pone `agente/editar`, no el agente). */
       copia?: RefCopyItem;
+    }
+  | {
+      op: 'medir_en_plano';
+      ref: string;
+      /** Ruta absoluta del .dwg o .dxf. */
+      plano: string;
+      consulta: Consulta;
+      desglose?: Desglose;
+      /** Las unidades del dibujo, si el técnico las ha dicho. */
+      unidades?: UnidadDibujo;
+      /** Lo que va delante en el comentario de cada línea. */
+      comentario?: string;
+      restar?: boolean;
+      fijas?: Partial<Record<FijaPlano, number>>;
+      factor?: number;
+      superficieDirecta?: boolean;
+      forzar?: boolean;
+      /** Lo que dio el plano (lo pone `agente/editar`, no el agente). */
+      medida?: MedidaCad;
     };
 
 /** Error de forma de una op del lote: cuál (desde 0) y por qué. */
@@ -256,6 +290,25 @@ const CAMPOS: Record<OpAgenteKind, readonly string[]> = {
   set_coef_k: ['valor'],
   editar_obra: ['campo', 'valor'],
   copiar_de_base: ['base', 'partida', 'capitulo', 'colision'],
+  medir_en_plano: [
+    'ref',
+    'plano',
+    'consulta',
+    'desglose',
+    'unidades',
+    'comentario',
+    'restar',
+    'fijas',
+    'factor',
+    'superficieDirecta',
+    'forzar',
+  ],
+};
+
+/** Lo que pega `agente/editar` a cada op, que solo vale en el diario. */
+const INTERNOS: Partial<Record<OpAgenteKind, string>> = {
+  copiar_de_base: 'copia',
+  medir_en_plano: 'medida',
 };
 
 /** ¿Ruta absoluta? (Windows o POSIX; sin `node:path`: esto corre también en la app.) */
@@ -296,8 +349,8 @@ function leerUna(raw: unknown, interno: boolean): OperacionAgente {
     throw new Forma(`«op» no es una operación conocida (son: ${TODAS_LAS_OPS.join(', ')})`);
   }
   const op = kind as OpAgenteKind;
-  const permitidos =
-    interno && op === 'copiar_de_base' ? [...CAMPOS[op], 'copia'] : CAMPOS[op];
+  const propio = INTERNOS[op];
+  const permitidos = interno && propio ? [...CAMPOS[op], propio] : CAMPOS[op];
   for (const k of Object.keys(raw)) {
     if (k !== 'op' && !permitidos.includes(k)) {
       throw new Forma(
@@ -448,6 +501,47 @@ function leerUna(raw: unknown, interno: boolean): OperacionAgente {
         capitulo: texto(o, 'capitulo')!,
         colision: o.colision === undefined ? undefined : uno(o, 'colision', COLISIONES),
         copia: interno ? copia(o) : undefined,
+      });
+    }
+    case 'medir_en_plano': {
+      const plano = texto(o, 'plano')!;
+      if (!esAbsoluta(plano)) throw new Forma(`«plano» tiene que ser una ruta absoluta (${plano})`);
+      const c = leerConsulta(o.consulta);
+      if (!c.ok) throw new Forma(`«consulta»: ${c.mensaje}`);
+      let fijas: Partial<Record<FijaPlano, number>> | undefined;
+      if (o.fijas !== undefined && o.fijas !== null) {
+        if (!isObj(o.fijas)) throw new Forma('«fijas» tiene que ser un objeto: { "alto": 2.7 }');
+        fijas = {};
+        for (const [k, v] of Object.entries(o.fijas)) {
+          if (!(FIJAS_PLANO as readonly string[]).includes(k))
+            throw new Forma(`«fijas.${k}» no existe (son ${FIJAS_PLANO.join(', ')})`);
+          if (typeof v !== 'number' || !Number.isFinite(v) || v <= 0)
+            throw new Forma(`«fijas.${k}» tiene que ser un número mayor que 0`);
+          fijas[k as FijaPlano] = v;
+        }
+        if (!Object.keys(fijas).length) fijas = undefined;
+      }
+      const factor = numero(o, 'factor', true);
+      if (factor !== undefined && factor <= 0) throw new Forma('«factor» tiene que ser mayor que 0');
+      let medida: MedidaCad | undefined;
+      if (interno) {
+        medida = leerMedidaCad(o.medida) ?? undefined;
+        if (!medida) throw new Forma('falta «medida», lo que dio el plano');
+      }
+      return limpio({
+        op,
+        ref: texto(o, 'ref')!,
+        plano,
+        consulta: c.consulta,
+        desglose: o.desglose === undefined ? undefined : uno(o, 'desglose', DESGLOSES),
+        unidades: o.unidades === undefined ? undefined : uno(o, 'unidades', UNIDADES_DIBUJO),
+        comentario: texto(o, 'comentario', true),
+        restar: booleano(o, 'restar'),
+        fijas,
+        factor,
+        superficieDirecta: booleano(o, 'superficieDirecta'),
+        forzar: booleano(o, 'forzar'),
+        medida,
       });
     }
   }

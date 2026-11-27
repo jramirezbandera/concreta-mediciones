@@ -329,6 +329,7 @@ type EstructuraSlice = Pick<
   | 'editMedLine'
   | 'deleteMedLine'
   | 'setMedForma'
+  | 'addCadLines'
   | 'editRecurso'
   | 'editItemCantidad'
   | 'addItem'
@@ -733,6 +734,17 @@ export const createEstructuraSlice: ObraSlice<EstructuraSlice> = (set, get) => (
         };
         p.med.push({ ...lineaParaDestino(src, forma), id: nextMedLineId() });
       }
+      p.fromBase = false;
+    }),
+
+  addCadLines: (chapterId, partidaId, lines, medForma) =>
+    set((s) => {
+      const p = s.partidas[chapterId]?.find((x) => x.id === partidaId);
+      if (!p || lines.length === 0) return;
+      if (medForma) p.medForma = medForma;
+      const forma = medFormaDe(p);
+      for (const l of lines)
+        p.med.push({ ...lineaParaDestino({ ...l, id: '' }, forma), id: nextMedLineId() });
       p.fromBase = false;
     }),
 

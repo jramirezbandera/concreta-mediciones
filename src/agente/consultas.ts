@@ -8,7 +8,11 @@
    en euros, porcentajes en %.
    =========================================================================== */
 import { buildSearchIndex, searchPartidas } from '../core/buscar';
+import { describirConsulta } from '../core/cadConsulta';
+import { MED_SLOTS, medFormaDe, medFormaDef } from '../core/medForma';
 import { lineParcial, partidaCantidad, partidaImporte } from '../core/medicion';
+import { origenCadLegible, origenLegible } from '../core/planoDatos';
+import { lineaRetocada } from '../core/planoMedida';
 import { toEur } from '../core/money';
 import { findNode, resolveContainerRef, resolvePartidaRef, subtreeIds } from '../core/tree';
 import type { Chapter, MedLine, Partida, SubChapter } from '../core/types';
@@ -161,7 +165,21 @@ function filaLinea(l: MedLine, n: number) {
     alto: dim(l.alto),
     ...(l.expr && Object.keys(l.expr).length ? { formulas: l.expr } : {}),
     parcial: lineParcial(l),
-    ...(l.origen ? { plano: { planoId: l.origen.planoId, pagina: l.origen.pagina } } : {}),
+    ...(origenLegible(l.origen)
+      ? { plano: { planoId: l.origen.planoId, pagina: l.origen.pagina } }
+      : origenCadLegible(l.origen)
+        ? {
+            plano: {
+              cad: l.origen.plano.ruta ?? l.origen.plano.nombre,
+              medicion: l.origen.medicionId,
+              consulta: describirConsulta(l.origen.consulta),
+              parte: l.origen.parte,
+              medido: l.origen.cantidad,
+              ...(l.origen.propuesta ? { propuesta: true } : {}),
+              ...(lineaRetocada(l) ? { retocada: true } : {}),
+            },
+          }
+        : {}),
   };
 }
 
@@ -178,6 +196,10 @@ function detalle(st: ObraState, p: Partida, chapterId: string) {
     codigo: p.code,
     titulo: p.title,
     ud: p.ud,
+    formaDeMedir: {
+      nombre: medFormaDef(medFormaDe(p)).nombre,
+      casillas: medFormaDef(medFormaDe(p)).cols.map((rotulo, i) => `${MED_SLOTS[i]}: ${rotulo}`),
+    },
     descripcion: p.desc,
     capitulo: cont ? { codigo: cont.code, titulo: cont.title } : undefined,
     precio: p.precio,

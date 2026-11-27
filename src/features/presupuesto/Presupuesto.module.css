@@ -1961,6 +1961,11 @@
 .origenAtenuado {
   opacity: 0.5;
 }
+/* Una línea que midió el agente y el técnico aún no ha dado por buena (B2). */
+.origenPropuesta {
+  border-style: dashed;
+  background: var(--accent-soft);
+}
 .origenPop {
   position: absolute;
   top: calc(100% + 4px);

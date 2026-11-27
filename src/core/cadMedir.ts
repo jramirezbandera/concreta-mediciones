@@ -20,13 +20,8 @@
    una planta pegada como bloque) se da aparte, en `enBloques`, y entra si se
    pide con `contenedores`.
    =========================================================================== */
-import {
-  dentroDeCaja,
-  dentroDePoligono,
-  type Caja,
-  type DibujoCad,
-  type ElementoCad,
-} from './cadDibujo';
+import type { Caja, Consulta, QueMedir } from './cadConsulta';
+import { dentroDeCaja, dentroDePoligono, type DibujoCad, type ElementoCad } from './cadDibujo';
 
 const r2 = (x: number) => Math.round(x * 100) / 100;
 const sinAcentos = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
@@ -55,31 +50,7 @@ export const sinNombre = (bloque: string) => /^A\$C/i.test(bloque) || bloque.sta
 
 /* ---- medir -------------------------------------------------------------- */
 
-export type QueMedir = 'recuento' | 'longitud' | 'area' | 'perimetro';
-export const QUE_MEDIR: readonly QueMedir[] = ['recuento', 'longitud', 'area', 'perimetro'];
-
-export interface Consulta {
-  que: QueMedir;
-  /** Capas (patrones con «*»). Sin decirlas, todas. */
-  capa?: string[];
-  /** Bloques (patrones). Solo para el recuento. */
-  bloque?: string[];
-  /** Hojas, por su número. */
-  hoja?: number[];
-  /** Solo lo que cae en este rectángulo, en coordenadas del dibujo. */
-  dentro?: Caja;
-  /** Menos lo que cae en estos (la leyenda, el cajetín). */
-  fuera?: Caja[];
-  /** Bloques cuyo interior también cuenta (patrones), o 'todos'. */
-  contenedores?: string[] | 'todos';
-  /** Recuento: los que estén a menos de esta distancia (m) cuentan como un grupo. */
-  agrupar?: number;
-  /** Área: solo los recintos entre estos m². */
-  areaMin?: number;
-  areaMax?: number;
-  /** Cuántos elementos se listan (por defecto 60). */
-  max?: number;
-}
+export { QUE_MEDIR, type Consulta, type QueMedir } from './cadConsulta';
 
 export interface ItemMedido {
   id: string;

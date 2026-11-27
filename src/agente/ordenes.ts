@@ -29,6 +29,8 @@ import { buscarEnBases } from './bases';
 import { MAX_CONSULTAS, terminos } from '../ai/referenciaBusqueda';
 import { validarObra } from './validar';
 import { leerPlanoCad, planosEnCarpeta } from './planosCad';
+import { remedirObra } from './medirEnPlano';
+import { A_METROS, UNIDADES_DIBUJO, type UnidadDibujo } from '../core/cadConsulta';
 import { QUE_MEDIR, buscarTextos, inventario, medir, type Consulta, type QueMedir } from '../core/cadMedir';
 import type { Caja } from '../core/cadDibujo';
 import GUIA from './guia.md?raw';
@@ -207,6 +209,21 @@ function plano(a: Args) {
   const l = leerPlanoCad(ruta(a, 'plano'));
   if (!l.ok) throw new Fallo('plano', l.mensaje);
   return l;
+}
+
+const UNIDADES: Esquema = {
+  type: 'string',
+  enum: [...UNIDADES_DIBUJO],
+  description:
+    'Las unidades del dibujo, SOLO si el plano no las da seguras y el técnico te las ha dicho.',
+};
+
+function unidades(a: Args): UnidadDibujo | undefined {
+  const v = a.unidades;
+  if (v === undefined || v === null) return undefined;
+  if (!(UNIDADES_DIBUJO as readonly unknown[]).includes(v))
+    throw new Fallo('argumentos', `«unidades» es ${UNIDADES_DIBUJO.join(', ')}`);
+  return v as UnidadDibujo;
 }
 
 /** Resuelve la obra y la carga en el store, recién leída del disco. */
@@ -455,7 +472,8 @@ export const ORDENES: Orden[] = [
       `Cambia la obra con una lista de operaciones, en orden, todas o ninguna: si una falla, no se guarda nada y se dice cuál y por qué. Cada lote es un paso de deshacer para el técnico: hazlos pequeños (una partida con sus líneas). ` +
       `Operaciones: ${RESUMEN_OPS}. Sus campos y ejemplos están en la guía (herramienta guia). ` +
       'Partidas por su número («1.2.3») o id; capítulos por código, título o id; líneas por su número en la partida, desde 1. ' +
-      'Lo certificado solo con forzar: true y si el técnico lo pidió. Los precios no se inventan.',
+      'Lo certificado solo con forzar: true y si el técnico lo pidió. Los precios no se inventan. ' +
+      'Las cantidades que salen de un DWG o un DXF se escriben con medir_en_plano (el plano y la consulta), no con agregar_lineas.',
     entrada: obj(
       {
         obra: OBRA,
@@ -647,7 +665,7 @@ export const ORDENES: Orden[] = [
       'Cuenta o mide sobre un plano DWG o DXF, sin escribir nada en la obra. «que» es recuento (bloques), longitud (líneas, arcos y polilíneas), area o perimetro (polilíneas cerradas y círculos). Se acota por capa, bloque, hoja y zona. ' +
       'Da la cantidad (ud, m o m²), su reparto por hoja y por capa o bloque, y cada elemento con su posición; en las áreas, el nombre y la superficie escritos dentro del recinto. ' +
       'Lo que está dentro de otros bloques (la leyenda, una planta pegada como bloque) NO se cuenta: sale aparte en «enBloques», y entra con «contenedores». ' +
-      'Las cantidades de una línea de medición sobre un DWG salen de aquí, nunca de leer el plano a ojo.',
+      'Sirve para mirar antes de escribir: las líneas las escribe la operación medir_en_plano de editar, con la misma consulta.',
     entrada: obj(
       {
         plano: PLANO,
@@ -670,6 +688,7 @@ export const ORDENES: Orden[] = [
         },
         areaMin: { type: 'number', minimum: 0, description: 'Área: solo los recintos de al menos estos m².' },
         areaMax: { type: 'number', minimum: 0, description: 'Área: solo los recintos de hasta estos m².' },
+        unidades: UNIDADES,
         max: {
           type: 'integer',
           minimum: 0,
@@ -700,12 +719,51 @@ export const ORDENES: Orden[] = [
       };
       // La consulta, sin lo que no se dijo: es lo que se cita en el comentario de la línea.
       const dicha = Object.fromEntries(Object.entries(consulta).filter(([, v]) => v !== undefined));
+      const u = unidades(a);
+      const dibujo = u
+        ? {
+            ...l.dibujo,
+            unidades: { unidad: u, aMetros: A_METROS[u], motivo: 'dadas por el técnico', seguro: true },
+          }
+        : l.dibujo;
       return {
         ok: true,
         plano: l.fichero,
-        unidades: l.dibujo.unidades.unidad,
+        unidades: dibujo.unidades.unidad,
         consulta: dicha,
-        ...medir(l.dibujo, consulta),
+        ...medir(dibujo, consulta),
+      };
+    },
+  },
+  {
+    nombre: 'remedir',
+    descripcion:
+      'Vuelve a lanzar sobre el plano las consultas guardadas en las líneas que se midieron con medir_en_plano, y dice qué cambió: lo que dio el plano entonces y lo que da ahora, línea a línea, y las hojas o recintos nuevos que no tienen línea. ' +
+      'Con «plano», sobre ese dibujo en vez del suyo: sirve para comparar con una revisión del plano. Dice también qué líneas están retocadas a mano o sin dar por buenas. No escribe nada.',
+    entrada: obj(
+      {
+        obra: OBRA,
+        ref: { type: 'string', description: 'Solo esta partida (su número o su id). Sin ella, todas.' },
+        plano: {
+          type: 'string',
+          description: 'Ruta absoluta de otro dibujo (la revisión) sobre el que repetir las medidas.',
+        },
+      },
+      ['obra'],
+    ),
+    soloLectura: true,
+    ejecutar: (a) => {
+      const c = cargar(a);
+      const otro = a.plano === undefined || a.plano === null ? undefined : ruta(a, 'plano');
+      const r = remedirObra(c.fichero, c.st, { ref: textoArg(a, 'ref', true), plano: otro });
+      if ('error' in r) throw new Fallo('argumentos', r.error);
+      return {
+        ok: true,
+        fichero: c.fichero,
+        ...r,
+        ...(r.mediciones.length
+          ? {}
+          : { mensaje: 'no hay ninguna línea medida sobre un plano DWG o DXF' }),
       };
     },
   },

@@ -42,7 +42,8 @@
 import { blank, medTotal, partidaImporte } from './medicion';
 import { MED_SLOTS, medFormaDef, pesoDesdeComentario } from './medForma';
 import type { Cents } from './money';
-import type { Cert, MedDim, MedForma, MedLine, OrigenPlano, Partida } from './types';
+import { origenCadLegible } from './planoDatos';
+import type { Cert, MedDim, MedForma, MedLine, Partida } from './types';
 
 /** Rótulos de siempre, para una casilla con datos que la forma no usa. */
 const GENERICOS = ['Uds', 'Longitud', 'Anchura', 'Altura'];
@@ -82,7 +83,7 @@ export function lineaParaDestino(line: MedLine, forma: MedForma): MedLine {
   };
   if (line.expr && Object.keys(line.expr).length > 0) out.expr = { ...line.expr };
   // JSON y no structuredClone: `origen` es JSON puro y puede venir de un draft de Immer.
-  if (line.origen !== undefined) out.origen = JSON.parse(JSON.stringify(line.origen)) as OrigenPlano;
+  if (line.origen !== undefined) out.origen = JSON.parse(JSON.stringify(line.origen)) as MedLine['origen'];
   const cambio = pesoDesdeComentario(forma, out);
   if (cambio) {
     out[cambio.slot] = cambio.value;
@@ -176,7 +177,10 @@ export function sinOrigenAjeno(
   return lines.map((l) => {
     if (l.origen === undefined) return l;
     const planoId = (l.origen as { planoId?: unknown } | null)?.planoId;
-    const ajeno = !compat.compatible || (planoIds !== undefined && !planoIds.includes(planoId as string));
+    // Una línea medida sobre un DWG lleva su dibujo en el origen: no depende de los planos de la obra.
+    const ajeno =
+      !compat.compatible ||
+      (!origenCadLegible(l.origen) && planoIds !== undefined && !planoIds.includes(planoId as string));
     if (!ajeno) return l;
     const c = { ...l };
     delete c.origen;

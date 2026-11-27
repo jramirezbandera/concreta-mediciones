@@ -299,7 +299,7 @@ describe('los fixtures salen de las mismas reglas', () => {
     ['A1', A1],
   ] as const)('valoresDesdeOrigen = fixture %s y solo escribe en `slots`', (_n, obra) => {
     for (const { l } of lineas(obra)) {
-      const o = l.origen!;
+      const o = l.origen as OrigenPlano;
       const { valores, expr } = valoresDesdeOrigen(o, { mPorUnidad: o.mPorUnidad, signo: (Math.sign(l.uds as number) || 1) as 1 | -1 });
       expect(valores).toEqual(o.valores);
       expect(Object.keys(valores).every((k) => o.slots.includes(k as never))).toBe(true);
@@ -309,7 +309,7 @@ describe('los fixtures salen de las mismas reglas', () => {
 
   it('prepararMedida reconstruye cada línea del fixture A0 desde su geometría', () => {
     for (const { l, p } of lineas(A0)) {
-      const o = l.origen!;
+      const o = l.origen as OrigenPlano;
       const pl = A0.planos.find((x) => x.id === o.planoId)!;
       const fijaAncho = medFormaDe(p) === 'peso' ? {} : o.fijas?.ancho ? { ancho: { value: o.fijas.ancho } } : {};
       const r = prepararMedida({

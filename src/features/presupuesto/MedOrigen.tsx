@@ -14,10 +14,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '../../components';
 import { fmtNum } from '../../core/money';
-import { escalaDe, origenLegible, planoLegible } from '../../core/planoDatos';
+import { escalaDe, origenCadLegible, origenLegible, planoLegible } from '../../core/planoDatos';
 import { NOMBRE_HERRAMIENTA, lineaRetocada } from '../../core/planoMedida';
 import type { MedLine, OrigenPlano, PlanoMeta } from '../../core/types';
 import { tienePlano } from '../../persist/planos';
+import { MedOrigenCad } from './MedOrigenCad';
 import { verEnPlano, volverAMedir } from './origen';
 import { useSessionStore } from '../../persist';
 import { useObraStore, useToastStore, type MedResult } from '../../store';
@@ -40,7 +41,12 @@ function useDisponible(huella: string | null): boolean | undefined {
   return v;
 }
 
-export function MedOrigen({ line, numero, chip = false }: { line: MedLine; numero: number; chip?: boolean }) {
+/** El marcador de una línea: el de un plano CAD (B2) o el de un PDF. */
+export function MedOrigen(props: { line: MedLine; numero: number; chip?: boolean }) {
+  return origenCadLegible(props.line.origen) ? <MedOrigenCad {...props} /> : <MedOrigenPdf {...props} />;
+}
+
+function MedOrigenPdf({ line, numero, chip = false }: { line: MedLine; numero: number; chip?: boolean }) {
   const planos = useObraStore((s) => s.planos);
   const readonly = useSessionStore((s) => s.readonly);
   const [abierto, setAbierto] = useState(false);

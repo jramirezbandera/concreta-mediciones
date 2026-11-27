@@ -28,6 +28,7 @@ import {
 import { aplicarLote, type ReciboLote } from './motor';
 import { leerOperaciones, type ErrorForma, type OperacionAgente } from './operaciones';
 import { partidaDeBase } from './bases';
+import { medirParaObra } from './medirEnPlano';
 import { escribirDiario, escribirObra, leerObra } from './fichero';
 import { compararObras } from './cambios';
 import { VERSION_DIARIO, type Autor } from './diario';
@@ -61,6 +62,7 @@ export type ResultadoEditar =
       motivo:
         | 'forma'
         | 'base'
+        | 'plano'
         | 'lectura'
         | 'sello'
         | 'version'
@@ -105,9 +107,22 @@ export function editarObra(
     };
   }
   // Las partidas de `copiar_de_base`, leídas de su base una vez: no cambian
-  // entre intentos, y así el motor y el diario no dependen del disco.
+  // entre intentos, y así el motor y el diario no dependen del disco. Y lo mismo
+  // las medidas de `medir_en_plano`, leídas de su dibujo.
   const ops: OperacionAgente[] = [];
   for (const [i, op] of lectura.ops.entries()) {
+    if (op.op === 'medir_en_plano') {
+      const m = medirParaObra(fichero, op);
+      if (!m.ok)
+        return {
+          ok: false,
+          fichero,
+          motivo: 'plano',
+          mensaje: `la operación ${i + 1} (medir_en_plano) no se pudo preparar: ${m.mensaje}. No se ha aplicado ninguna.`,
+        };
+      ops.push({ ...op, medida: m.medida });
+      continue;
+    }
     if (op.op !== 'copiar_de_base') {
       ops.push(op);
       continue;

@@ -1,0 +1,193 @@
+/* ===========================================================================
+   core/cadConsulta — la consulta con la que se mide sobre un plano CAD.
+   ---------------------------------------------------------------------------
+   (docs/plan-medicion-agentica-planos.md §5, B2)
+
+   Una consulta es lo que se le pide a `core/cadMedir`: qué se mide y dónde
+   (capas, bloques, hojas, una zona). Es JSON puro y va en tres sitios:
+
+     · la orden `medir` del agente, que solo lee;
+     · la operación `medir_en_plano`, que escribe las líneas;
+     · el `origen` de cada línea medida así, para poder repetirla.
+
+   Aquí no entra el lector de DWG: esto corre también en la app, que enseña la
+   consulta de una línea y repite el diario del agente sin tener el dibujo.
+   =========================================================================== */
+
+/** [x0, y0, x1, y1], en coordenadas del dibujo. */
+export type Caja = [number, number, number, number];
+
+export type QueMedir = 'recuento' | 'longitud' | 'area' | 'perimetro';
+export const QUE_MEDIR: readonly QueMedir[] = ['recuento', 'longitud', 'area', 'perimetro'];
+
+export const UNIDADES_DIBUJO = ['m', 'cm', 'mm'] as const;
+export type UnidadDibujo = (typeof UNIDADES_DIBUJO)[number];
+export const A_METROS: Record<UnidadDibujo, number> = { m: 1, cm: 0.01, mm: 0.001 };
+
+export interface Consulta {
+  que: QueMedir;
+  /** Capas (patrones con «*»). Sin decirlas, todas. */
+  capa?: string[];
+  /** Bloques (patrones). Solo para el recuento. */
+  bloque?: string[];
+  /** Hojas, por su número. */
+  hoja?: number[];
+  /** Solo lo que cae en este rectángulo, en coordenadas del dibujo. */
+  dentro?: Caja;
+  /** Menos lo que cae en estos (la leyenda, el cajetín). */
+  fuera?: Caja[];
+  /** Bloques cuyo interior también cuenta (patrones), o 'todos'. */
+  contenedores?: string[] | 'todos';
+  /** Recuento: los que estén a menos de esta distancia (m) cuentan como un grupo. */
+  agrupar?: number;
+  /** Área: solo los recintos entre estos m². */
+  areaMin?: number;
+  areaMax?: number;
+  /** Cuántos elementos se listan (por defecto 60). */
+  max?: number;
+}
+
+/** Topes de una consulta escrita por otro (un agente, un diario, un .json importado). */
+export const TOPES_CONSULTA = { patrones: 50, largoPatron: 120, hojas: 500, cajas: 50 } as const;
+
+const CAMPOS = [
+  'que',
+  'capa',
+  'bloque',
+  'hoja',
+  'dentro',
+  'fuera',
+  'contenedores',
+  'areaMin',
+  'areaMax',
+] as const;
+
+type Obj = Record<string, unknown>;
+const esObj = (x: unknown): x is Obj => typeof x === 'object' && x !== null && !Array.isArray(x);
+const finito = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
+
+class Mal extends Error {}
+
+function patrones(o: Obj, k: string): string[] | undefined {
+  const v = o[k];
+  if (v === undefined || v === null) return undefined;
+  const lista = typeof v === 'string' ? [v] : v;
+  if (
+    !Array.isArray(lista) ||
+    lista.length === 0 ||
+    lista.length > TOPES_CONSULTA.patrones ||
+    lista.some((x) => typeof x !== 'string' || !x.trim() || x.length > TOPES_CONSULTA.largoPatron)
+  )
+    throw new Mal(`«${k}» tiene que ser una lista de nombres o patrones («TABIQUE*»)`);
+  return lista as string[];
+}
+
+function caja(v: unknown, k: string): Caja {
+  if (!Array.isArray(v) || v.length !== 4 || !v.every(finito))
+    throw new Mal(`«${k}» tiene que ser un rectángulo [x0, y0, x1, y1]`);
+  const c = v as number[];
+  // Las esquinas, en cualquier orden.
+  return [
+    Math.min(c[0]!, c[2]!),
+    Math.min(c[1]!, c[3]!),
+    Math.max(c[0]!, c[2]!),
+    Math.max(c[1]!, c[3]!),
+  ];
+}
+
+function positivo(o: Obj, k: string): number | undefined {
+  const v = o[k];
+  if (v === undefined || v === null) return undefined;
+  if (!finito(v) || v < 0) throw new Mal(`«${k}» tiene que ser un número, y no negativo`);
+  return v;
+}
+
+export type LecturaConsulta = { ok: true; consulta: Consulta } | { ok: false; mensaje: string };
+
+/**
+ * Lee una consulta con validación estricta: un campo que no existe o mal
+ * escrito es un error, no se calla. `agrupar` y `max` no entran: son de la
+ * orden `medir` (cuántos se listan), no de lo que se mide.
+ */
+export function leerConsulta(raw: unknown): LecturaConsulta {
+  try {
+    if (!esObj(raw)) throw new Mal('la consulta tiene que ser un objeto');
+    for (const k of Object.keys(raw))
+      if (!(CAMPOS as readonly string[]).includes(k))
+        throw new Mal(`«${k}» no es un campo de la consulta (son: ${CAMPOS.join(', ')})`);
+    const que = raw.que;
+    if (typeof que !== 'string' || !(QUE_MEDIR as readonly string[]).includes(que))
+      throw new Mal(`«que» es ${QUE_MEDIR.join(', ')}`);
+    const c: Consulta = { que: que as QueMedir };
+    const capa = patrones(raw, 'capa');
+    if (capa) c.capa = capa;
+    const bloque = patrones(raw, 'bloque');
+    if (bloque) {
+      if (que !== 'recuento') throw new Mal('«bloque» solo vale para el recuento');
+      c.bloque = bloque;
+    }
+    if (raw.hoja !== undefined && raw.hoja !== null) {
+      const h = raw.hoja;
+      if (
+        !Array.isArray(h) ||
+        h.length === 0 ||
+        h.length > TOPES_CONSULTA.hojas ||
+        h.some((x) => !Number.isInteger(x) || (x as number) < 0)
+      )
+        throw new Mal('«hoja» tiene que ser una lista de números de hoja');
+      c.hoja = h as number[];
+    }
+    if (raw.dentro !== undefined && raw.dentro !== null) c.dentro = caja(raw.dentro, 'dentro');
+    if (raw.fuera !== undefined && raw.fuera !== null) {
+      if (!Array.isArray(raw.fuera) || raw.fuera.length > TOPES_CONSULTA.cajas)
+        throw new Mal('«fuera» tiene que ser una lista de rectángulos [x0, y0, x1, y1]');
+      if (raw.fuera.length) c.fuera = raw.fuera.map((x) => caja(x, 'fuera'));
+    }
+    if (raw.contenedores === 'todos') c.contenedores = 'todos';
+    else {
+      const cont = patrones(raw, 'contenedores');
+      if (cont) c.contenedores = cont.includes('*') ? 'todos' : cont;
+    }
+    const min = positivo(raw, 'areaMin');
+    const max = positivo(raw, 'areaMax');
+    if (min !== undefined) c.areaMin = min;
+    if (max !== undefined) c.areaMax = max;
+    return { ok: true, consulta: c };
+  } catch (e) {
+    if (e instanceof Mal) return { ok: false, mensaje: e.message };
+    throw e;
+  }
+}
+
+const NOMBRE_QUE: Record<QueMedir, string> = {
+  recuento: 'Recuento',
+  longitud: 'Longitud',
+  area: 'Superficie',
+  perimetro: 'Perímetro',
+};
+
+/** La consulta en una línea, para leerla: «Recuento · bloque ENCH16 · hoja 7». */
+export function describirConsulta(c: Consulta): string {
+  const bits: string[] = [NOMBRE_QUE[c.que]];
+  if (c.bloque?.length) bits.push(`bloque ${c.bloque.join(', ')}`);
+  if (c.capa?.length) bits.push(`capa ${c.capa.join(', ')}`);
+  if (c.hoja?.length) bits.push(`hoja ${c.hoja.join(', ')}`);
+  if (c.dentro) bits.push('en una zona');
+  if (c.fuera?.length)
+    bits.push(c.fuera.length === 1 ? 'menos una zona' : `menos ${c.fuera.length} zonas`);
+  if (c.contenedores === 'todos') bits.push('con lo de dentro de los bloques');
+  else if (c.contenedores?.length) bits.push(`con lo de dentro de ${c.contenedores.join(', ')}`);
+  if (c.areaMin !== undefined && c.areaMax !== undefined)
+    bits.push(`de ${c.areaMin} a ${c.areaMax} m²`);
+  else if (c.areaMin !== undefined) bits.push(`desde ${c.areaMin} m²`);
+  else if (c.areaMax !== undefined) bits.push(`hasta ${c.areaMax} m²`);
+  return bits.join(' · ');
+}
+
+/** Lo que nombra la consulta, para el comentario de una línea: «ENCH16», «SUTIL». */
+export function nombreConsulta(c: Consulta): string {
+  const n = [...(c.bloque ?? []), ...(c.capa ?? [])]
+    .map((p) => p.replace(/\*/g, ''))
+    .filter(Boolean);
+  return n.length ? n.join(', ') : NOMBRE_QUE[c.que];
+}

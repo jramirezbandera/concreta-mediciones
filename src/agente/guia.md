@@ -10,7 +10,7 @@ Trabajas sobre **un fichero `<obra>.mediciones.json`** en la carpeta de la obra.
 ## Reglas
 
 1. **Los precios no salen de tu memoria.** Un precio lo da el técnico o sale de una base de precios: búscala con `buscar_base` y cópiala con `copiar_de_base`. Si no lo tienes, crea la partida sin precio y dilo al final: `validar` la lista como «sin precio».
-2. **Las mediciones no se inventan.** Cada línea sale de una cota que te da el técnico o de un documento que has leído, y su `comentario` dice de dónde: «Planta baja · eje A (plano A-02)». Si una cifra no se lee o falta, pregunta. De un plano en DWG o DXF, la cantidad la da `medir` (abajo, «Los planos en DWG o DXF»). Medir sobre un PDF calibrado lo hace el técnico en la app.
+2. **Las mediciones no se inventan.** Cada línea sale de una cota que te da el técnico o de un documento que has leído, y su `comentario` dice de dónde: «Planta baja · eje A (plano A-02)». Si una cifra no se lee o falta, pregunta. De un plano en DWG o DXF, la cantidad la escribe la operación `medir_en_plano`, no tú (abajo, «Los planos en DWG o DXF»). Medir sobre un PDF calibrado lo hace el técnico en la app.
 3. **Lee justo antes de cambiar.** El técnico puede haber cambiado la obra desde la app: no trabajes de memoria con números de partida o de línea de hace un rato. «Esta partida», «aquí» o «estas líneas» se resuelven con `seleccion`, nunca adivinando.
 4. **El fichero no se toca a mano.** Ni con herramientas de ficheros ni con scripts: solo con `editar`. Tiene datos que dependen unos de otros (la numeración, el precio del descompuesto, lo certificado) y una edición a mano los rompe sin aviso.
 5. **Lo certificado no se toca sin que lo pida el técnico.** Cambiar la medición o la cantidad de una partida certificada, o borrarla, exige `forzar: true`, y eso solo cuando él lo ha pedido. Una certificación emitida está cerrada: solo él puede reabrirla.
@@ -60,6 +60,8 @@ Trabajas sobre **un fichero `<obra>.mediciones.json`** en la carpeta de la obra.
 { "op": "certificar", "ref": "1.1.1", "valor": 6, "modo": "origen" }
 { "op": "certificar_100", "ambito": "capitulo", "ref": "1" }
 { "op": "copiar_de_base", "base": "D:/Bases/BCCA2023_V02.bc3", "partida": "01ALH00005", "capitulo": "1" }
+{ "op": "medir_en_plano", "ref": "5.1.2", "plano": "D:/Obras/Reforma/planos/proyecto.dwg",
+  "consulta": { "que": "recuento", "bloque": ["ENCH16"], "hoja": [7] }, "comentario": "Planta baja" }
 ```
 
 - **Líneas.** `comentario` y las dimensiones `uds`, `largo`, `ancho` y `alto`. Una dimensión que no se da cuenta como 1 (una línea sin ninguna vale 0), y un 0 anula la línea. El parcial es su producto, y la cantidad de la partida, la suma de sus líneas.
@@ -75,6 +77,8 @@ Trabajas sobre **un fichero `<obra>.mediciones.json`** en la carpeta de la obra.
 - **`certificar_100`** completa al 100 % un `ambito`: `obra`, `capitulo` (con `ref`) o `subarbol` (con `ref`).
 
 - **`copiar_de_base`** copia una partida de una base (`base`, la ruta que dio `buscar_base`; `partida`, su código) al `capitulo`. `colision` es `fusionar` o `aparte` (abajo).
+
+- **`medir_en_plano`** mide sobre un DWG o un DXF y escribe las líneas en la partida `ref` (abajo, «Escribir lo medido»).
 
 Sin `codigo`, una partida nueva lleva uno libre (P001, P002…). Si la partida sale de una base de precios, cópiala con `copiar_de_base` en vez de escribirla con `crear_partida`.
 
@@ -97,18 +101,19 @@ Pregúntale al técnico dónde las tiene la primera vez, y no vuelvas a pregunta
 
 ## Los planos en DWG o DXF
 
-Si el técnico tiene los planos en DWG o en DXF, las cantidades se sacan de ellos con `medir`. De un PDF no se puede medir desde aquí.
+Si el técnico tiene los planos en DWG o en DXF, las cantidades se sacan de ellos: `medir` las enseña y `medir_en_plano` las escribe. De un PDF no se puede medir desde aquí.
 
 1. **Qué planos hay.** `planos` con la carpeta. Si solo hay PDF, pídele el DWG.
 2. **Qué tiene cada uno.** `plano_inventario` da sus unidades, sus hojas (cada marco con su título), sus capas y sus bloques. En un plano grande, pide una `hoja`.
 3. **Qué es cada cosa.** El nombre de una capa o de un bloque no siempre lo dice. Lee la leyenda y los rótulos con `plano_textos`: por `hoja`, o `cerca` del `ejemplo` de un bloque. Si no queda claro, pregunta.
 4. **Qué se va a medir.** Antes de medir, enséñale al técnico la lista: cada partida con su consulta (capa o bloque, y hoja) y su criterio. Mide cuando la apruebe.
-5. **Medir.** `medir` con `que`: `recuento` (bloques), `longitud`, `area` o `perimetro`. Se acota con `capa`, `bloque`, `hoja`, `dentro` y `fuera`.
-6. **Escribirlo.** `agregar_lineas` con las cantidades de `medir`, tal cual, una línea por estancia o por planta. El `comentario` dice de dónde sale: «Dormitorio 1 (A-08, capa SUTIL)».
+5. **Mirar la medida.** `medir` con `que`: `recuento` (bloques), `longitud`, `area` o `perimetro`. Se acota con `capa`, `bloque`, `hoja`, `dentro` y `fuera`. No escribe nada: sirve para ajustar la consulta hasta que da lo que tiene que dar.
+6. **Escribirla.** `medir_en_plano` en `editar`, con la misma consulta (abajo). La cantidad la pone la herramienta.
+7. **Repetirla.** `remedir` vuelve a lanzar las consultas guardadas y dice qué cambió. Con `plano`, sobre una revisión del dibujo.
 
 Lo que hay que saber:
 
-- **La cantidad la da `medir`.** No la calcules ni la leas de un texto del plano. Un texto sirve para comprobar, no para medir.
+- **La cantidad la da el plano.** No la calcules, no la leas de un texto del dibujo y no la copies a mano de `medir` con `agregar_lineas`: escríbela con `medir_en_plano`, que guarda de dónde sale. Un texto sirve para comprobar, no para medir.
 - **Siempre con `hoja` o con `dentro`.** Un DWG trae todas las plantas y todos los oficios, y la misma planta suele estar copiada en varias hojas. Sin acotar, se cuentan todas las copias.
 - **Las unidades.** Si `unidades.seguro` es false, son una suposición: confírmalas con el técnico antes de dar ninguna cantidad.
 - **La leyenda cuenta de más.** Trae un símbolo de cada tipo y una muestra de cada superficie. Quítala con `fuera`, o descarta los recintos sin nombre.
@@ -116,9 +121,41 @@ Lo que hay que saber:
 - **Bloques sin nombre** (`sinNombre`: «A$C…», «*U…»). Salen al copiar y pegar entre dibujos. Averigua qué son con la leyenda o pregunta: no los cuentes por parecido.
 - **Lo que el presupuesto agrupa.** Una base doble son dos bloques juntos, y un punto de luz conmutado son dos conmutadores. `agrupar` (en metros) dice cuántos grupos hay de 1, de 2 y de 3. Cómo se presupuestan lo decide el técnico.
 - **Las superficies** salen de las polilíneas cerradas de una capa de superficies, una por estancia. Cada una trae el `nombre` y la superficie escritos dentro (`escrito`), y `noCuadra` si difieren más de un 2 %. Si el plano no tiene esas polilíneas, dilo: no se pueden sacar.
-- **Una superficie va en una sola dimensión** de la línea (`largo`), como las de un cuadro de superficies.
 - **Lo que no se lee:** los sombreados, el espacio papel y las referencias externas que no estén en la carpeta del plano. `avisos` lo dice.
 - **Comprueba con otro método** cuando lo haya: el cuadro de superficies, o el de carpintería («5 uds.»). Si no cuadra, enséñale las dos cifras al técnico.
+
+### Escribir lo medido: `medir_en_plano`
+
+```json
+{ "op": "medir_en_plano", "ref": "3.2", "plano": "D:/Obras/Reforma/planos/proyecto.dwg",
+  "consulta": { "que": "area", "capa": ["SUTIL"], "hoja": [4], "fuera": [[120.5, 30, 131, 42]] },
+  "desglose": "elemento" }
+{ "op": "medir_en_plano", "ref": "4.1", "plano": "D:/Obras/Reforma/planos/proyecto.dwg",
+  "consulta": { "que": "longitud", "capa": ["TABIQUE-PYL"], "hoja": [4] },
+  "fijas": { "ancho": 2.7 }, "comentario": "Planta baja" }
+```
+
+- **`consulta`** es la de `medir`: `que`, `capa`, `bloque`, `hoja`, `dentro`, `fuera`, `contenedores`, `areaMin` y `areaMax`. Pruébala antes con `medir`.
+- **`desglose`** dice cuántas líneas salen:
+  - `total`, una sola;
+  - `hoja`, una por hoja, con su título (lo normal si la consulta coge varias plantas);
+  - `elemento`, una por elemento, con su nombre (una por estancia en las superficies).
+  - Sin decirlo: por hoja si la consulta coge más de una, y si no el total.
+- **`comentario`** va delante en cada línea: «Planta baja · SALÓN». No hace falta que diga el plano ni la capa: eso lo guarda la línea.
+- **`restar: true`** escribe la medida en negativo (los huecos que se descuentan).
+- **Las casillas las decide la forma de medir de la partida** (`formaDeMedir` en `partida`). El plano da una y las demás son datos del proyecto que das tú en **`fijas`**, si te los ha dado el técnico o están en la memoria:
+  - un recuento va en `uds`; en una partida de metros hace falta `fijas.largo` (la longitud de cada uno);
+  - una longitud va en `largo`; en una partida de m² por largo × ancho hace falta `fijas.ancho`, que es la altura del paramento; en una de m³, `fijas.ancho` y `fijas.alto`;
+  - una longitud en una partida de «Superficie directa» lleva **`factor`**, la altura que la multiplica («12,5×2,7»);
+  - una superficie va en una sola casilla. Si la partida mide por largo × ancho y está vacía, pasa sola a «Superficie directa»; si ya tiene líneas, repite con `superficieDirecta: true`;
+  - si la medida no encaja en la partida (una longitud en una de unidades), el recibo dice por qué y no se escribe nada.
+- **`unidades`** (`m`, `cm` o `mm`) solo cuando el dibujo no las da seguras y el técnico te las ha dicho. Sin ellas, una longitud o una superficie de un dibujo así no se escribe.
+- **Las líneas quedan como propuestas.** Cuentan en el presupuesto, pero el técnico las ve marcadas y las da por buenas en la app, una a una o todas las de la partida. Tú no puedes darlas por buenas. `validar` dice cuántas quedan.
+- **El recibo** trae lo medido, cómo queda la partida y los avisos del plano (lo que no se contó por estar dentro de un bloque, un recinto que no cuadra con lo escrito). Léelos y cuéntaselos al técnico.
+- **Para corregir una medida,** borra sus líneas con `borrar_lineas` y vuelve a medir con la consulta buena. No retoques la cantidad con `editar_linea`: la línea quedaría marcada como retocada a mano.
+- **Un recinto «(sin nombre)»** no tiene rótulo dentro. Suele ser la muestra de la leyenda o un recinto partido en dos: míralo antes de dejarlo en la medición.
+- **`remedir`** repite las medidas guardadas, de toda la obra o de una partida (`ref`). Da, línea a línea, lo que dio el plano y lo que da ahora, y las hojas o recintos nuevos que no tienen línea. Con `plano`, sobre otro dibujo: la revisión que ha mandado el arquitecto.
+- **El dibujo, mejor en la carpeta de la obra** o en una de dentro. La línea guarda su ruta desde ahí. Si está en otro disco no la guarda, y `remedir` necesita que le des `plano`.
 
 ## La app
 

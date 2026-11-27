@@ -61,6 +61,7 @@ export function anclar(st: St, op: OperacionAgente): Ancla {
       return { op: { ...op, ref: hit?.partida.id ?? op.ref }, ...(lineas ? { lineas } : {}) };
     }
     case 'agregar_lineas':
+    case 'medir_en_plano':
     case 'editar_partida':
     case 'set_precio':
     case 'set_cantidad':
