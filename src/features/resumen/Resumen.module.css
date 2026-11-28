@@ -62,11 +62,12 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  flex-shrink: 0;
-  max-width: 52%;
+  /* cede el sitio que falte: el código, el % y el importe no encogen */
+  flex: 0 1 auto;
+  min-width: 0;
 }
 .leader {
-  flex: 1;
+  flex: 1 0 var(--sp-12);
   border-bottom: 1px dotted var(--border-main);
   margin: 0 var(--sp-4);
   transform: translateY(-3px);
