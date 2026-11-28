@@ -76,6 +76,7 @@ Cuando te diga que ya está, `plan_medicion`: las aprobadas están «pendiente»
 - **Una fila no se mide dos veces.** Si hay que repetirla, borra antes sus líneas con `borrar_lineas`.
 - **Un lote por fila,** o unas pocas. El técnico ve crecer la obra y cada lote se deshace por separado.
 - Si tu cliente permite subagentes, uno por fila; si no, fila a fila en la misma conversación. El plan guarda el estado: se puede dejar y retomar con `plan_medicion`.
+- **Lo que sale de otra partida no se mide:** el cable por luminaria, la caja por mecanismo o la pintura por m² de tabique se escriben con `linea_derivada` (guía general, «Las mediciones derivadas»), con el factor que dé el técnico. Así siguen a su partida si el plano cambia.
 
 ### 6. Comprobar cada fila por otro método
 

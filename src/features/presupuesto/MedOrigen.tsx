@@ -18,6 +18,8 @@ import { escalaDe, origenCadLegible, origenLegible, planoLegible } from '../../c
 import { NOMBRE_HERRAMIENTA, lineaRetocada } from '../../core/planoMedida';
 import type { MedLine, OrigenPlano, PlanoMeta } from '../../core/types';
 import { tienePlano } from '../../persist/planos';
+import { origenDerivadaLegible } from '../../core/medDerivada';
+import { MedOrigenDerivada } from './MedDerivada';
 import { MedOrigenCad } from './MedOrigenCad';
 import { verEnPlano, volverAMedir } from './origen';
 import { useSessionStore } from '../../persist';
@@ -41,8 +43,9 @@ function useDisponible(huella: string | null): boolean | undefined {
   return v;
 }
 
-/** El marcador de una línea: el de un plano CAD (B2) o el de un PDF. */
+/** El marcador de una línea: el de otra partida (derivada), el de un plano CAD (B2) o el de un PDF. */
 export function MedOrigen(props: { line: MedLine; numero: number; chip?: boolean }) {
+  if (origenDerivadaLegible(props.line.origen)) return <MedOrigenDerivada {...props} />;
   return origenCadLegible(props.line.origen) ? <MedOrigenCad {...props} /> : <MedOrigenPdf {...props} />;
 }
 

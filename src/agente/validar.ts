@@ -7,16 +7,23 @@
    · AVISOS: lo que falta para que el presupuesto esté completo (partidas sin
      precio, sin cantidad o sin unidad, capítulos vacíos, partidas distintas con
      el mismo código, líneas medidas en un plano sin dar por buenas, precios a
-     mano que no dicen de dónde salen). Son el «qué queda por hacer» del agente.
+     mano que no dicen de dónde salen, líneas derivadas de una partida que ya
+     no está). Son el «qué queda por hacer» del agente.
      Comparar los precios con las bases necesita el disco: `agente/preciosBases`.
    Cada código sale como mucho `TOPE` veces, con el total en `cuantos`.
    =========================================================================== */
 import { resumenFila } from '../core/planMedicion';
 import { fuenteDePrecio, sinFuente } from '../core/precioFuente';
+import {
+  estadoDerivada,
+  origenDerivadaLegible,
+  type EstadoDerivada,
+  type OrigenDerivada,
+} from '../core/medDerivada';
 import { origenCadLegible } from '../core/planoDatos';
 import { lineaRetocada } from '../core/planoMedida';
 import { flattenContainers } from '../core/tree';
-import type { Chapter, Partida } from '../core/types';
+import type { Chapter, MedLine, Partida } from '../core/types';
 import type { ObraState } from '../store';
 
 export interface Diagnostico {
@@ -38,6 +45,13 @@ export interface ResultadoValidar {
 export const TOPE = 25;
 
 const finito = (v: unknown) => typeof v === 'number' && Number.isFinite(v);
+
+/** Por qué una línea derivada no se puede calcular (detrás de «sale de otra partida»). */
+const TEXTO_DERIVADA: Record<Exclude<EstadoDerivada, 'al-dia'>, string> = {
+  'sin-partida': 'que ya no está: conserva sus números, pero nadie los pone al día',
+  ciclo: 'que, a su vez, sale de esta: es un círculo y no se calcula',
+  desfasada: 'y sus casillas no son las que tocan: ábrela en la app o vuelve a crearla',
+};
 
 export function validarObra(st: ObraState): ResultadoValidar {
   const errores: Diagnostico[] = [];
@@ -159,6 +173,18 @@ export function validarObra(st: ObraState): ResultadoValidar {
           mensaje: `la partida ${ref} ${p.title} tiene ${retocadas.length} línea(s) medidas en el plano con alguna casilla cambiada a mano`,
           ref,
         });
+
+      // Las líneas derivadas que no se pueden calcular: se quedan con sus números.
+      for (const [i, l] of p.med.entries()) {
+        if (!origenDerivadaLegible(l.origen)) continue;
+        const estado = estadoDerivada(st.partidas, p.id, l as MedLine & { origen: OrigenDerivada });
+        if (estado === 'al-dia') continue;
+        aviso({
+          codigo: `derivada/${estado}`,
+          mensaje: `la línea ${i + 1} de la partida ${ref} ${p.title} sale de otra partida ${TEXTO_DERIVADA[estado]}`,
+          ref,
+        });
+      }
 
       if (!p.ud.trim())
         aviso({ codigo: 'partida/sin-unidad', mensaje: `la partida ${ref} no tiene unidad`, ref });

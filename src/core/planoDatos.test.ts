@@ -14,7 +14,7 @@ describe('huellasEnUso [A1]', () => {
   it('una línea medida con un PDF anterior añade su huella', () => {
     const partidas = structuredClone(base.partidas);
     const l = Object.values(partidas).flat().flatMap((p) => p.med).find((x) => x.origen)!;
-    l.origen = { ...l.origen!, huella: 'f'.repeat(64) };
+    l.origen = { ...l.origen!, huella: 'f'.repeat(64) } as typeof l.origen;
     expect(huellasEnUso({ planos: base.planos, partidas })).toEqual([H, 'f'.repeat(64)]);
   });
 

@@ -107,8 +107,13 @@ import { nextAgenteId } from './base';
  *   dónde), opcional (docs/plan-medicion-agentica-planos.md §7). Migración:
  *   solo sube la versión; en las partidas de antes la fuente se deduce
  *   (`core/precioFuente`). Mismo espacio de claves `concreta6.*`.
+ *
+ *   v15 → v16 (2026-11-28, las mediciones derivadas): `MedLine.origen` puede
+ *   ser un `OrigenDerivada` (`tipo: 'derivada'`: la línea vale k veces la
+ *   cantidad de otra partida; `core/medDerivada`). Migración: solo sube la
+ *   versión, por la regla de v6. Mismo espacio de claves `concreta6.*`.
  */
-export const SCHEMA_VERSION = 15;
+export const SCHEMA_VERSION = 16;
 
 /** Estado de dominio de la obra (lo que persistiría en F6). Serializable. */
 export interface ObraData {
@@ -332,6 +337,8 @@ const MIGRATIONS: Record<number, (d: ObraData) => ObraData> = {
   13: (d) => ({ ...d, schemaVersion: 14 }),
   // v14 → v15 (la fuente del precio): `Partida.precioFuente` es opcional.
   14: (d) => ({ ...d, schemaVersion: 15 }),
+  // v15 → v16 (mediciones derivadas): un `origen` nuevo de línea, opcional.
+  15: (d) => ({ ...d, schemaVersion: 16 }),
 };
 
 /**

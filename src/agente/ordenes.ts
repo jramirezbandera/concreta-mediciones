@@ -570,6 +570,7 @@ export const ORDENES: Orden[] = [
       'Lo certificado solo con forzar: true y si el técnico lo pidió. Los precios no se inventan: un precio escrito dice de dónde sale (fuente, de), ' +
       'y el descompuesto se cambia con descompuesto_agregar, descompuesto_editar y descompuesto_quitar. ' +
       'Las cantidades que salen de un DWG o un DXF se escriben con medir_en_plano (el plano y la consulta), no con agregar_lineas. ' +
+      'Lo que sale de otra partida (8 m de cable por luminaria) se escribe con linea_derivada, que la sigue cuando cambia. ' +
       'Con plan de medición: plan_fila propone una fila, el técnico la aprueba en la app, medir_fila la mide y comprobar la mide por otro método.',
     entrada: obj(
       {

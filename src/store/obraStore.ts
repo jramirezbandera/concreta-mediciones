@@ -67,6 +67,8 @@ import { historyCheckpoint, pauseHistory, reconcileUi } from './temporal';
 import { reusar } from '../core/reusar';
 // Pestaña de solo lectura (T-19): el `set` rechaza los cambios de la obra.
 import { guardaSoloLectura } from './soloLectura';
+// Las líneas derivadas siguen a la cantidad de su partida en cada cambio.
+import { siguenDerivadas } from './derivadas';
 
 // --- superficie pública de `./obraStore` (invariante F-04: no cambia nada) ---
 export { ALL };
@@ -606,6 +608,17 @@ export interface ObraState extends ObraData {
     lines: NewCadLine[],
     medForma?: 'area',
   ) => void;
+  /**
+   * [v16] Añade una línea que vale `factor` veces la cantidad de otra partida
+   * (`core/medDerivada`). Desde entonces el store la pone al día cuando cambia
+   * esa cantidad. Si no se puede (un círculo, la misma partida), dice por qué.
+   * UN paso de Deshacer.
+   */
+  addDerivadaLine: (
+    chapterId: string,
+    partidaId: string,
+    a: { partida: string; factor: number; comentario?: string },
+  ) => { ok: true; id: string } | { ok: false; mensaje: string };
   /** Elimina una partida y renumera su capítulo. */
   deletePartida: (chapterId: string, partidaId: string) => void;
   /**
@@ -900,6 +913,7 @@ function crearTiendaObra() {
   return create<ObraState>()(
   subscribeWithSelector(
   guardaSoloLectura(
+  siguenDerivadas(
   immer((set, get, store) => {
     // Arranque limpio: la app parte de una obra nueva vacía (sin datos demo). En
     // primera carga `hydrate` (sin obras en IDB) conserva este estado en memoria;
@@ -1123,6 +1137,7 @@ function crearTiendaObra() {
       ...createPlanMedicionSlice(set, get, store),
     };
   }),
+  ),
   ),
   ),
   );

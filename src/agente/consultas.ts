@@ -11,12 +11,19 @@ import { buildSearchIndex, searchPartidas } from '../core/buscar';
 import { describirConsulta } from '../core/cadConsulta';
 import { MED_SLOTS, medFormaDe, medFormaDef } from '../core/medForma';
 import { lineParcial, partidaCantidad, partidaImporte } from '../core/medicion';
+import { estadoDerivada, origenDerivadaLegible, type OrigenDerivada } from '../core/medDerivada';
 import { origenCadLegible, origenLegible } from '../core/planoDatos';
 import { lineaRetocada } from '../core/planoMedida';
 import { toEur } from '../core/money';
 import { descompUnit } from '../core/banco';
 import { NOMBRE_FUENTE, fuenteDePrecio, repartoPorFuente, textoFuente } from '../core/precioFuente';
-import { findNode, resolveContainerRef, resolvePartidaRef, subtreeIds } from '../core/tree';
+import {
+  findNode,
+  findPartidaById,
+  resolveContainerRef,
+  resolvePartidaRef,
+  subtreeIds,
+} from '../core/tree';
 import type { Banco, Chapter, MedLine, Partida, SubChapter } from '../core/types';
 import { selectCounts, selectResumen, type ObraState } from '../store';
 
@@ -166,7 +173,7 @@ export function arbolObra(st: ObraState, o: OpcionesArbol = {}): Arbol {
 
 /* ---- una partida -------------------------------------------------------------- */
 
-function filaLinea(l: MedLine, n: number) {
+function filaLinea(st: ObraState, partidaId: string, l: MedLine, n: number) {
   const dim = (v: number | '') => (v === '' ? null : v);
   return {
     n,
@@ -193,7 +200,22 @@ function filaLinea(l: MedLine, n: number) {
               ...(lineaRetocada(l) ? { retocada: true } : {}),
             },
           }
-        : {}),
+        : origenDerivadaLegible(l.origen)
+          ? { derivada: derivadaDe(st, partidaId, l as MedLine & { origen: OrigenDerivada }) }
+          : {}),
+  };
+}
+
+/** De qué partida sale una línea derivada, y si está al día. */
+function derivadaDe(st: ObraState, partidaId: string, l: MedLine & { origen: OrigenDerivada }) {
+  const fuente = findPartidaById(st.partidas, l.origen.partida)?.partida;
+  const estado = estadoDerivada(st.partidas, partidaId, l);
+  return {
+    ...(fuente
+      ? { partida: fuente.pos, titulo: fuente.title, cantidad: partidaCantidad(fuente), ud: fuente.ud }
+      : {}),
+    factor: l.origen.factor,
+    ...(estado === 'al-dia' ? {} : { estado }),
   };
 }
 
@@ -224,7 +246,7 @@ function detalle(st: ObraState, p: Partida, chapterId: string) {
     ...(p.med.length === 0 ? { cantidadFija: p.cantidad ?? 0 } : {}),
     importe: toEur(partidaImporte(p, st.rates.coefK)),
     ...(p.baseSource ? { base: p.baseSource } : {}),
-    lineas: p.med.map((l, i) => filaLinea(l, i + 1)),
+    lineas: p.med.map((l, i) => filaLinea(st, p.id, l, i + 1)),
     descompuesto: p.items.map((it) => {
       const rec = st.recursos[it.code];
       const precio = rec?.precio ?? it.precio ?? 0;

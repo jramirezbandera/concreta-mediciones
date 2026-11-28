@@ -31,6 +31,8 @@
        `_quitar`; un recurso de una base lo lee `agente/editar` y lo pega
        (`leido`), como la partida de `copiar_de_base`. Un recurso nuevo o un
        precio de recurso cambiado llevan `de`: quién dio el precio.
+     · Las mediciones derivadas: `linea_derivada` escribe una línea que vale
+       `factor` veces la cantidad de otra partida, y que la sigue cuando cambia.
    =========================================================================== */
 import {
   CERT_AMBITOS,
@@ -105,6 +107,7 @@ export const OP_KINDS_AGENTE = [
   'descompuesto_editar',
   'descompuesto_quitar',
   'precio_descompuesto',
+  'linea_derivada',
 ] as const;
 
 /** Los tipos de un recurso nuevo (un porcentaje no es un recurso). */
@@ -314,7 +317,17 @@ export type OperacionAgente =
       alcance?: Alcance;
     }
   | { op: 'descompuesto_quitar'; ref: string; recurso: string }
-  | { op: 'precio_descompuesto'; ref: string };
+  | { op: 'precio_descompuesto'; ref: string }
+  | {
+      op: 'linea_derivada';
+      ref: string;
+      /** La partida de la que sale la cantidad. */
+      partida: string;
+      /** Cuánto de `ref` por cada unidad de `partida`. */
+      factor: number;
+      comentario?: string;
+      forzar?: boolean;
+    };
 
 /** Error de forma de una op del lote: cuál (desde 0) y por qué. */
 export interface ErrorForma {
@@ -472,6 +485,7 @@ const CAMPOS: Record<OpAgenteKind, readonly string[]> = {
   descompuesto_editar: ['ref', 'recurso', 'rendimiento', 'precio', 'de', 'alcance'],
   descompuesto_quitar: ['ref', 'recurso'],
   precio_descompuesto: ['ref'],
+  linea_derivada: ['ref', 'partida', 'factor', 'comentario', 'forzar'],
 };
 
 /** Lo que pega `agente/editar` a cada op, que solo vale en el diario. */
@@ -862,6 +876,18 @@ function leerUna(raw: unknown, interno: boolean): OperacionAgente {
       return { op, ref: texto(o, 'ref')!, recurso: texto(o, 'recurso')!.trim() };
     case 'precio_descompuesto':
       return { op, ref: texto(o, 'ref')! };
+    case 'linea_derivada': {
+      const factor = numero(o, 'factor')!;
+      if (factor === 0) throw new Forma('«factor» no puede ser 0');
+      return limpio({
+        op,
+        ref: texto(o, 'ref')!,
+        partida: texto(o, 'partida')!,
+        factor,
+        comentario: texto(o, 'comentario', true),
+        forzar: booleano(o, 'forzar'),
+      });
+    }
   }
 }
 

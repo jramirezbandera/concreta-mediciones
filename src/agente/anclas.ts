@@ -73,6 +73,8 @@ export function anclar(st: St, op: OperacionAgente): Ancla {
     case 'descompuesto_quitar':
     case 'precio_descompuesto':
       return { op: { ...op, ref: idPartida(st, op.ref) } };
+    case 'linea_derivada':
+      return { op: { ...op, ref: idPartida(st, op.ref), partida: idPartida(st, op.partida) } };
     case 'plan_fila':
       return { op: op.partida ? { ...op, partida: idPartida(st, op.partida) } : op };
     case 'crear_capitulo':

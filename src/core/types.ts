@@ -50,8 +50,12 @@ export interface MedLine {
    * Una línea medida por el agente sobre un DWG o un DXF lleva un `OrigenCad`
    * (`tipo: 'cad'`): la consulta con la que se midió, para repetirla. Una app
    * que no lo conozca lo trata como ilegible: lo conserva y no toca los números.
+   *
+   * [v16] Una línea derivada lleva un `OrigenDerivada` (`tipo: 'derivada'`): la
+   * partida de la que sale y el factor (`core/medDerivada`). El store la pone
+   * al día cuando cambia la cantidad de esa partida.
    */
-  origen?: OrigenPlano | OrigenCad;
+  origen?: OrigenPlano | OrigenCad | import('./medDerivada').OrigenDerivada;
 }
 
 /**

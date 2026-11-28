@@ -74,6 +74,7 @@ Trabajas sobre **un fichero `<obra>.mediciones.json`** en la carpeta de la obra.
 { "op": "descompuesto_editar", "ref": "4.2", "recurso": "TO00900", "rendimiento": 0.26 }
 { "op": "descompuesto_quitar", "ref": "4.2", "recurso": "WW00300" }
 { "op": "precio_descompuesto", "ref": "4.2" }
+{ "op": "linea_derivada", "ref": "5.3.1", "partida": "5.2.4", "factor": 8, "comentario": "Cable por luminaria" }
 ```
 
 - **Líneas.** `comentario` y las dimensiones `uds`, `largo`, `ancho` y `alto`. Una dimensión que no se da cuenta como 1 (una línea sin ninguna vale 0), y un 0 anula la línea. El parcial es su producto, y la cantidad de la partida, la suma de sus líneas.
@@ -94,6 +95,7 @@ Trabajas sobre **un fichero `<obra>.mediciones.json`** en la carpeta de la obra.
 - **`plan_fila`, `medir_fila`, `comprobar` y `plan_borrar_fila`** son las del plan de medición (abajo, «El plan de medición»).
 - **`set_precio`** y el `precio` de **`crear_partida`** llevan `fuente` (`oferta` o `mano`; sin decirlo, `mano`) y `de`, quién lo ha dado.
 - **`descompuesto_agregar`, `descompuesto_editar`, `descompuesto_quitar` y `precio_descompuesto`** cambian el descompuesto de una partida (abajo, «Los precios»).
+- **`linea_derivada`** escribe una línea que vale `factor` veces la cantidad de otra partida (abajo, «Las mediciones derivadas»).
 
 Sin `codigo`, una partida nueva lleva uno libre (P001, P002…). Si la partida sale de una base de precios, cópiala con `copiar_de_base` en vez de escribirla con `crear_partida`.
 
@@ -244,6 +246,26 @@ Para una partida suelta basta `medir_en_plano`. Para medir **una obra entera** s
   - `{ "consulta": { … } }`: otra consulta que tenga que dar lo mismo por otro camino (otros bloques, otras capas u otra magnitud). Los mismos bloques o las mismas capas con otra zona o un filtro más no valen.
 - **Los estados:** `sin-aprobar`, `pendiente` (aprobada, sin medir), `medida`, `comprobada` y `no-cuadra`. Los dos últimos los pone la herramienta con el resultado de `comprobar`, no tú. Si las líneas cambian después, la comprobación deja de valer.
 - **`validar`** dice las filas sin aprobar, sin medir, sin comprobar y las que no cuadran.
+
+## Las mediciones derivadas
+
+Hay partidas que no se miden: salen de otra. 8 m de cable por luminaria, una caja de mecanismo por enchufe, dos manos de pintura por m² de tabique. Para eso está `linea_derivada`:
+
+```json
+{ "op": "linea_derivada", "ref": "5.3.1", "partida": "5.2.4", "factor": 8, "comentario": "Cable por luminaria" }
+```
+
+- **`ref`** es la partida donde va la línea; **`partida`**, la partida de la que sale; **`factor`**, cuánto de la primera por cada unidad de la segunda. La línea vale la cantidad de `partida` por `factor`.
+- **La línea sigue a su partida.** Si después cambia la cantidad de `partida` (otra medida, una línea más, una revisión del plano), la línea cambia sola, en la app y aquí. No hay que repetirla.
+- **El factor es un dato del proyecto,** como una altura: lo da el técnico o sale de la memoria. No lo pongas de memoria ni por parecido. Si no lo tienes, pregúntalo. Negativo, resta.
+- **Las unidades las pones tú con el factor:** de una partida en ud a otra en m, el factor son los metros por unidad. La herramienta no comprueba que tenga sentido.
+- **Una partida puede tener varias,** de partidas distintas, y también líneas normales al lado (el cable de las luminarias más el de la acometida, medido en el plano).
+- **No se puede cerrar un círculo:** si la B sale de la A, la A no puede salir de la B. La operación se para y lo dice.
+- **Para cambiar el factor,** `editar_linea` sobre su casilla (`partida` enseña cuál: la que lleva ese número). Si la partida solo tiene la columna de unidades, borra la línea y créala otra vez.
+- **Escribir encima de la cantidad** que viene de la otra partida desvincula la línea: se queda con sus números y ya no la sigue.
+- **`partida`** enseña cada línea derivada con `derivada`: de qué partida sale, su cantidad y el factor. Si lleva `estado`, no se puede calcular: `sin-partida` (se borró la partida de la que salía) o `ciclo`. `validar` avisa de las dos.
+
+En un plan de medición, lo derivado no lleva fila: se mide la partida de la que sale, y esta se escribe con `linea_derivada` cuando la otra ya tiene partida.
 
 ## La app
 

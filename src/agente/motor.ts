@@ -25,7 +25,9 @@ import { prepararLineasCad } from '../core/cadLineas';
 import { fmtEur, fmtNum, round2, toCents } from '../core/money';
 import { descompUnit, precioCuadraDescompuesto } from '../core/banco';
 import { fuenteDePrecio, textoFuente, type FuenteDada, type FuentePrecio } from '../core/precioFuente';
-import { partidaCantidad } from '../core/medicion';
+import { origenDerivadaLegible } from '../core/medDerivada';
+import { lineParcial, partidaCantidad } from '../core/medicion';
+import { cifra } from '../core/planoGeom';
 import {
   findNode,
   findPartidaById,
@@ -289,6 +291,7 @@ export function editarLineaPorId(
   const index = hit.partida.med.findIndex((l) => l.id === lineId);
   if (index < 0) return omitida(label, `editar línea`, 'la línea ya no existe');
   const value = campo === 'comentario' ? valor : (valor as number);
+  const derivada = origenDerivadaLegible(hit.partida.med[index]!.origen);
   t.getState().editMedLine(
     hit.chapterId,
     hit.partida.id,
@@ -296,7 +299,13 @@ export function editarLineaPorId(
     LINEA_FIELD[campo],
     value as never,
   );
-  return aplicada(label, `línea ${index + 1} · ${campo} → ${valor}`);
+  // Escribir encima de la cantidad que venía de otra partida la desvincula.
+  const tras = findPartidaById(t.getState().partidas, hit.partida.id)?.partida.med[index];
+  const suelta = derivada && !origenDerivadaLegible(tras?.origen);
+  return aplicada(
+    label,
+    `línea ${index + 1} · ${campo} → ${valor}${suelta ? ' · la línea ya no sigue a la partida de la que salía: conserva sus números' : ''}`,
+  );
 }
 
 export function borrarLineaPorId(
@@ -583,6 +592,14 @@ function aplicarUna(t: Tienda, op: OperacionAgente): Omit<ReciboLote, 'indice' |
               ? descompuestoQuitar(t, x.hit, x.label, op)
               : precioDelDescompuesto(t, x.hit, x.label);
       return conRef(r, x.hit.partida);
+    }
+    case 'linea_derivada': {
+      const que = 'añadir una línea derivada';
+      const x = partida(op.ref, que);
+      if ('status' in x) return x;
+      const guarda = guardaCertificada(st, x.hit.partida, op.forzar);
+      if (guarda) return omitida(x.label, que, guarda);
+      return conRef(lineaDerivada(t, x.hit, x.label, op), x.hit.partida);
     }
     case 'set_cantidad': {
       const x = partida(op.ref, 'fijar cantidad');
@@ -1071,6 +1088,46 @@ function precioDelDescompuesto(t: Tienda, hit: PartidaHit, label: string): Recib
   if (!tras || tras.precioManual || !precioCuadraDescompuesto(tras, t.getState().recursos))
     return omitida(label, que, 'no cambió');
   return aplicada(label, efectoEnPrecio(t, p));
+}
+
+/**
+ * `linea_derivada`: una línea de la partida que vale `factor` veces la cantidad
+ * de otra. El store la pone al día cuando esa cantidad cambia.
+ */
+function lineaDerivada(
+  t: Tienda,
+  hit: PartidaHit,
+  label: string,
+  op: Extract<OperacionAgente, { op: 'linea_derivada' }>,
+): Recibo {
+  const que = 'añadir una línea derivada';
+  const st = t.getState();
+  const fuente = resolvePartidaRef(st.partidas, op.partida);
+  if (!fuente)
+    return noEncontrada(
+      label,
+      que,
+      `no encuentro la partida ${op.partida}, de la que tiene que salir (usa su número en el árbol o su id)`,
+    );
+  const p = hit.partida;
+  const r = st.addDerivadaLine(hit.chapterId, p.id, {
+    partida: fuente.partida.id,
+    factor: op.factor,
+    comentario: op.comentario,
+  });
+  if (!r.ok) return omitida(label, que, r.mensaje);
+  const tras = findPartidaById(t.getState().partidas, p.id)?.partida;
+  const linea = tras?.med.find((l) => l.id === r.id);
+  if (!tras || !linea) return omitida(label, que, 'no se añadió la línea');
+  const f = fuente.partida;
+  return aplicada(
+    label,
+    [
+      `+1 línea derivada: ${fmtNum(partidaCantidad(f))} ${f.ud} de la partida ${f.pos} ${f.title} × ${cifra(op.factor)} = ${fmtNum(lineParcial(linea))} ${tras.ud}`,
+      `sigue a la partida ${f.pos}: cambia sola cuando cambie su cantidad`,
+      `la partida queda en ${fmtNum(partidaCantidad(tras))} ${tras.ud}`,
+    ].join(' · '),
+  );
 }
 
 /**

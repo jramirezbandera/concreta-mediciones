@@ -18,6 +18,7 @@ import { MedFormaSelect } from './MedFormaSelect';
 import { MedLineRow } from './MedLineRow';
 import { conMarcador } from './origen';
 import { MedPasteReview } from './MedPasteReview';
+import { MedDerivadaBtn } from './MedDerivada';
 import { MedSelectionBar } from './MedSelectionBar';
 import { PriceJustif } from './PriceJustif';
 import { PriceJustifCards } from './PriceJustifCards';
@@ -365,6 +366,7 @@ export function DetailPanel({
               >
                 <Icon name="plus" size={14} /> Añadir línea{compact ? '' : ' de medición'}
               </button>
+              <MedDerivadaBtn p={p} chapterId={chapterId} compact={compact} />
               <PasteButton p={p} touch={touch} compact={compact} />
             </div>
             <Cantidad p={p} />

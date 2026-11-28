@@ -20,6 +20,7 @@ import {
 } from '../../core/medPaste';
 import { descompUnit, mainTypeOf, precioSegunModo } from '../../core/banco';
 import { fuenteTrasRecalcular, leerFuentePrecio } from '../../core/precioFuente';
+import { prepararDerivada, trasEditarCasilla } from '../../core/medDerivada';
 import { findNode, flattenContainers, subtreeIds } from '../../core/tree';
 import { nextPos, renumberChapter } from '../../core/numbering';
 import { rawUuid } from '../../core/id';
@@ -351,6 +352,7 @@ type EstructuraSlice = Pick<
   | 'deleteMedLine'
   | 'setMedForma'
   | 'addCadLines'
+  | 'addDerivadaLine'
   | 'editRecurso'
   | 'editItemCantidad'
   | 'addItem'
@@ -471,6 +473,8 @@ export const createEstructuraSlice: ObraSlice<EstructuraSlice> = (set, get) => (
           delete line.expr[dim];
           if (Object.keys(line.expr).length === 0) delete line.expr;
         }
+        // Una línea derivada: escribir el factor lo cambia; la cantidad la desvincula.
+        trasEditarCasilla(line, dim);
       }
       p.fromBase = false;
     }),
@@ -822,6 +826,28 @@ export const createEstructuraSlice: ObraSlice<EstructuraSlice> = (set, get) => (
         p.med.push({ ...lineaParaDestino({ ...l, id: '' }, forma), id: nextMedLineId() });
       p.fromBase = false;
     }),
+
+  addDerivadaLine: (chapterId, partidaId, a) => {
+    const r = prepararDerivada({
+      partidas: get().partidas,
+      destinoId: partidaId,
+      fuenteId: a.partida,
+      factor: a.factor,
+      comentario: a.comentario,
+    });
+    if (!r.ok) return r;
+    let id = '';
+    structural(() =>
+      set((s) => {
+        const p = findPartida(s, chapterId, partidaId);
+        if (!p) return;
+        id = nextMedLineId();
+        p.med.push({ ...lineaParaDestino({ ...r.linea, id: '' }, medFormaDe(p)), id });
+        p.fromBase = false;
+      }),
+    );
+    return id ? { ok: true, id } : { ok: false, mensaje: 'la partida ya no está' };
+  },
 
   moveMedLine: (chapterId, partidaId, lineId, beforeId): MedResult => {
     const p = findPartida(get(), chapterId, partidaId);

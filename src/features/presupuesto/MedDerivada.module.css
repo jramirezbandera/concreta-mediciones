@@ -1,0 +1,165 @@
+/* El diálogo «Línea de otra partida» (MedDerivada). */
+.cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-8);
+  min-height: 220px;
+}
+.rotulo {
+  font-size: var(--fs-caption);
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+.buscar {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+  height: 36px;
+  padding: 0 var(--sp-10);
+  border-radius: 8px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-main);
+  color: var(--text-disabled);
+}
+.buscar:focus-within {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border-main));
+}
+.input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font-size: var(--fs-body);
+  color: var(--text-primary);
+  font-family: inherit;
+}
+.lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.opcion,
+.elegida {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-8);
+  width: 100%;
+  padding: var(--sp-8) var(--sp-10);
+  border-radius: 7px;
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: var(--fs-table);
+  text-align: left;
+}
+.opcion {
+  cursor: pointer;
+}
+.opcion:hover,
+.opcion:focus-visible {
+  background: var(--bg-elevated);
+}
+.elegida {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-main);
+}
+.pos {
+  flex-shrink: 0;
+  color: var(--text-secondary);
+}
+.titulo {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cant {
+  flex-shrink: 0;
+  color: var(--text-secondary);
+}
+.cambiar {
+  flex-shrink: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font-family: inherit;
+  font-size: var(--fs-table);
+  cursor: pointer;
+}
+.vacio {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--fs-table);
+  line-height: 1.5;
+}
+.factorFila {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+}
+.factor {
+  width: 110px;
+  height: 36px;
+  padding: 0 var(--sp-10);
+  border-radius: 8px;
+  border: 1px solid var(--border-main);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  font-size: var(--fs-body);
+  text-align: right;
+}
+.factor:focus {
+  outline: 0;
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border-main));
+}
+.ud {
+  color: var(--text-secondary);
+  font-size: var(--fs-table);
+}
+.sale {
+  margin: var(--sp-4) 0 0;
+  color: var(--text-secondary);
+  font-size: var(--fs-table);
+}
+.sale b {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+.error {
+  margin: 0;
+  color: var(--state-warn);
+  font-size: var(--fs-table);
+}
+.cancelar {
+  height: 34px;
+  padding: 0 var(--sp-12);
+  border-radius: 7px;
+  border: 1px solid var(--border-main);
+  background: transparent;
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: var(--fs-table);
+  cursor: pointer;
+}
+.anadir {
+  height: 34px;
+  padding: 0 var(--sp-12);
+  border-radius: 7px;
+  border: 0;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-family: inherit;
+  font-size: var(--fs-table);
+  font-weight: 500;
+  cursor: pointer;
+}
+.anadir:disabled {
+  opacity: 0.45;
+  cursor: default;
+}

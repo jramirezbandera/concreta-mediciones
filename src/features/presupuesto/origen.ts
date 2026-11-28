@@ -1,4 +1,5 @@
 /* Acciones del marcador de origen (líneas medidas en un plano, §5.6). */
+import { origenDerivadaLegible } from '../../core/medDerivada';
 import { origenCadLegible } from '../../core/planoDatos';
 import type { MedLine, OrigenPlano, Partida } from '../../core/types';
 import { useObraStore } from '../../store';
@@ -8,9 +9,10 @@ import { planosActivos } from '../planos/flag';
 /** ¿Pinta la partida la columna del marcador? Solo con el visor encendido y
  *  alguna línea con `origen`: con el visor apagado, la tabla no cambia. Las
  *  líneas que midió el agente sobre un DWG se marcan siempre: son propuestas
- *  que el técnico tiene que ver, tenga o no el visor de planos. */
+ *  que el técnico tiene que ver, tenga o no el visor de planos. Y las que salen
+ *  de otra partida: no tienen nada que ver con los planos. */
 export function conMarcador(p: Pick<Partida, 'med'>): boolean {
-  if (p.med.some((l) => origenCadLegible(l.origen))) return true;
+  if (p.med.some((l) => origenCadLegible(l.origen) || origenDerivadaLegible(l.origen))) return true;
   return planosActivos() && p.med.some((l) => l.origen !== undefined);
 }
 

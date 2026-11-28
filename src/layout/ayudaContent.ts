@@ -228,6 +228,11 @@ export const FEATURES: Feature[] = [
     desc: 'Cada partida lleva un distintivo con la fuente de su precio: BASE (copiada de una base o de otra obra, sin tocar), ADAPTADA (de una base, con el descompuesto cambiado), OFERTA o A MANO. Un precio que sale de su propio descompuesto no lleva distintivo: se ve en el color de la cifra. En «Justificación del precio», al pie, se escribe de dónde sale un precio a mano o de una oferta (la empresa y la fecha, o quién lo dio), y «Sacar el precio del descompuesto» lo liga otra vez a su justificación. La hoja Resumen dice cuánto del presupuesto sale de cada fuente, para revisar antes lo que pesa mucho y no viene de una base.',
   },
   {
+    icon: 'split',
+    title: 'Líneas que salen de otra partida',
+    desc: 'Hay partidas que no se miden: salen de otra. 8 m de cable por luminaria, una caja por mecanismo, dos manos de pintura por m² de tabique. En la medición, «Línea de otra partida» pide la partida y cuánto por cada unidad suya, y añade una línea que vale esa cantidad por el factor. Desde entonces la línea cambia sola cuando cambia la otra partida. Su marcador (el número con una ×) dice de dónde sale, lleva a esa partida y deja desvincularla. Para otro factor, escríbelo en su casilla; si escribes encima de la cantidad que viene de la otra partida, la línea se desvincula y conserva sus números.',
+  },
+  {
     icon: 'grip',
     title: 'Ordenar a mano',
     desc: 'Arrastra una partida por su asa (o un capítulo/subcapítulo del árbol) para cambiar el orden; en el menú ⋮ tienes Subir y Bajar. La numeración se rehace sola. Las líneas de medición se ordenan igual: por su asa, con Alt+↑/↓ o con Subir y Bajar de la barra de selección.',

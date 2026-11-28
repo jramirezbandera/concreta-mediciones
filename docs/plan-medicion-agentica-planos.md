@@ -456,6 +456,45 @@ Lo que cambia:
 4. **B4 · Los precios. Hecho el 2026-11-28** (abajo, «B4 hecho»): la fuente del
    precio, las operaciones de descompuesto y `buscar_base` para recursos.
 
+### Las mediciones derivadas, hechas (2026-11-28)
+
+La línea que vale k veces la cantidad de otra partida (§7.2, las «assemblies» del
+vídeo). **Sube el esquema a la versión 16.**
+
+- **El dato** (`core/medDerivada`): la línea lleva un `origen` de tipo `derivada`
+  con la partida de la que sale (su id) y el factor. Sus casillas llevan los dos
+  números, como cualquier línea, así que el parcial, el .bc3, la certificación y
+  la impresión no cambian.
+  - En una partida de una sola columna (Unidades), van multiplicados en `uds`, con
+    su operación («12×2»). En las demás, uno en `uds` y otro en la longitud: la
+    cantidad en `uds` si la partida de la que sale se cuenta, y el factor si se mide.
+- **La pone al día el store** (`store/derivadas`), no cada acción: un middleware
+  mira cada cambio de las partidas y deja las derivadas al día en ese mismo cambio.
+  Vale para una línea, un pegado, una medida sobre un plano, Deshacer, una carga y
+  el lote de un agente. En cadena (A sale de B, que sale de C), primero lo de abajo.
+- **Lo que no se calcula se queda con sus números y se dice:** la partida de la que
+  salía se borró, o es un círculo. Un círculo no se puede crear; puede aparecer al
+  mover una línea a la partida de la que sale.
+- **El agente:** `linea_derivada` (`ref`, `partida`, `factor`, `comentario`).
+  `partida` enseña cada línea con `derivada` y `validar` avisa de las que no se
+  calculan (`derivada/sin-partida`, `derivada/ciclo`).
+- **En la app:** «Línea de otra partida», en el pie de la medición, con un diálogo
+  que busca la partida y enseña lo que va a dar. El marcador de la línea (el número
+  con una ×) dice de dónde sale, lleva a la partida y la desvincula.
+- **Escribir en sus casillas:** en la del factor, lo cambia; en la de la cantidad,
+  que es de la otra partida, la desvincula.
+
+Lo que queda para después:
+
+- **Derivar de varias partidas a la vez** (la suma de tres) o de una parte de una
+  partida (solo las líneas de una planta): hoy, una línea por partida y la cantidad
+  entera.
+- **El factor en una partida de una sola columna** no se cambia en su casilla: se
+  borra la línea y se crea otra.
+- **Pegar una línea derivada** en otra partida la deja con sus números, sin vínculo;
+  duplicar la partida o mover la línea sí lo conserva.
+- **Lo derivado en el plan de medición** no lleva fila.
+
 ### B4 hecho (2026-11-28)
 
 De dónde sale cada precio, y el descompuesto al alcance del agente. Es §7. **Sube
@@ -511,7 +550,7 @@ Lo que queda para después:
   recurso cambiado va al recibo y al diario, pero no se guarda en la obra.
 - **Los recursos que no están en ninguna partida de la base** no se leen del .bc3
   (el importador solo guarda los de los descompuestos).
-- **La base de la empresa** (D5) y **las mediciones derivadas** (§7.2).
+- **La base de la empresa** (D5). Las mediciones derivadas (§7.2) ya están hechas.
 - **Líneas de porcentaje** y la descripción o la unidad de un recurso: en la app.
 
 ### B3 hecho (2026-11-27)
@@ -806,7 +845,8 @@ Lo que queda para después:
    - `plano_vista` con imagen;
    - el agente sobre PDF;
    - el diccionario de la oficina;
-   - las mediciones derivadas;
+   - las mediciones derivadas. **Hechas el 2026-11-28** (abajo, «Las mediciones
+     derivadas, hechas»);
    - exportar el plano marcado para la DF.
 
 Cada etapa que cambia el esquema (zonas, `tipo: 'cad'`, el origen-consulta, el plan y
