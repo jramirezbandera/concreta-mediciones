@@ -28,7 +28,16 @@ export function ZonasPlano({
   onGuardarNueva,
   onRenombrar,
   onQuitar,
+  destinos,
+  deHojas,
+  onCopiar,
 }: {
+  /** Las otras páginas del plano, a las que se pueden copiar las zonas de esta. */
+  destinos: readonly { n: number; titulo: string }[];
+  /** Un dibujo CAD: sus páginas se llaman hojas. */
+  deHojas: boolean;
+  /** Copia las zonas de esta página a esas; devuelve el problema, si lo hay. */
+  onCopiar: (paginas: number[]) => string | null;
   /** Las de esta página. */
   zonas: readonly Zona[];
   /** Se están pinchando las esquinas en el plano. */
@@ -47,11 +56,18 @@ export function ZonasPlano({
   const [nombre, setNombre] = useState('');
   const [problema, setProblema] = useState<string | null>(null);
   const ref = useRef<HTMLSpanElement>(null);
+  /** Copiar a otras hojas: las elegidas. `null` = no se está copiando. */
+  const [copiar, setCopiar] = useState<ReadonlySet<number> | null>(null);
+  const hoja = deHojas ? 'hoja' : 'página';
+  useEffect(() => {
+    if (!abierto) setCopiar(null);
+  }, [abierto]);
 
   // Al acabar de pinchar, el popover se abre para pedir el nombre.
   useEffect(() => {
     if (nombrando) {
       setAbierto(true);
+      setCopiar(null);
       setNombre('');
       setProblema(null);
     }
@@ -151,6 +167,63 @@ export function ZonasPlano({
                 </button>
               </div>
             </form>
+          ) : copiar ? (
+            <form
+              className={styles.zonaNueva}
+              onSubmit={(e) => {
+                e.preventDefault();
+                const p = onCopiar([...copiar].sort((a, b) => a - b));
+                setProblema(p);
+                if (!p) setAbierto(false);
+              }}
+            >
+              <span className={styles.zonaRotulo} id="zonas-copiar">
+                Copiar {n === 1 ? `la zona «${zonas[0]!.nombre}»` : `las ${n} zonas`} a…
+              </span>
+              <ul className={styles.capasLista} aria-labelledby="zonas-copiar">
+                {destinos.map((d) => (
+                  <li key={d.n}>
+                    <label className={styles.capasFila}>
+                      <input
+                        type="checkbox"
+                        checked={copiar.has(d.n)}
+                        onChange={(e) => {
+                          const s = new Set(copiar);
+                          if (e.target.checked) s.add(d.n);
+                          else s.delete(d.n);
+                          setCopiar(s);
+                          setProblema(null);
+                        }}
+                      />
+                      <span className={styles.capasNombre} title={d.titulo}>
+                        {deHojas ? 'Hoja' : 'Página'} {d.n}
+                        {d.titulo ? ` · ${d.titulo}` : ''}
+                      </span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+              {problema && (
+                <p className={styles.zonaProblema} role="alert">
+                  {problema}
+                </p>
+              )}
+              <div className={styles.capasAcciones}>
+                <button type="submit" className={styles.capasBtn} disabled={!copiar.size}>
+                  Copiar
+                </button>
+                <button
+                  type="button"
+                  className={styles.capasBtn}
+                  onClick={() => {
+                    setCopiar(null);
+                    setProblema(null);
+                  }}
+                >
+                  Cancelar
+                </button>
+              </div>
+            </form>
           ) : (
             <>
               <ul className={styles.capasLista} aria-label="Zonas">
@@ -209,6 +282,19 @@ export function ZonasPlano({
                       }}
                     >
                       <Icon name="plus" size={12} /> Marcar una zona
+                    </button>
+                  )}
+                  {!marcando && n > 0 && destinos.length > 0 && (
+                    <button
+                      type="button"
+                      className={styles.capasBtn}
+                      title={`Marca las mismas zonas en otra ${hoja} del plano`}
+                      onClick={() => {
+                        setProblema(null);
+                        setCopiar(new Set());
+                      }}
+                    >
+                      Copiar a otra {hoja}…
                     </button>
                   )}
                 </div>

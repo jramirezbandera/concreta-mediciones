@@ -100,6 +100,14 @@ export interface DocCad extends DocPdf {
   hoja(n: number): number | null;
   /** Un rectángulo de la página, en coordenadas del dibujo (para una consulta). */
   cajaDibujo(n: number, a: Punto, b: Punto): Caja;
+  /** Lo que hay que mover unas zonas de la página `de` (sus rectángulos, del
+   *  dibujo) para copiarlas a la página `a` (`core/zonasCopiar`); `null` si el
+   *  dibujo no tiene hojas o alguna cae fuera de la hoja de destino. `como: 'marco'` = el dibujo no lo confirma. */
+  desplazamientoZonas(
+    cajas: readonly Caja[],
+    de: number,
+    a: number,
+  ): { d: [number, number]; como: 'dibujo' | 'marco'; otras: number } | null;
   /** [v17] Al revés: un rectángulo del dibujo, en puntos de la página `n`. */
   cajaPagina(n: number, caja: Caja): Caja;
   /** La unidad del dibujo que da esa escala en la página (`mPorUnidad`, m por

@@ -12,7 +12,7 @@ import { leerZona, mismoPlano, problemaNombre, type Zona } from '../../core/zona
 import type { ObraSlice, ObraState } from '../obraStore';
 import { structural } from './estructuraSlice';
 
-type ZonasActions = Pick<ObraState, 'ponerZona' | 'quitarZona'>;
+type ZonasActions = Pick<ObraState, 'ponerZona' | 'ponerZonas' | 'quitarZona'>;
 
 /** Las otras zonas del mismo plano que `z`. */
 const delMismoPlano = (zonas: readonly Zona[], z: Zona) =>
@@ -33,6 +33,35 @@ export const createZonasSlice: ObraSlice<ZonasActions> = (set, get) => ({
       }),
     );
     return { ok: true };
+  },
+
+  ponerZonas: (raws) => {
+    const todas = [...(get().zonas ?? [])];
+    const nuevas: Zona[] = [];
+    const saltadas: { nombre: string; mensaje: string }[] = [];
+    for (const raw of raws) {
+      const z = leerZona(raw);
+      if (!z) {
+        saltadas.push({ nombre: String((raw as { nombre?: unknown })?.nombre ?? ''), mensaje: 'la zona no está bien escrita' });
+        continue;
+      }
+      const problema = todas.some((x) => x.id === z.id)
+        ? 'ya hay una zona con ese id'
+        : problemaNombre(z.nombre, delMismoPlano(todas, z), z.id, z.hoja);
+      if (problema) {
+        saltadas.push({ nombre: z.nombre, mensaje: problema });
+        continue;
+      }
+      todas.push(z);
+      nuevas.push(z);
+    }
+    if (nuevas.length)
+      structural(() =>
+        set((s) => {
+          s.zonas = [...(s.zonas ?? []), ...nuevas];
+        }),
+      );
+    return { puestas: nuevas.length, saltadas };
   },
 
   quitarZona: (id) => {

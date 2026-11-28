@@ -622,6 +622,15 @@ function aplicarUna(t: Tienda, op: OperacionAgente): Omit<ReciboLote, 'indice' |
       st.quitarZona(z.id);
       return aplicada(`Zona «${z.nombre}»`, `quitada de ${z.plano.nombre} · las medidas hechas con ella conservan su rectángulo`);
     }
+    case 'zonas_copiar': {
+      const etiqueta = `Zonas de la hoja ${op.de}`;
+      const que = 'copiar las zonas a otra hoja';
+      if (!op.leidas?.length) return noEncontrada(etiqueta, que, `no se ha leído el plano ${op.plano}`);
+      const r = st.ponerZonas(op.leidas);
+      const saltadas = r.saltadas.map((s) => `«${s.nombre}»: ${s.mensaje}`).join('; ');
+      if (!r.puestas) return omitida(etiqueta, que, saltadas);
+      return aplicada(etiqueta, `${op.detalle ?? ''}${saltadas ? ` · sin copiar: ${saltadas}` : ''}`);
+    }
     case 'linea_derivada': {
       const que = 'añadir una línea derivada';
       const x = partida(op.ref, que);

@@ -20,6 +20,7 @@ import { medir } from '../../core/cadMedir';
 import { aDibujo, aPagina, mPorPunto, paginasCad, type PaginaCad } from '../../core/cadPagina';
 import { TOPES_CAD } from '../../core/planoDatos';
 import type { Caja } from '../../core/planoGeom';
+import { desplazamientoEntreHojas } from '../../core/zonasCopiar';
 import type { Punto } from '../../core/types';
 import { esDwg, leerDwg } from '../../vendor/cad/dwg/lector';
 import type { DibujoDxf } from '../../vendor/cad/dxf/aplanar';
@@ -368,6 +369,19 @@ export function abrirCad(datos: ArrayBuffer): DocCad {
       };
     },
     hoja: (n) => (dibujo.hojas.length && paginas[n - 1] ? n : null),
+    desplazamientoZonas(cajas, de, a) {
+      if (!dibujo.hojas.length) return null;
+      const r = desplazamientoEntreHojas(dibujo, cajas, de, a);
+      if (!r.ok || r.como === 'dado') return null;
+      // Una hoja de otro tamaño (la leyenda): si alguna cae fuera, no se copian.
+      const h = dibujo.hojas.find((x) => x.n === a)!.caja;
+      const cabe = cajas.every((c) => {
+        const x = (c[0] + c[2]) / 2 + r.d[0];
+        const y = (c[1] + c[3]) / 2 + r.d[1];
+        return x >= h[0] && x <= h[2] && y >= h[1] && y <= h[3];
+      });
+      return cabe ? { d: r.d, como: r.como, otras: r.otras.length } : null;
+    },
     cajaPagina(n, caja) {
       const p = pagina(n);
       const a = aPagina(p, caja[0], caja[1]);

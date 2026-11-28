@@ -663,7 +663,7 @@ export const ORDENES: Orden[] = [
       'y el descompuesto se cambia con descompuesto_agregar, descompuesto_editar y descompuesto_quitar. ' +
       'Las cantidades que salen de un DWG o un DXF se escriben con medir_en_plano (el plano y la consulta), no con agregar_lineas. ' +
       'Lo que sale de otra partida (8 m de cable por luminaria) se escribe con linea_derivada, que la sigue cuando cambia. ' +
-      'Las zonas con nombre de un dibujo («Vivienda A») se marcan con zona y se quitan con zona_borrar; una consulta las nombra con «zona», y desglose: "zona" escribe una línea por zona. ' +
+      'Las zonas con nombre de un dibujo («Vivienda A») se marcan con zona, se copian a las demás hojas con zonas_copiar y se quitan con zona_borrar; una consulta las nombra con «zona», y desglose: "zona" escribe una línea por zona. ' +
       'Con plan de medición: plan_fila propone una fila, el técnico la aprueba en la app, medir_fila la mide y comprobar la mide por otro método.',
     entrada: obj(
       {
@@ -1032,7 +1032,7 @@ export const ORDENES: Orden[] = [
     nombre: 'zonas',
     descripcion:
       'Las zonas con nombre de la obra («Nave norte», «Vivienda B», «Planta baja»): de qué plano son, su hoja y su rectángulo. Una consulta las nombra con «zona» en vez de dar «dentro», y desglose: "zona" reparte una medida en una línea por zona. ' +
-      'Se marcan con la operación zona de editar (o el técnico, en el visor de la app) y se quitan con zona_borrar. Con «plano», solo las de ese dibujo. No escribe nada.',
+      'Se marcan con la operación zona de editar (o el técnico, en el visor de la app), se copian de una hoja a otras con zonas_copiar y se quitan con zona_borrar. Con «plano», solo las de ese dibujo. No escribe nada.',
     entrada: obj({ obra: OBRA, plano: PLANO }, ['obra']),
     soloLectura: true,
     ejecutar: (a) => {

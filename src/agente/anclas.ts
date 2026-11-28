@@ -84,6 +84,7 @@ export function anclar(st: St, op: OperacionAgente): Ancla {
     case 'editar_obra':
     case 'zona': // la zona va ya hecha, con su id
     case 'zona_borrar': // por su id o su nombre; el motor la busca
+    case 'zonas_copiar': // las copias van ya hechas, con su id
     case 'plan_borrar_fila': // las filas del plan van por su id, que no cambia
     case 'medir_fila':
     case 'comprobar':

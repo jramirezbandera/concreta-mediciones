@@ -246,10 +246,17 @@ Una zona es un rectángulo del dibujo con nombre, guardado en la obra: «Viviend
 { "op": "zona", "nombre": "Planta alta", "plano": "D:/Obras/Reforma/planos/proyecto.dwg", "hoja": 5 }
 { "op": "zona", "zona": "Vivienda A", "nombre": "Vivienda 1A", "plano": "D:/Obras/Reforma/planos/proyecto.dwg", "caja": [120.5, 30, 161, 58] }
 { "op": "zona_borrar", "zona": "Vivienda 1A" }
+{ "op": "zonas_copiar", "plano": "D:/Obras/Reforma/planos/proyecto.dwg", "de": 8, "a": [9, 10, 11, 12] }
+{ "op": "zonas_copiar", "plano": "D:/Obras/Reforma/planos/proyecto.dwg", "de": 8, "a": 11, "desplazamiento": [132.5, 0], "sufijo": " · saneamiento" }
 ```
 
 - **`zona`** marca una zona en un dibujo: `nombre`, `plano` y `caja` (un rectángulo en coordenadas del dibujo, las de `plano_inventario` y `medir`) o `hoja` sola (la hoja entera). La hoja, si no la dices, es la que contiene la zona. Con `zona` (su id o su nombre, y `hoja` si el nombre está en varias) la cambia.
-- **El nombre no se repite en la misma hoja.** Sí en otras: un DWG suele copiar la misma planta en la hoja de cada oficio (distribución, electricidad, fontanería), y «Vivienda 1A» se marca en cada una. Una consulta con `hoja` toma la zona de esa hoja; sin `hoja`, si el nombre está en varias, se pide. Una revisión del dibujo con el mismo nombre de fichero conserva sus zonas.
+- **El nombre no se repite en la misma hoja.** Sí en otras: un DWG suele copiar la misma planta en la hoja de cada oficio (distribución, electricidad, fontanería), y «Vivienda 1A» se marca en cada una (con `zonas_copiar`, abajo). Una consulta con `hoja` toma la zona de esa hoja; sin `hoja`, si el nombre está en varias, se pide. Una revisión del dibujo con el mismo nombre de fichero conserva sus zonas.
+- **`zonas_copiar`** marca las zonas de una hoja (`de`) en otras (`a`, una hoja o varias), con el mismo nombre: se marcan una vez, en la hoja de distribución, y se copian a la de cada oficio. Con `zonas` (nombres o ids), solo esas. Las mueve lo que la planta se mueve de una hoja a otra, y lo saca solo: de los marcos de las hojas y de buscar en la otra hoja lo que hay dentro de las zonas (muros, carpinterías). El recibo dice, hoja a hoja, el desplazamiento y cómo salió:
+  - «comprobado con el dibujo»: la planta está ahí.
+  - «SIN COMPROBAR»: en esa hoja no está lo que hay en las zonas (es otra planta, un alzado, la leyenda). Van en el mismo sitio de la hoja: míralas con `plano_vista`, y si no valen, quítalas.
+  - «la planta está también a […]»: la hoja trae la planta más de una vez (fontanería y saneamiento, una al lado de otra). Las zonas van en la que está en el mismo sitio que en la de origen; las de la otra se marcan con otro `zonas_copiar`, con ese `desplazamiento` ([dx, dy], en unidades del dibujo, desde las zonas de `de`) y un `sufijo` para el nombre, que en una hoja no se repite.
+  - La zona que ya tiene su nombre en la hoja de destino no se copia otra vez.
 - **Míralas antes de medir con ellas:** `plano_vista` con `obra` y la hoja. Las hojas de un oficio no siempre repiten la planta en el mismo sitio, y algunas llevan dos plantas (saneamiento y fontanería, una al lado de otra).
 - **Una vivienda que no es un rectángulo** (en L, o con un entrante de la otra) se marca con dos rectángulos que se pisan: lo que cae en los dos va a la zona marcada antes. Marca primero la que entra en la otra.
 - **De dónde sacar el rectángulo:** el marco de una hoja (`plano_inventario`), un recinto que la contiene (`medir` con `area`), o los rótulos de la planta (`plano_textos`). Si no está claro dónde acaba una vivienda, pregúntale al técnico: también las puede marcar él en el visor, con dos clics.

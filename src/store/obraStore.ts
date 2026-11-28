@@ -824,6 +824,12 @@ export interface ObraState extends ObraData {
   /** Crea una zona o la cambia (por su id). El nombre es único en su plano: si
    *  ya lo tiene otra, no hace nada y dice por qué. UN paso de Deshacer. */
   ponerZona: (zona: Zona) => { ok: true } | { ok: false; mensaje: string };
+  /** Añade varias zonas nuevas de una vez (las copias de una hoja en otra). La
+   *  que repite un nombre en su hoja se salta, y se dice. UN paso de Deshacer. */
+  ponerZonas: (zonas: readonly Zona[]) => {
+    puestas: number;
+    saltadas: { nombre: string; mensaje: string }[];
+  };
   /** Quita una zona. Las medidas hechas con ella conservan su rectángulo. */
   quitarZona: (id: string) => void;
 

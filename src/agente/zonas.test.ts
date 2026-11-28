@@ -168,6 +168,135 @@ describe('marcar zonas', () => {
   });
 });
 
+describe('copiar las zonas a otra hoja', () => {
+  /** Una planta de 10 × 8 m con un tabique y un enchufe, movida (dx, dy). */
+  const planta = (dx: number, dy: number): EntidadPrueba[] => [
+    linea('MURO', 5 + dx, 5 + dy, 15 + dx, 5 + dy),
+    linea('MURO', 15 + dx, 5 + dy, 15 + dx, 13 + dy),
+    linea('MURO', 15 + dx, 13 + dy, 5 + dx, 13 + dy),
+    linea('MURO', 5 + dx, 13 + dy, 5 + dx, 5 + dy),
+    linea('TABIQUE', 9 + dx, 5 + dy, 9 + dx, 10.5 + dy),
+    linea('TABIQUE', 5 + dx, 9 + dy, 8.2 + dx, 9 + dy),
+  ];
+  /* Tres hojas con la misma planta: en la 2, en el mismo sitio; en la 3, en otro.
+     La hoja 2 es la de electricidad: un enchufe en cada vivienda. */
+  const TRES: EntidadPrueba[] = [
+    rectangulo('formato', 0, 0, 38.5, 28.3),
+    rectangulo('formato', 50, 0, 88.5, 28.3),
+    rectangulo('formato', 100, 0, 138.5, 28.3),
+    ...planta(0, 0),
+    ...planta(50, 0),
+    ...planta(105, 2),
+    inserto('ELEC', 'ENCH16', 57, 7),
+    inserto('ELEC', 'ENCH16', 62, 7),
+  ];
+  const marcarDos = () =>
+    editar([
+      { op: 'zona', nombre: 'Vivienda A', plano, caja: [4, 4, 9, 14] },
+      { op: 'zona', nombre: 'Vivienda B', plano, caja: [9, 4, 16, 14] },
+    ]);
+
+  it('las de una hoja van a las otras, movidas lo que se mueve la planta', () => {
+    escribirPlano(TRES);
+    marcarDos();
+    const [r] = editar([{ op: 'zonas_copiar', plano, de: 1, a: [2, 3] }]);
+    expect(r).toMatchObject({ status: 'aplicada', label: 'Zonas de la hoja 1' });
+    expect(r!.detail).toContain('hoja 2: «Vivienda A», «Vivienda B» · desplazamiento [50; 0], comprobado con el dibujo');
+    expect(r!.detail).toContain('hoja 3: «Vivienda A», «Vivienda B» · desplazamiento [105; 2], comprobado con el dibujo');
+    expect(zonas().map((z) => [z.nombre, z.hoja, z.caja])).toEqual([
+      ['Vivienda A', 1, [4, 4, 9, 14]],
+      ['Vivienda B', 1, [9, 4, 16, 14]],
+      ['Vivienda A', 2, [54, 4, 59, 14]],
+      ['Vivienda B', 2, [59, 4, 66, 14]],
+      ['Vivienda A', 3, [109, 6, 114, 16]],
+      ['Vivienda B', 3, [114, 6, 121, 16]],
+    ]);
+    expect(new Set(zonas().map((z) => z.id)).size).toBe(6);
+    expect(zonas()[2]!.plano).toEqual(zonas()[0]!.plano);
+    // Ya se mide en la copia.
+    const m = ejecutar('medir', {
+      plano,
+      obra: fichero,
+      que: 'recuento',
+      bloque: 'ENCH16',
+      zona: 'Vivienda B',
+      hoja: [2],
+    }) as unknown as { cantidad: number };
+    expect(m.cantidad).toBe(1);
+  });
+
+  it('en el mismo lote que las marca; solo algunas; a una hoja suelta', () => {
+    escribirPlano(TRES);
+    editar([
+      { op: 'zona', nombre: 'Vivienda A', plano, caja: [4, 4, 9, 14] },
+      { op: 'zona', nombre: 'Vivienda B', plano, caja: [9, 4, 16, 14] },
+      { op: 'zonas_copiar', plano, de: 1, a: 2, zonas: ['vivienda b'] },
+    ]);
+    expect(zonas().map((z) => [z.nombre, z.hoja])).toEqual([
+      ['Vivienda A', 1],
+      ['Vivienda B', 1],
+      ['Vivienda B', 2],
+    ]);
+    const mal = editarObra(fichero, [{ op: 'zonas_copiar', plano, de: 1, a: 2, zonas: ['Nave'] }]);
+    expect(!mal.ok && mal.mensaje).toContain('no hay zona «Nave» en la hoja 1: las suyas son «Vivienda A», «Vivienda B»');
+  });
+
+  it('la que ya está en la hoja de destino no se copia otra vez', () => {
+    escribirPlano(TRES);
+    marcarDos();
+    editar([{ op: 'zonas_copiar', plano, de: 1, a: 2, zonas: ['Vivienda A'] }]);
+    const [r] = editar([{ op: 'zonas_copiar', plano, de: 1, a: 2 }]);
+    expect(r!.detail).toContain('hoja 2: «Vivienda B»');
+    expect(r!.detail).toContain('ya estaban: «Vivienda A»');
+    expect(zonas()).toHaveLength(4);
+    const nada = editarObra(fichero, [{ op: 'zonas_copiar', plano, de: 1, a: 2 }]);
+    expect(!nada.ok && nada.mensaje).toContain('no hay nada que copiar');
+    expect(zonas()).toHaveLength(4);
+  });
+
+  it('si la otra hoja no se parece, van por los marcos y se dice que no está comprobado', () => {
+    marcar(); // el dibujo de siempre: en la hoja 2 solo hay un enchufe
+    const [r] = editar([{ op: 'zonas_copiar', plano, de: 1, a: [2] }]);
+    expect(r!.detail).toContain('desplazamiento [50; 0], el de los marcos, SIN COMPROBAR');
+    expect(zonas()[2]).toMatchObject({ nombre: 'Vivienda A', hoja: 2, caja: [52, 1, 68, 20] });
+  });
+
+  it('con un desplazamiento dado y un sufijo: la otra planta de la misma hoja', () => {
+    escribirPlano(TRES);
+    marcarDos();
+    const [r] = editar([
+      { op: 'zonas_copiar', plano, de: 1, a: 1, desplazamiento: [18, 0], sufijo: ' · saneamiento' },
+    ]);
+    expect(r!.detail).toContain('desplazamiento [18; 0], el dado');
+    expect(zonas().slice(2).map((z) => [z.nombre, z.hoja, z.caja])).toEqual([
+      ['Vivienda A · saneamiento', 1, [22, 4, 27, 14]],
+      ['Vivienda B · saneamiento', 1, [27, 4, 34, 14]],
+    ]);
+    const forma = (op: object) => {
+      const x = editarObra(fichero, [{ op: 'zonas_copiar', plano, ...op }]);
+      return x.ok ? '' : `${x.mensaje} ${JSON.stringify('errores' in x ? x.errores : '')}`;
+    };
+    expect(forma({ de: 1, a: 1 })).toContain('para copiar dentro de la misma hoja, di el «desplazamiento»');
+    expect(forma({ de: 1, a: [2, 3], desplazamiento: [1, 0] })).toContain('«a» es una sola hoja');
+    expect(forma({ de: 1, a: 9 })).toContain('no tiene hoja 9');
+    expect(forma({ de: 3, a: 2 })).toContain('la hoja 3 de proyecto.dxf no tiene zonas');
+    expect(forma({ de: 1, a: 2, desplazamiento: [500, 0] })).toContain('cae fuera de la hoja 2');
+  });
+
+  it('el diario repite las copias con sus ids, sin el dibujo', () => {
+    escribirPlano(TRES);
+    marcarDos();
+    const antes = obra().data;
+    expect(editarObra(fichero, [{ op: 'zonas_copiar', plano, de: 1, a: [2, 3] }], { autor: { sesion: 's1' } }).ok).toBe(true);
+    const nombres = readdirSync(carpetaDiario(fichero)).sort();
+    const e = leerEntrada(readFileSync(join(carpetaDiario(fichero), nombres.at(-1)!), 'utf8'));
+    rmSync(plano);
+    const rep = repetirCadena(antes, [e!]);
+    expect(rep.ok).toBe(true);
+    if (rep.ok) expect(rep.data.zonas).toEqual(zonas());
+  });
+});
+
 describe('medir con zonas', () => {
   it('medir con obra y zona acota a la zona, y da el reparto por zona', () => {
     marcar();

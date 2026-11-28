@@ -29,7 +29,7 @@ Si `unidades.seguro` es false, pregunta las unidades al técnico antes de seguir
 
 **Las zonas.** Si una hoja tiene varias viviendas o naves, o el técnico certifica por zonas, márcalas antes del plan con la operación `zona` (guía general, «Las zonas»): las filas nombran la zona y las líneas salen una por zona con `desglose: "zona"`. Si no sabes dónde acaba cada una, pregúntalo en la ronda de criterios.
 
-- Márcalas en cada hoja donde vayas a medir (distribución, falsos techos, electricidad…), con el mismo nombre.
+- Márcalas en una hoja (la de distribución) y cópialas a las demás donde vayas a medir (falsos techos, electricidad…) con `zonas_copiar`: llevan el mismo nombre y van donde está la planta en cada hoja. Lee su recibo: dice en cuáles lo ha comprobado con el dibujo, en cuáles no, y qué hojas traen la planta dos veces.
 - Compruébalas antes del plan: el reparto por zona de `medir` (`porZona`) tiene que dar algo razonable en cada vivienda. Que todo caiga en una, o «Fuera de las zonas», es que la zona está mal puesta en esa hoja: míralo con `plano_vista`.
 
 ### 2. Los criterios, en una sola ronda

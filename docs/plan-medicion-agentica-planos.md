@@ -549,8 +549,8 @@ Lo que no sale del plano, y queda para después:
 - **Un recinto partido en dos** (el salón-cocina de 1A) impide comprobar la vivienda
   por la superficie escrita.
 - **Marcar las mismas zonas en cinco hojas** es repetirlas a mano con otro
-  desplazamiento: falta «copiar las zonas a otra hoja». Y la hoja de fontanería lleva
-  dos plantas, una al lado de otra.
+  desplazamiento. **Hecho** (abajo, «Copiar las zonas a otra hoja»). Y la hoja de
+  fontanería lleva dos plantas, una al lado de otra.
 - **Una vivienda que no es un rectángulo** se resolvió con dos zonas que se pisan (la
   primera gana). Vale, pero no es evidente.
 - **Una vez el panel de Planos se cerró** al llegar un cambio de Claude. No se ha
@@ -589,6 +589,37 @@ Lo que queda para después:
   cada vivienda): hoy las propone el agente o las marca el técnico.
 - **Certificar por zonas:** las líneas llevan su zona, pero la certificación no
   las agrupa.
+
+### Copiar las zonas a otra hoja (2026-11-28)
+
+Lo que más costó en la prueba de punta a punta: las dos viviendas, marcadas a mano en
+cinco hojas. Ahora se marcan en una y se copian. **No cambia el esquema:** una copia
+es una zona más.
+
+- **Cuánto se mueven** (`core/zonasCopiar`): lo que la planta se mueve de una hoja a
+  la otra. Sale de los marcos (de esquina a esquina) y del dibujo: lo que hay dentro
+  de las zonas se busca en la otra hoja por su forma, y cada pareja de iguales vota
+  por lo que la separa. Si el de los marcos sale también del dibujo, es ese; si no, el
+  más votado; si el dibujo no dice nada, el de los marcos, y se avisa.
+- **En el DWG de la prueba** (14 hojas, un marco cada 40 m): de la hoja 8 a la 9 y a
+  la 12, el de los marcos, comprobado. Las hojas 10, 11 y 13 traen la planta dos veces
+  (la segunda, 12,5 m a la derecha): las zonas van en la primera y se dice dónde está
+  la otra. La 1 (situación) no se parece: sin comprobar. La 14 (la leyenda, más
+  pequeña): no se copian, caen fuera. Todo, en 0,2 s.
+- **El agente:** la operación `zonas_copiar` (`plano`, `de`, `a`, y `zonas` para copiar
+  solo algunas). Con `desplazamiento` y `sufijo` marca la segunda planta de una hoja
+  («Vivienda 1A · saneamiento»). El recibo dice, hoja a hoja, qué desplazamiento usó
+  y si lo confirma el dibujo. La que ya tiene su nombre en la hoja de destino no se
+  repite.
+- **En la app:** «Copiar a otra hoja…» en la lista de zonas del visor: se eligen las
+  hojas y se copian en un paso de Deshacer (`ponerZonas`). En un PDF van en el mismo
+  sitio de la página.
+
+Lo que queda para después:
+
+- **Mover o estirar una zona en el visor:** una copia que cae mal se quita y se marca
+  a mano.
+- **La segunda planta de una hoja, desde el visor:** hoy solo la marca el agente.
 
 ### C3 hecho (2026-11-28)
 

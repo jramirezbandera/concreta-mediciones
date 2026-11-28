@@ -34,6 +34,8 @@ import {
   zonasDelDibujo,
   type Zona,
 } from '../core/zonas';
+import { copiarZonasAHoja } from '../core/zonasCopiar';
+import { cifra } from '../core/planoGeom';
 import { buscarTextos, medir } from '../core/cadMedir';
 import type { FilaPlan, PlanoFila } from '../core/planMedicion';
 import { rawUuid } from '../core/id';
@@ -422,6 +424,93 @@ export function prepararZona(
       caja,
     },
   };
+}
+
+/**
+ * Las zonas de una hoja, copiadas a otras (`zonas_copiar`): lee el dibujo, saca
+ * de él lo que la planta se mueve de una hoja a otra (`core/zonasCopiar`) y
+ * prepara las copias, con su id. La que ya tiene su nombre en la hoja de
+ * destino no se copia otra vez. `detalle` cuenta, hoja a hoja, qué se copió,
+ * con qué desplazamiento y si el dibujo lo confirma.
+ */
+export function prepararCopiaZonas(
+  ficheroObra: string,
+  op: {
+    plano: string;
+    de: number;
+    a: readonly number[];
+    zonas?: readonly string[];
+    desplazamiento?: [number, number];
+    sufijo?: string;
+  },
+  zonas: readonly Zona[],
+): { ok: true; copias: Zona[]; detalle: string } | { ok: false; mensaje: string } {
+  const l = leerPlanoCad(op.plano);
+  if (!l.ok) return { ok: false, mensaje: l.mensaje };
+  const ref = { nombre: basename(l.fichero), huella: l.huella };
+  const hojas = l.dibujo.hojas;
+  for (const h of [op.de, ...op.a])
+    if (!hojas.some((x) => x.n === h))
+      return { ok: false, mensaje: `${ref.nombre} no tiene hoja ${h} (tiene ${hojas.length}: míralas con plano_inventario)` };
+  const delDibujo = zonasDelDibujo(zonas, ref);
+  let origen = delDibujo.filter((z) => z.hoja === op.de);
+  if (!origen.length)
+    return { ok: false, mensaje: `la hoja ${op.de} de ${ref.nombre} no tiene zonas (míralas con zonas)` };
+  if (op.zonas) {
+    const elegidas: Zona[] = [];
+    for (const n of op.zonas) {
+      const z = origen.find((x) => x.id === n) ?? origen.find((x) => x.nombre.trim().toLowerCase() === n.toLowerCase());
+      if (!z)
+        return {
+          ok: false,
+          mensaje: `no hay zona «${n}» en la hoja ${op.de}: las suyas son ${origen.map((x) => `«${x.nombre}»`).join(', ')}`,
+        };
+      if (!elegidas.includes(z)) elegidas.push(z);
+    }
+    origen = elegidas;
+  }
+  const ruta = rutaDesdeObra(ficheroObra, l.fichero);
+  const plano = { ...ref, ...(ruta ? { ruta } : {}) };
+  const par = (d: readonly number[]) => `[${cifra(d[0]!)}; ${cifra(d[1]!)}]`;
+  const todas = [...delDibujo];
+  const copias: Zona[] = [];
+  const partes: string[] = [];
+  for (const a of op.a) {
+    const r = copiarZonasAHoja(l.dibujo, origen, op.de, a, {
+      id: () => `z${rawUuid().replace(/-/g, '').slice(0, 8)}`,
+      plano,
+      ...(op.desplazamiento ? { desplazamiento: op.desplazamiento } : {}),
+      ...(op.sufijo ? { sufijo: op.sufijo } : {}),
+    });
+    if (!r.ok) return { ok: false, mensaje: r.mensaje };
+    const nuevas: Zona[] = [];
+    const yaEstaban: string[] = [];
+    for (const z of r.copias) {
+      if (problemaNombre(z.nombre, todas, undefined, z.hoja)) yaEstaban.push(z.nombre);
+      else {
+        nuevas.push(z);
+        todas.push(z);
+      }
+    }
+    copias.push(...nuevas);
+    const como =
+      r.como === 'dado'
+        ? `desplazamiento ${par(r.d)}, el dado`
+        : r.como === 'dibujo'
+          ? `desplazamiento ${par(r.d)}, comprobado con el dibujo`
+          : `desplazamiento ${par(r.d)}, el de los marcos, SIN COMPROBAR: lo que hay en las zonas no está en la hoja ${a}. Míralas con plano_vista`;
+    const otras = r.otras.length
+      ? ` · la planta está también a ${r.otras.map(par).join(' y ')} (la hoja la trae más de una vez): esas se marcan con otro zonas_copiar, con «desplazamiento» y «sufijo»`
+      : '';
+    partes.push(
+      `hoja ${a}: ${nuevas.length ? nuevas.map((z) => `«${z.nombre}»`).join(', ') : 'ninguna'}` +
+        (nuevas.length ? ` · ${como}${otras}` : '') +
+        (yaEstaban.length ? ` · ya estaban: ${yaEstaban.map((n) => `«${n}»`).join(', ')}` : ''),
+    );
+  }
+  if (!copias.length)
+    return { ok: false, mensaje: `no hay nada que copiar: ${partes.join(' | ')}` };
+  return { ok: true, copias, detalle: partes.join(' | ') };
 }
 
 const lista = (l: readonly string[] | undefined) =>

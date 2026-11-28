@@ -32,6 +32,7 @@ import {
   comprobarParaObra,
   medirFilaParaObra,
   medirParaObra,
+  prepararCopiaZonas,
   prepararZona,
   planoDeFila,
 } from './medirEnPlano';
@@ -156,7 +157,7 @@ export function editarObra(
     return zonas;
   };
   for (const [i, op] of lectura.ops.entries()) {
-    if (op.op === 'zona' || op.op === 'zona_borrar' || op.op === 'plan_fila' || op.op === 'medir_en_plano' || op.op === 'medir_fila') {
+    if (op.op === 'zona' || op.op === 'zona_borrar' || op.op === 'zonas_copiar' ||op.op === 'plan_fila' || op.op === 'medir_en_plano' || op.op === 'medir_fila') {
       const zs = zonasAhora();
       if (typeof zs === 'string') return noPreparada(i, op.op, zs);
     }
@@ -165,6 +166,13 @@ export function editarObra(
       if (!r.ok) return noPreparada(i, op.op, r.mensaje);
       zonas = [...zonas!.filter((z) => z.id !== r.zona.id), r.zona];
       ops.push({ ...op, leida: r.zona });
+      continue;
+    }
+    if (op.op === 'zonas_copiar') {
+      const r = prepararCopiaZonas(fichero, op, zonas!);
+      if (!r.ok) return noPreparada(i, op.op, r.mensaje);
+      zonas = [...zonas!, ...r.copias];
+      ops.push({ ...op, leidas: r.copias, detalle: r.detalle });
       continue;
     }
     if (op.op === 'zona_borrar') {

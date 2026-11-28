@@ -35,7 +35,9 @@
        hoja entera) y `zona_borrar` lo quita. `agente/editar` lee el dibujo y le
        pega la zona ya hecha (`leida`), con su id. Una consulta puede nombrar una
        zona (`zona`) en vez de dar su `dentro`, y `desglose: "zona"` reparte una
-       medida en una línea por zona.
+       medida en una línea por zona. `zonas_copiar` marca las de una hoja en
+       otras: `agente/editar` saca del dibujo cuánto se mueven
+       (`core/zonasCopiar`) y pega las copias ya hechas (`leidas`).
      · Las mediciones derivadas: `linea_derivada` escribe una línea que vale
        `factor` veces la cantidad de otra partida, y que la sigue cuando cambia.
    =========================================================================== */
@@ -116,6 +118,7 @@ export const OP_KINDS_AGENTE = [
   'linea_derivada',
   'zona',
   'zona_borrar',
+  'zonas_copiar',
 ] as const;
 
 /** Los tipos de un recurso nuevo (un porcentaje no es un recurso). */
@@ -350,7 +353,25 @@ export type OperacionAgente =
       /** La zona ya preparada, con su id (la pone `agente/editar`). */
       leida?: Zona;
     }
-  | { op: 'zona_borrar'; zona: string };
+  | { op: 'zona_borrar'; zona: string }
+  | {
+      op: 'zonas_copiar';
+      /** Ruta absoluta del .dwg o .dxf. */
+      plano: string;
+      /** La hoja de la que se copian. */
+      de: number;
+      /** La hoja, o las hojas, a las que van. */
+      a: number[];
+      /** Solo estas (su nombre o su id). Sin él, todas las de la hoja. */
+      zonas?: string[];
+      /** [dx, dy], en unidades del dibujo. Sin él, sale de los marcos y del dibujo. */
+      desplazamiento?: [number, number];
+      /** Lo que se añade al nombre de cada copia (« · saneamiento»). */
+      sufijo?: string;
+      /** Las copias ya preparadas y cómo salieron (las pone `agente/editar`). */
+      leidas?: Zona[];
+      detalle?: string;
+    };
 
 /** Error de forma de una op del lote: cuál (desde 0) y por qué. */
 export interface ErrorForma {
@@ -511,6 +532,7 @@ const CAMPOS: Record<OpAgenteKind, readonly string[]> = {
   linea_derivada: ['ref', 'partida', 'factor', 'comentario', 'forzar'],
   zona: ['zona', 'nombre', 'plano', 'hoja', 'caja'],
   zona_borrar: ['zona'],
+  zonas_copiar: ['plano', 'de', 'a', 'zonas', 'desplazamiento', 'sufijo'],
 };
 
 /** Lo que pega `agente/editar` a cada op, que solo vale en el diario. */
@@ -522,6 +544,7 @@ const INTERNOS: Partial<Record<OpAgenteKind, readonly string[]>> = {
   comprobar: ['resultado'],
   descompuesto_agregar: ['leido'],
   zona: ['leida'],
+  zonas_copiar: ['leidas', 'detalle'],
 };
 
 /** ¿Ruta absoluta? (Windows o POSIX; sin `node:path`: esto corre también en la app.) */
@@ -927,6 +950,58 @@ function leerUna(raw: unknown, interno: boolean): OperacionAgente {
     }
     case 'zona_borrar':
       return { op, zona: texto(o, 'zona')!.trim() };
+    case 'zonas_copiar': {
+      const plano = texto(o, 'plano')!;
+      if (!esAbsoluta(plano)) throw new Forma(`«plano» tiene que ser una ruta absoluta (${plano})`);
+      const de = entero(o, 'de');
+      // Una hoja suelta vale por una lista de una.
+      const aDado = typeof o.a === 'number' ? [o.a] : o.a;
+      if (
+        !Array.isArray(aDado) ||
+        !aDado.length ||
+        aDado.length > 100 ||
+        !aDado.every((x) => Number.isInteger(x) && (x as number) >= 1)
+      )
+        throw new Forma('«a» tiene que ser una hoja o una lista de hojas (enteros desde 1)');
+      const a = [...new Set(aDado as number[])];
+      let zonas: string[] | undefined;
+      if (o.zonas !== undefined && o.zonas !== null) {
+        if (
+          !Array.isArray(o.zonas) ||
+          !o.zonas.length ||
+          o.zonas.length > TOPES_ZONAS.zonas ||
+          !o.zonas.every((x) => typeof x === 'string' && x.trim())
+        )
+          throw new Forma('«zonas» tiene que ser una lista de nombres (o ids) de zonas');
+        zonas = (o.zonas as string[]).map((x) => x.trim());
+      }
+      let desplazamiento: [number, number] | undefined;
+      if (o.desplazamiento !== undefined && o.desplazamiento !== null) {
+        const d = o.desplazamiento;
+        if (!Array.isArray(d) || d.length !== 2 || !d.every((x) => typeof x === 'number' && Number.isFinite(x)))
+          throw new Forma('«desplazamiento» tiene que ser [dx, dy], en unidades del dibujo');
+        if (a.length > 1) throw new Forma('con «desplazamiento», «a» es una sola hoja');
+        desplazamiento = d as [number, number];
+      }
+      if (a.includes(de) && !desplazamiento)
+        throw new Forma('para copiar dentro de la misma hoja, di el «desplazamiento»');
+      const sufijo = texto(o, 'sufijo', true);
+      if (sufijo !== undefined && sufijo.length > TOPES_ZONAS.nombre)
+        throw new Forma(`«sufijo» tiene ${TOPES_ZONAS.nombre} caracteres como mucho`);
+      let leidas: Zona[] | undefined;
+      let detalle: string | undefined;
+      if (interno) {
+        if (!Array.isArray(o.leidas) || !o.leidas.length)
+          throw new Forma('faltan «leidas», las copias preparadas');
+        leidas = o.leidas.map((x) => {
+          const z = leerZona(x);
+          if (!z) throw new Forma('«leidas» tiene una zona mal escrita');
+          return z;
+        });
+        detalle = texto(o, 'detalle')!;
+      }
+      return limpio({ op, plano, de, a, zonas, desplazamiento, sufijo: sufijo || undefined, leidas, detalle });
+    }
     case 'linea_derivada': {
       const factor = numero(o, 'factor')!;
       if (factor === 0) throw new Forma('«factor» no puede ser 0');

@@ -23,6 +23,7 @@ import { leerConsulta, patron, type Consulta, type UnidadDibujo } from '../../co
 import { prepararLineasCad, type EntradaLineasCad, type LineasCad } from '../../core/cadLineas';
 import { rawUuid } from '../../core/id';
 import { centroDe, dentroDeZona, esDelPlano, type Zona } from '../../core/zonas';
+import { moverCaja } from '../../core/zonasCopiar';
 import { ZonasPlano } from './ZonasPlano';
 import { medFormaDe, medFormaDef } from '../../core/medForma';
 import { lineParcial, partidaCantidad } from '../../core/medicion';
@@ -311,6 +312,67 @@ export function PlanoViewer({
   function quitarZona(z: Zona): void {
     useObraStore.getState().quitarZona(z.id);
     useToastStore.getState().show(`Zona «${z.nombre}» quitada. Las medidas hechas con ella no cambian`);
+  }
+  /** Las otras páginas del plano, con su título: a dónde se copian las zonas de esta. */
+  const destinosZonas = useMemo(() => {
+    if (docCad && docCad.hoja(pagina) === null) return [];
+    const titulos = docCad?.titulos() ?? [];
+    return Array.from({ length: plano.paginas }, (_, i) => ({ n: i + 1, titulo: titulos[i] ?? '' })).filter(
+      (d) => d.n !== pagina,
+    );
+  }, [docCad, pagina, plano.paginas]);
+  /**
+   * Copia las zonas de esta página a otras. En un dibujo, movidas lo que la
+   * planta se mueve de una hoja a otra (`core/zonasCopiar`); en un PDF, en el
+   * mismo sitio de la página. Devuelve el problema, o `null`.
+   */
+  function copiarZonasA(paginasDestino: number[]): string | null {
+    const origen = zonasPagina.map((z) => z.zona);
+    if (!origen.length || !paginasDestino.length) return 'No hay nada que copiar.';
+    const hoja = docCad ? 'hoja' : 'página';
+    const copias: Zona[] = [];
+    const sinComprobar: number[] = [];
+    const repetida: number[] = [];
+    for (const n of paginasDestino) {
+      let d: [number, number] = [0, 0];
+      if (docCad) {
+        const r = docCad.desplazamientoZonas(origen.map((z) => z.caja), pagina, n);
+        if (!r) return `En la hoja ${n} caen fuera: es de otro tamaño. Quítala de la lista.`;
+        d = r.d;
+        if (r.como === 'marco') sinComprobar.push(n);
+        if (r.otras) repetida.push(n);
+      }
+      for (const z of origen)
+        copias.push({
+          id: `z${rawUuid().replace(/-/g, '').slice(0, 8)}`,
+          nombre: z.nombre,
+          plano: { nombre: plano.archivo, huella: plano.huella },
+          tipo: z.tipo,
+          hoja: n,
+          caja: moverCaja(z.caja, d),
+        });
+    }
+    const r = useObraStore.getState().ponerZonas(copias);
+    if (!r.puestas)
+      return paginasDestino.length > 1
+        ? `Esas ${hoja}s ya tienen zonas con esos nombres.`
+        : `Esa ${hoja} ya tiene zonas con esos nombres.`;
+    const lista = (ns: number[]) => ns.join(', ');
+    const frases = [
+      `${r.puestas === 1 ? '1 zona copiada' : `${r.puestas} zonas copiadas`} a ${
+        paginasDestino.length === 1 ? `la ${hoja} ${paginasDestino[0]}` : `${paginasDestino.length} ${hoja}s`
+      }`,
+    ];
+    if (r.saltadas.length)
+      frases.push(`${r.saltadas.length === 1 ? '1 ya estaba' : `${r.saltadas.length} ya estaban`}`);
+    if (sinComprobar.length)
+      frases.push(
+        `en la ${lista(sinComprobar)} no está el mismo dibujo: van en el mismo sitio de la hoja, míralas`,
+      );
+    if (repetida.length)
+      frases.push(`la ${lista(repetida)} trae la planta más de una vez: van en la primera`);
+    useToastStore.getState().show(frases.join(' · '));
+    return null;
   }
   /** Un clic en el plano marcando una zona: la primera esquina o la segunda. */
   function clicZona(p: Punto): void {
@@ -1701,6 +1763,9 @@ export function PlanoViewer({
                 onGuardarNueva={guardarZonaNueva}
                 onRenombrar={renombrarZona}
                 onQuitar={quitarZona}
+                destinos={destinosZonas}
+                deHojas={!!docCad}
+                onCopiar={copiarZonasA}
               />
             )}
           </>

@@ -167,6 +167,7 @@ export const AYUDA_PLANOS: SeccionAyuda[] = [
     puntos: [
       'Una zona es un rectángulo de la página con nombre: «Vivienda A», «Nave norte», «Planta baja». Sirve en un PDF y en un dibujo DWG o DXF.',
       'Se marca con el botón de zonas de la barra: «Marcar una zona», dos clics en sus esquinas y su nombre. Esc deja de marcar. En la misma lista se cambia el nombre y se quita.',
+      '«Copiar a otra hoja…» marca las zonas de la página en las otras que elijas, con el mismo nombre. En un dibujo las pone donde está la planta en cada hoja, aunque no esté en el mismo sitio; si una hoja no trae el mismo dibujo, o lo trae dos veces, te lo dice para que las mires. En un PDF van en el mismo sitio de la página. Es un solo paso de Deshacer.',
       'Se ven en la página con su contorno a trazos y su nombre. Lo que mides dentro de una lleva su nombre en el comentario, delante del que propone la página («Vivienda A · Salón»).',
       'Claude también las marca en el dibujo, y las usa para medir solo dentro de una zona o para repartir una medida en una línea por zona. Las tuyas y las suyas son las mismas.',
       'Quitar o cambiar una zona no mueve lo que ya se midió con ella: cada línea guarda su rectángulo.',
