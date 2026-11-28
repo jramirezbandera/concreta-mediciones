@@ -174,6 +174,8 @@ export function origenCadLegible(x: unknown): x is OrigenCad {
     if (!Number.isInteger(parte.hoja)) return false;
   } else if (parte.por === 'elemento') {
     if (!texto(parte.id)) return false;
+  } else if (parte.por === 'zona') {
+    if (typeof parte.zona !== 'string') return false;
   } else if (parte.por !== 'total') return false;
   if (!finito(x.cantidad) || !Number.isInteger(x.elementos)) return false;
   if (

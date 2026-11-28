@@ -21,7 +21,18 @@ import {
   type UnidadDibujo,
 } from '../core/cadConsulta';
 import type { DibujoCad } from '../core/cadDibujo';
-import { partesDe, type Desglose, type MedidaCad } from '../core/cadLineas';
+import { partesDe, type DesgloseZona, type MedidaCad } from '../core/cadLineas';
+import {
+  cajaOrdenada,
+  esDelDibujo,
+  partesPorZona,
+  problemaNombre,
+  zonaPorNombre,
+  resolverZona,
+  solapes,
+  zonasDelDibujo,
+  type Zona,
+} from '../core/zonas';
 import { buscarTextos, medir } from '../core/cadMedir';
 import type { FilaPlan, PlanoFila } from '../core/planMedicion';
 import { rawUuid } from '../core/id';
@@ -39,12 +50,18 @@ export interface PeticionMedida {
   plano: string;
   consulta: Consulta;
   /** Cómo se reparte en líneas. Sin decirlo: por hoja si hay más de una, si no el total. */
-  desglose?: Desglose;
+  desglose?: DesgloseZona;
+  /** Las zonas de la obra (las de este dibujo se buscan dentro): las que nombra
+   *  la consulta (`zona`) y las del desglose por zona. */
+  zonas?: readonly Zona[];
   /** Las unidades del dibujo, dichas por el técnico cuando el dibujo no las da seguras. */
   unidades?: UnidadDibujo;
 }
 
-export type ResultadoMedida = { ok: true; medida: MedidaCad } | { ok: false; mensaje: string };
+/** `consulta` es la que se ha medido: con el rectángulo de su zona, si nombraba una. */
+export type ResultadoMedida =
+  | { ok: true; medida: MedidaCad; consulta: Consulta }
+  | { ok: false; mensaje: string };
 
 /** El dibujo, con las unidades que diga el técnico si las dio. */
 function conUnidades(d: DibujoCad, u: UnidadDibujo | undefined): DibujoCad {
@@ -77,8 +94,25 @@ export function medirParaObra(ficheroObra: string, p: PeticionMedida): Resultado
       mensaje: `las unidades de ${basename(p.plano)} no son seguras (${u.unidad}: ${u.motivo}). Una longitud o una superficie saldrían mal: pregúntale al técnico en qué unidades dibuja y repite con unidades: "m", "cm" o "mm"`,
     };
   const dibujo = conUnidades(l.dibujo, p.unidades);
-  const m = medir(dibujo, { ...p.consulta, max: TODOS });
-  const desglose: Desglose = p.desglose ?? (m.porHoja.length > 1 ? 'hoja' : 'total');
+  const delDibujo = zonasDelDibujo(p.zonas, { nombre: basename(l.fichero), huella: l.huella });
+  const rz = resolverZona(p.consulta, delDibujo);
+  if (!rz.ok) return { ok: false, mensaje: rz.mensaje };
+  const consulta = rz.consulta;
+  const m = medir(dibujo, { ...consulta, max: TODOS });
+  const desglose: DesgloseZona = p.desglose ?? (m.porHoja.length > 1 ? 'hoja' : 'total');
+  const avisos = [...m.avisos];
+  if (desglose === 'zona') {
+    if (!delDibujo.length)
+      return {
+        ok: false,
+        mensaje: `${basename(l.fichero)} no tiene zonas: márcalas antes con la operación zona, o desglosa por hoja`,
+      };
+    for (const [a, b] of solapes(delDibujo))
+      avisos.push(`Las zonas «${a.nombre}» y «${b.nombre}» se pisan: lo que cae en las dos va a «${a.nombre}».`);
+  }
+  const partes = desglose === 'zona' ? partesPorZona(m, delDibujo) : partesDe(m, desglose);
+  if (desglose === 'zona' && partes.length > TOPES_CAD.lineasPorMedicion)
+    return { ok: false, mensaje: `saldrían ${partes.length} líneas, una por zona: son demasiadas` };
   if (desglose === 'elemento' && m.elementos > TOPES_CAD.lineasPorMedicion)
     return {
       ok: false,
@@ -87,6 +121,7 @@ export function medirParaObra(ficheroObra: string, p: PeticionMedida): Resultado
   const ruta = rutaDesdeObra(ficheroObra, l.fichero);
   return {
     ok: true,
+    consulta,
     medida: {
       id: rawUuid().replace(/-/g, '').slice(0, 12),
       at: new Date().toISOString(),
@@ -101,8 +136,8 @@ export function medirParaObra(ficheroObra: string, p: PeticionMedida): Resultado
       que: m.que,
       cantidad: m.cantidad,
       elementos: m.elementos,
-      partes: partesDe(m, desglose),
-      avisos: m.avisos,
+      partes,
+      avisos,
     },
   };
 }
@@ -124,7 +159,13 @@ function planoEnCarpeta(ficheroObra: string, huella: string): string | null {
 }
 
 const claveParte = (p: ParteCad): string =>
-  p.por === 'total' ? 'total' : p.por === 'hoja' ? `hoja:${p.hoja}` : `elemento:${p.id}`;
+  p.por === 'total'
+    ? 'total'
+    : p.por === 'hoja'
+      ? `hoja:${p.hoja}`
+      : p.por === 'zona'
+        ? `zona:${p.zona}`
+        : `elemento:${p.id}`;
 
 const iguales = (a: number, b: number) => Math.abs(a - b) < 0.005;
 
@@ -170,7 +211,7 @@ export interface ResultadoRemedir {
  */
 export function remedirObra(
   ficheroObra: string,
-  st: Pick<ObraState, 'partidas'>,
+  st: Pick<ObraState, 'partidas' | 'zonas'>,
   o: { ref?: string; plano?: string } = {},
 ): ResultadoRemedir | { error: string } {
   let partidas: Partida[];
@@ -243,8 +284,13 @@ export function remedirObra(
         continue;
       }
       const m = medir(conUnidades(leido.dibujo, o0.unidades), { ...c.consulta, max: TODOS });
+      // Por zona, con las zonas de la obra de ahora (las de su dibujo o de este).
+      const ahora = { nombre: basename(fichero!), huella: leido.huella };
+      const zonas = (st.zonas ?? []).filter((z) => esDelDibujo(z, o0.plano) || esDelDibujo(z, ahora));
       const partes = new Map(
-        partesDe(m, o0.parte.por).map((x) => [claveParte(x.parte), x] as const),
+        (o0.parte.por === 'zona' ? partesPorZona(m, zonas) : partesDe(m, o0.parte.por)).map(
+          (x) => [claveParte(x.parte), x] as const,
+        ),
       );
       const filas = fila((parte) => partes.get(claveParte(parte))?.cantidad ?? 0);
       const conLinea = new Set(lineas.map((x) => claveParte(x.o.parte)));
@@ -308,7 +354,7 @@ const sinDibujo = (f: FilaPlan) =>
 export function medirFilaParaObra(
   ficheroObra: string,
   f: FilaPlan,
-  o: { plano?: string; unidades?: UnidadDibujo },
+  o: { plano?: string; unidades?: UnidadDibujo; zonas?: readonly Zona[] },
 ): ResultadoMedida {
   const plano = ficheroDeFila(ficheroObra, f, o.plano);
   if (!plano) return { ok: false, mensaje: sinDibujo(f) };
@@ -317,7 +363,54 @@ export function medirFilaParaObra(
     consulta: f.consulta,
     ...(f.desglose ? { desglose: f.desglose } : {}),
     ...(o.unidades ? { unidades: o.unidades } : {}),
+    ...(o.zonas ? { zonas: o.zonas } : {}),
   });
+}
+
+/**
+ * Una zona nueva (o cambiada) de un dibujo: lee el dibujo para su nombre y su
+ * huella, y, si no se da el rectángulo, toma el de la hoja. La hoja, si no se
+ * dice, es la que contiene el centro del rectángulo. El nombre no puede
+ * repetirse en el mismo dibujo.
+ */
+export function prepararZona(
+  ficheroObra: string,
+  op: { zona?: string; nombre: string; plano: string; hoja?: number; caja?: [number, number, number, number] },
+  zonas: readonly Zona[],
+): { ok: true; zona: Zona } | { ok: false; mensaje: string } {
+  const l = leerPlanoCad(op.plano);
+  if (!l.ok) return { ok: false, mensaje: l.mensaje };
+  const ref = { nombre: basename(l.fichero), huella: l.huella };
+  const delDibujo = zonasDelDibujo(zonas, ref);
+  let antes: Zona | undefined;
+  if (op.zona) {
+    antes = delDibujo.find((z) => z.id === op.zona) ?? zonaPorNombre(delDibujo, op.zona);
+    if (!antes) return { ok: false, mensaje: `no hay ninguna zona «${op.zona}» en ${ref.nombre}` };
+  }
+  const hojas = l.dibujo.hojas;
+  if (op.hoja !== undefined && op.hoja > 0 && !hojas.some((h) => h.n === op.hoja))
+    return { ok: false, mensaje: `${ref.nombre} no tiene hoja ${op.hoja} (tiene ${hojas.length}: míralas con plano_inventario)` };
+  const caja = op.caja ? cajaOrdenada(op.caja) : (hojas.find((h) => h.n === op.hoja)?.caja ?? null);
+  if (!caja)
+    return { ok: false, mensaje: op.caja ? 'la «caja» no tiene área' : 'sin «caja», di una hoja que exista' };
+  const cx = (caja[0] + caja[2]) / 2;
+  const cy = (caja[1] + caja[3]) / 2;
+  const hoja =
+    op.hoja ?? hojas.find((h) => cx >= h.caja[0] && cx <= h.caja[2] && cy >= h.caja[1] && cy <= h.caja[3])?.n ?? 0;
+  const problema = problemaNombre(op.nombre, delDibujo, antes?.id);
+  if (problema) return { ok: false, mensaje: problema };
+  const ruta = rutaDesdeObra(ficheroObra, l.fichero);
+  return {
+    ok: true,
+    zona: {
+      id: antes?.id ?? `z${rawUuid().replace(/-/g, '').slice(0, 8)}`,
+      nombre: op.nombre.trim(),
+      plano: { ...ref, ...(ruta ? { ruta } : {}) },
+      tipo: 'cad',
+      hoja,
+      caja,
+    },
+  };
 }
 
 const lista = (l: readonly string[] | undefined) =>

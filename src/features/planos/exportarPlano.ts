@@ -288,6 +288,43 @@ export function pintarMedidas(
   ctx.setLineDash([]);
 }
 
+/** Las zonas con nombre: el contorno a trazos y su nombre, debajo de lo medido. */
+export function pintarZonas(
+  ctx: Ctx,
+  zonas: readonly { nombre: string; caja: [number, number, number, number] }[],
+  v: VistaPagina,
+  u: number,
+): void {
+  ctx.save();
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = '#2563eb';
+  ctx.lineWidth = 1.5 * u;
+  ctx.setLineDash([10 * u, 5 * u]);
+  for (const z of zonas) {
+    const pts = (
+      [
+        [z.caja[0], z.caja[1]],
+        [z.caja[2], z.caja[1]],
+        [z.caja[2], z.caja[3]],
+        [z.caja[0], z.caja[3]],
+      ] as Punto[]
+    ).map((p) => paginaALienzo(p, v));
+    ruta(ctx, pts, true);
+    ctx.stroke();
+    const x = Math.min(...pts.map((p) => p[0]));
+    const y = Math.min(...pts.map((p) => p[1]));
+    ctx.font = `600 ${Math.round(12 * u)}px ${LETRA}`;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    const w = ctx.measureText(z.nombre).width;
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.fillRect(x + 4 * u, y + 4 * u, w + 8 * u, 18 * u);
+    ctx.fillStyle = '#2563eb';
+    ctx.fillText(z.nombre, x + 8 * u, y + 7 * u);
+  }
+  ctx.restore();
+}
+
 export interface CabeceraExport {
   obra: string;
   plano: string;
@@ -409,6 +446,8 @@ export async function exportarPaginaPng(a: {
   n: number;
   info: PaginaPdf;
   grupos: readonly GrupoExport[];
+  /** [v17] Las zonas con nombre de la página, en puntos de página. */
+  zonas?: readonly { nombre: string; caja: [number, number, number, number] }[];
   cabecera: CabeceraExport;
   signal?: AbortSignal;
 }): Promise<PlanoExportado> {
@@ -430,6 +469,7 @@ export async function exportarPaginaPng(a: {
   ctx.fillStyle = '#fff';
   ctx.fillRect(0, 0, lienzo.width, lienzo.height);
   ctx.drawImage(pagina, 0, 0);
+  pintarZonas(ctx, a.zonas ?? [], v, u);
   pintarMedidas(ctx, a.grupos, v, u);
   pintarLeyenda(ctx, a.grupos, a.cabecera, Math.max(h, pagina.height), lienzo.width, u);
   pagina.width = pagina.height = 0; // suelta su memoria

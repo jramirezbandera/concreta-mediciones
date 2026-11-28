@@ -18,6 +18,7 @@ import type { PlanCalidadDatos } from '../core/pcc/tipos';
 import { apartarOfertasIlegibles, type Oferta } from '../core/ofertas';
 import { apartarEssIlegible } from '../core/ess/guardado';
 import { apartarPlanIlegible, type PlanMedicion } from '../core/planMedicion';
+import { apartarZonasIlegibles, type Zona } from '../core/zonas';
 import type { EstudioSsDatos } from '../core/ess/tipos';
 import { buildRecursos, precioCuadraDescompuesto, recursoUsage } from '../core/banco';
 import { CHAPTERS, DEFAULT_OBRA, DEFAULT_RATES, PARTIDAS, makeCertsInit } from '../core/seed';
@@ -112,8 +113,13 @@ import { nextAgenteId } from './base';
  *   ser un `OrigenDerivada` (`tipo: 'derivada'`: la línea vale k veces la
  *   cantidad de otra partida; `core/medDerivada`). Migración: solo sube la
  *   versión, por la regla de v6. Mismo espacio de claves `concreta6.*`.
+ *
+ *   v16 → v17 (2026-11-28, las zonas con nombre): `zonas` (los rectángulos con
+ *   nombre de cada plano), `Consulta.zona` y la parte `{ por: 'zona' }` de una
+ *   línea medida, todos opcionales (`core/zonas`). Migración: solo sube la
+ *   versión, por la regla de v6. Mismo espacio de claves `concreta6.*`.
  */
-export const SCHEMA_VERSION = 16;
+export const SCHEMA_VERSION = 17;
 
 /** Estado de dominio de la obra (lo que persistiría en F6). Serializable. */
 export interface ObraData {
@@ -146,6 +152,8 @@ export interface ObraData {
   /** Plan de medición (v14): qué se mide en cada plano y a qué partida va.
    *  Ausente = la obra no tiene plan. Ver `core/planMedicion`. */
   planMedicion?: PlanMedicion;
+  /** Las zonas con nombre de los planos (v17). Ausente = ninguna. Ver `core/zonas`. */
+  zonas?: Zona[];
   /** Datos de planos que romperían el render y se apartaron al cargar, con su
    *  valor crudo y su ruta. Se escriben de vuelta tal cual (ver
    *  `core/planoDatos.apartarIlegibles`). Ausente = ninguno. */
@@ -174,6 +182,7 @@ export const DOMAIN_KEYS = [
   'ofertas',
   'seguridadSalud',
   'planMedicion',
+  'zonas',
   '_ilegible',
 ] as const satisfies readonly (keyof ObraData)[];
 export type DomainKey = (typeof DOMAIN_KEYS)[number];
@@ -221,6 +230,7 @@ export function seedObraData(): ObraData {
     ofertas: undefined,
     seguridadSalud: undefined,
     planMedicion: undefined,
+    zonas: undefined,
   };
 }
 
@@ -246,6 +256,7 @@ export function blankObraData(name = 'Obra nueva'): ObraData {
     ofertas: undefined,
     seguridadSalud: undefined,
     planMedicion: undefined,
+    zonas: undefined,
   };
 }
 
@@ -279,6 +290,7 @@ export function toSerializable(s: ObraData): ObraData {
     ...(s.ofertas?.length ? { ofertas: s.ofertas } : {}),
     ...(s.seguridadSalud ? { seguridadSalud: s.seguridadSalud } : {}),
     ...(s.planMedicion?.filas.length ? { planMedicion: s.planMedicion } : {}),
+    ...(s.zonas?.length ? { zonas: s.zonas } : {}),
     ...(s._ilegible?.length ? { _ilegible: s._ilegible } : {}),
   };
 }
@@ -339,6 +351,8 @@ const MIGRATIONS: Record<number, (d: ObraData) => ObraData> = {
   14: (d) => ({ ...d, schemaVersion: 15 }),
   // v15 → v16 (mediciones derivadas): un `origen` nuevo de línea, opcional.
   15: (d) => ({ ...d, schemaVersion: 16 }),
+  // v16 → v17 (zonas con nombre): `zonas`, `Consulta.zona` y la parte por zona, opcionales.
+  16: (d) => ({ ...d, schemaVersion: 17 }),
 };
 
 /**
@@ -438,7 +452,7 @@ export function fromSerializable(data: ObraData): ObraData {
       `schemaVersion ${data.schemaVersion} no soportada (esperada ≤ ${SCHEMA_VERSION}); sin ruta de migración.`,
     );
   }
-  return apartarPlanIlegible(
+  return apartarZonasIlegibles(apartarPlanIlegible(
     apartarEssIlegible(apartarOfertasIlegibles(apartarPccIlegibles(apartarRcdIlegibles(apartarIlegibles(d))))),
-  );
+  ));
 }

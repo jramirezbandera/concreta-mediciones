@@ -27,6 +27,8 @@ Esta guía es para medir **un proyecto entero** desde sus planos en DWG o DXF. L
 
 Si `unidades.seguro` es false, pregunta las unidades al técnico antes de seguir.
 
+**Las zonas.** Si una hoja tiene varias viviendas o naves, o el técnico certifica por zonas, márcalas antes del plan con la operación `zona` (guía general, «Las zonas»): las filas nombran la zona y las líneas salen una por zona con `desglose: "zona"`. Si no sabes dónde acaba cada una, pregúntalo en la ronda de criterios.
+
 ### 2. Los criterios, en una sola ronda
 
 Pregunta todo lo que no dice el plano, con tu propuesta en cada punto para que el técnico conteste «sí» o corrija:

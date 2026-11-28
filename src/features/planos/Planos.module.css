@@ -388,6 +388,52 @@
   padding: var(--sp-6) var(--sp-4);
   color: var(--text-secondary);
 }
+/* [v17] Las zonas con nombre: el popover y lo que se pinta en la página. */
+.zonaNueva {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-6);
+}
+.zonaRotulo {
+  font-size: var(--fs-caption);
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+.zonaProblema {
+  margin: 0;
+  color: var(--state-warn);
+}
+.zonaQuitar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.zonaQuitar:hover {
+  background: var(--bg-elevated);
+  color: var(--state-warn);
+}
+.zonaNombrada rect {
+  fill: none;
+  stroke: #2563eb;
+  stroke-width: 1.5;
+  stroke-dasharray: 10 5;
+}
+.zonaNombrada text {
+  fill: #2563eb;
+  font-size: 12px;
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: #fff;
+  stroke-width: 3px;
+  pointer-events: none;
+}
 
 /* ---- lienzo ------------------------------------------------------------------ */
 .lienzoWrap {

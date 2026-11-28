@@ -31,6 +31,11 @@
        `_quitar`; un recurso de una base lo lee `agente/editar` y lo pega
        (`leido`), como la partida de `copiar_de_base`. Un recurso nuevo o un
        precio de recurso cambiado llevan `de`: quién dio el precio.
+     · Las zonas (v17): `zona` marca un rectángulo con nombre en un dibujo (o una
+       hoja entera) y `zona_borrar` lo quita. `agente/editar` lee el dibujo y le
+       pega la zona ya hecha (`leida`), con su id. Una consulta puede nombrar una
+       zona (`zona`) en vez de dar su `dentro`, y `desglose: "zona"` reparte una
+       medida en una línea por zona.
      · Las mediciones derivadas: `linea_derivada` escribe una línea que vale
        `factor` veces la cantidad de otra partida, y que la sigue cuando cambia.
    =========================================================================== */
@@ -52,7 +57,8 @@ import {
   type Consulta,
   type UnidadDibujo,
 } from '../core/cadConsulta';
-import { DESGLOSES, leerMedidaCad, type Desglose, type MedidaCad } from '../core/cadLineas';
+import { DESGLOSES_ZONA, leerMedidaCad, type DesgloseZona, type MedidaCad } from '../core/cadLineas';
+import { TOPES_ZONAS, leerZona, type Zona } from '../core/zonas';
 import { TOPES_PLAN, type PlanoFila } from '../core/planMedicion';
 import { FUENTES_DADAS, TOPE_DE, type FuenteDada } from '../core/precioFuente';
 import type { RefCopyItem } from '../core/refdata';
@@ -108,6 +114,8 @@ export const OP_KINDS_AGENTE = [
   'descompuesto_quitar',
   'precio_descompuesto',
   'linea_derivada',
+  'zona',
+  'zona_borrar',
 ] as const;
 
 /** Los tipos de un recurso nuevo (un porcentaje no es un recurso). */
@@ -231,7 +239,7 @@ export type OperacionAgente =
       /** Ruta absoluta del .dwg o .dxf. */
       plano: string;
       consulta: Consulta;
-      desglose?: Desglose;
+      desglose?: DesgloseZona;
       /** Las unidades del dibujo, si el técnico las ha dicho. */
       unidades?: UnidadDibujo;
       /** Lo que va delante en el comentario de cada línea. */
@@ -253,7 +261,7 @@ export type OperacionAgente =
       /** Ruta absoluta del .dwg o .dxf. */
       plano: string;
       consulta: Consulta;
-      desglose?: Desglose;
+      desglose?: DesgloseZona;
       /** La partida a la que va (su número o su id). */
       partida?: string;
       /** Lo que se espera encontrar, por el inventario. */
@@ -327,7 +335,22 @@ export type OperacionAgente =
       factor: number;
       comentario?: string;
       forzar?: boolean;
-    };
+    }
+  | {
+      op: 'zona';
+      /** La zona que se cambia (su id o su nombre). Sin él, se crea. */
+      zona?: string;
+      nombre: string;
+      /** Ruta absoluta del .dwg o .dxf. */
+      plano: string;
+      /** La hoja. Sin `caja`, la zona es la hoja entera. */
+      hoja?: number;
+      /** [x0, y0, x1, y1], en coordenadas del dibujo. */
+      caja?: [number, number, number, number];
+      /** La zona ya preparada, con su id (la pone `agente/editar`). */
+      leida?: Zona;
+    }
+  | { op: 'zona_borrar'; zona: string };
 
 /** Error de forma de una op del lote: cuál (desde 0) y por qué. */
 export interface ErrorForma {
@@ -486,6 +509,8 @@ const CAMPOS: Record<OpAgenteKind, readonly string[]> = {
   descompuesto_quitar: ['ref', 'recurso'],
   precio_descompuesto: ['ref'],
   linea_derivada: ['ref', 'partida', 'factor', 'comentario', 'forzar'],
+  zona: ['zona', 'nombre', 'plano', 'hoja', 'caja'],
+  zona_borrar: ['zona'],
 };
 
 /** Lo que pega `agente/editar` a cada op, que solo vale en el diario. */
@@ -496,6 +521,7 @@ const INTERNOS: Partial<Record<OpAgenteKind, readonly string[]>> = {
   medir_fila: ['medida', 'consulta'],
   comprobar: ['resultado'],
   descompuesto_agregar: ['leido'],
+  zona: ['leida'],
 };
 
 /** ¿Ruta absoluta? (Windows o POSIX; sin `node:path`: esto corre también en la app.) */
@@ -711,7 +737,7 @@ function leerUna(raw: unknown, interno: boolean): OperacionAgente {
         ref: texto(o, 'ref')!,
         plano,
         consulta: c.consulta,
-        desglose: o.desglose === undefined ? undefined : uno(o, 'desglose', DESGLOSES),
+        desglose: o.desglose === undefined ? undefined : uno(o, 'desglose', DESGLOSES_ZONA),
         unidades: o.unidades === undefined ? undefined : uno(o, 'unidades', UNIDADES_DIBUJO),
         comentario: texto(o, 'comentario', true),
         restar: booleano(o, 'restar'),
@@ -746,7 +772,7 @@ function leerUna(raw: unknown, interno: boolean): OperacionAgente {
         que: corto(o, 'que')!.trim(),
         plano,
         consulta: c.consulta,
-        desglose: o.desglose === undefined ? undefined : uno(o, 'desglose', DESGLOSES),
+        desglose: o.desglose === undefined ? undefined : uno(o, 'desglose', DESGLOSES_ZONA),
         partida: texto(o, 'partida', true),
         aprox,
         criterio: corto(o, 'criterio', true),
@@ -876,6 +902,31 @@ function leerUna(raw: unknown, interno: boolean): OperacionAgente {
       return { op, ref: texto(o, 'ref')!, recurso: texto(o, 'recurso')!.trim() };
     case 'precio_descompuesto':
       return { op, ref: texto(o, 'ref')! };
+    case 'zona': {
+      const plano = texto(o, 'plano')!;
+      if (!esAbsoluta(plano)) throw new Forma(`«plano» tiene que ser una ruta absoluta (${plano})`);
+      const nombre = texto(o, 'nombre')!.trim();
+      if (nombre.length > TOPES_ZONAS.nombre)
+        throw new Forma(`«nombre» tiene ${TOPES_ZONAS.nombre} caracteres como mucho`);
+      let caja: [number, number, number, number] | undefined;
+      if (o.caja !== undefined && o.caja !== null) {
+        const c = o.caja;
+        if (!Array.isArray(c) || c.length !== 4 || !c.every((x) => typeof x === 'number' && Number.isFinite(x)))
+          throw new Forma('«caja» tiene que ser un rectángulo [x0, y0, x1, y1], en coordenadas del dibujo');
+        caja = c as [number, number, number, number];
+      }
+      const hoja = o.hoja === undefined || o.hoja === null ? undefined : entero(o, 'hoja');
+      if (!caja && hoja === undefined)
+        throw new Forma('di la zona con «caja» (un rectángulo del dibujo) o con «hoja» (la hoja entera)');
+      let leida: Zona | undefined;
+      if (interno) {
+        leida = leerZona(o.leida) ?? undefined;
+        if (!leida) throw new Forma('falta «leida», la zona preparada');
+      }
+      return limpio({ op, zona: texto(o, 'zona', true)?.trim(), nombre, plano, hoja, caja, leida });
+    }
+    case 'zona_borrar':
+      return { op, zona: texto(o, 'zona')!.trim() };
     case 'linea_derivada': {
       const factor = numero(o, 'factor')!;
       if (factor === 0) throw new Forma('«factor» no puede ser 0');

@@ -44,6 +44,8 @@ import type { ControlPartida, PlanCalidadDatos, PrecioCopiado } from '../core/pc
 import type { PartidaControlPropuesta } from '../core/pcc/capitulo';
 import type { Oferta } from '../core/ofertas';
 import type { ComprobacionFila, FilaPlan } from '../core/planMedicion';
+import type { Zona } from '../core/zonas';
+import { createZonasSlice } from './slices/zonasSlice';
 import { createOfertasSlice } from './slices/ofertasSlice';
 import { createPlanMedicionSlice } from './slices/planMedicionSlice';
 import { createEssSlice } from './slices/essSlice';
@@ -818,6 +820,13 @@ export interface ObraState extends ObraData {
   /** La segunda medida de una fila: la pone el motor (`comprobar`), no el agente. */
   ponerComprobacionFila: (id: string, comprobacion: ComprobacionFila) => void;
 
+  /* ---- zonas con nombre de los planos (v17, `slices/zonasSlice`) ---- */
+  /** Crea una zona o la cambia (por su id). El nombre es único en su plano: si
+   *  ya lo tiene otra, no hace nada y dice por qué. UN paso de Deshacer. */
+  ponerZona: (zona: Zona) => { ok: true } | { ok: false; mensaje: string };
+  /** Quita una zona. Las medidas hechas con ella conservan su rectángulo. */
+  quitarZona: (id: string) => void;
+
   /* ---- estudio de seguridad y salud (v11, `slices/essSlice`) ---- */
   /** Empieza el estudio: datos vacíos, el capítulo de seguridad y salud
    *  propuesto por el título, y el redactor y la fecha del estudio de residuos
@@ -887,6 +896,7 @@ function estadoAlCargar(data: ObraData | ImportedObra) {
     ofertas: undefined,
     seguridadSalud: undefined,
     planMedicion: undefined,
+    zonas: undefined,
     _ilegible: undefined,
     ...data,
     ...seedUi(data.certs),
@@ -1135,6 +1145,7 @@ function crearTiendaObra() {
       ...createOfertasSlice(set, get, store),
       ...createEssSlice(set, get, store),
       ...createPlanMedicionSlice(set, get, store),
+      ...createZonasSlice(set, get, store),
     };
   }),
   ),

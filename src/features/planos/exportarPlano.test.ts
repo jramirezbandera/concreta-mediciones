@@ -22,6 +22,7 @@ import {
   nombreExport,
   pintarLeyenda,
   pintarMedidas,
+  pintarZonas,
   type Ctx,
   type GrupoExport,
 } from './exportarPlano';
@@ -444,6 +445,19 @@ describe('pintarMedidas', () => {
     expect(llamadas.filter((l) => l.que === 'lineTo')).toHaveLength(1);
     expect(llamadas.filter((l) => l.que === 'arc')).toHaveLength(2 + 2);
     expect(llamadas.filter((l) => l.que === 'fillText')).toHaveLength(1);
+  });
+});
+
+describe('pintarZonas', () => {
+  it('cada zona: su contorno a trazos y su nombre, en su sitio', () => {
+    const { ctx, llamadas } = ctxFalso();
+    const v: VistaPagina = { caja: [0, 0, 100, 50], rotacion: 0, pxPorUnidad: 2 };
+    pintarZonas(ctx, [{ nombre: 'Vivienda A', caja: [10, 10, 40, 40] }], v, 1);
+    const trazo = llamadas.find((l) => l.que === 'stroke')!;
+    expect(trazo.dash.length).toBe(2);
+    expect(llamadas.find((l) => l.que === 'moveTo')!.args).toEqual([20, 80]);
+    const nombre = llamadas.find((l) => l.que === 'fillText')!;
+    expect(nombre.args.slice(0, 3)).toEqual(['Vivienda A', 28, 27]);
   });
 });
 

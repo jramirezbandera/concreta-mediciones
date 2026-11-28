@@ -56,6 +56,7 @@ const OTROS: [keyof ObraData, string][] = [
   ['seguridadSalud', 'seguridad y salud'],
   ['ofertas', 'ofertas'],
   ['planMedicion', 'plan de medición'],
+  ['zonas', 'zonas'],
 ];
 
 const n = (k: number, uno: string, varios: string) => `${k} ${k === 1 ? uno : varios}`;

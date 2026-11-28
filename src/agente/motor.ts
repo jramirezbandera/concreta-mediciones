@@ -593,6 +593,35 @@ function aplicarUna(t: Tienda, op: OperacionAgente): Omit<ReciboLote, 'indice' |
               : precioDelDescompuesto(t, x.hit, x.label);
       return conRef(r, x.hit.partida);
     }
+    case 'zona': {
+      const z = op.leida;
+      const que = op.zona ? 'cambiar la zona' : 'marcar una zona';
+      if (!z) return noEncontrada(`Zona «${op.nombre}»`, que, `no se ha leído el plano ${op.plano}`);
+      const antes = (st.zonas ?? []).find((x) => x.id === z.id);
+      const r = st.ponerZona(z);
+      if (!r.ok) return omitida(`Zona «${z.nombre}»`, que, r.mensaje);
+      const dondeHoja = z.hoja ? `hoja ${z.hoja} de ${z.plano.nombre}` : z.plano.nombre;
+      return aplicada(
+        `Zona «${z.nombre}»`,
+        `${antes ? (antes.nombre !== z.nombre ? `antes «${antes.nombre}» · ` : 'cambiada · ') : ''}${dondeHoja} · [${z.caja.map((v) => cifra(v)).join('; ')}]`,
+        z.id,
+      );
+    }
+    case 'zona_borrar': {
+      const todas = st.zonas ?? [];
+      const porId = todas.find((x) => x.id === op.zona);
+      const porNombre = todas.filter((x) => x.nombre.trim().toLowerCase() === op.zona.toLowerCase());
+      if (!porId && porNombre.length > 1)
+        return omitida(
+          `Zona «${op.zona}»`,
+          'quitar la zona',
+          `hay ${porNombre.length} zonas con ese nombre, en planos distintos: quítala por su id (${porNombre.map((z) => `${z.id} en ${z.plano.nombre}`).join(', ')})`,
+        );
+      const z = porId ?? porNombre[0];
+      if (!z) return noEncontrada(`Zona «${op.zona}»`, 'quitar la zona', 'no hay ninguna zona con ese id o ese nombre (míralas con zonas)');
+      st.quitarZona(z.id);
+      return aplicada(`Zona «${z.nombre}»`, `quitada de ${z.plano.nombre} · las medidas hechas con ella conservan su rectángulo`);
+    }
     case 'linea_derivada': {
       const que = 'añadir una línea derivada';
       const x = partida(op.ref, que);

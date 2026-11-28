@@ -70,6 +70,9 @@ export interface MedidaCad {
 
 export const DESGLOSES = ['total', 'hoja', 'elemento'] as const;
 export type Desglose = (typeof DESGLOSES)[number];
+/** [v17] Los del agente y del plan: además, una línea por zona de la obra (`core/zonas`). */
+export const DESGLOSES_ZONA = [...DESGLOSES, 'zona'] as const;
+export type DesgloseZona = (typeof DESGLOSES_ZONA)[number];
 
 const idsDe = (l: string[]): { ids?: string[] } =>
   l.length <= TOPES_CAD.idsPorLinea ? { ids: l } : {};
@@ -122,6 +125,7 @@ function parte(x: unknown): ParteCad | null {
   if (x.por === 'hoja' && Number.isInteger(x.hoja) && (x.hoja as number) >= 0)
     return { por: 'hoja', hoja: x.hoja as number };
   if (x.por === 'elemento' && corto(x.id) && x.id) return { por: 'elemento', id: x.id };
+  if (x.por === 'zona' && corto(x.zona)) return { por: 'zona', zona: x.zona };
   return null;
 }
 

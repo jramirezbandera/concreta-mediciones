@@ -37,6 +37,14 @@ import { A_METROS, UNIDADES_DIBUJO, type UnidadDibujo } from '../core/cadConsult
 import { QUE_MEDIR, buscarTextos, inventario, medir, type Consulta, type QueMedir } from '../core/cadMedir';
 import type { Caja } from '../core/cadDibujo';
 import { aprenderDeObra, olvidarEntradas } from '../core/diccionarioOficina';
+import {
+  NOMBRE_FUERA,
+  partesPorZona,
+  resolverZona,
+  solapes,
+  zonasDelDibujo,
+  type Zona,
+} from '../core/zonas';
 import { fuenteDePrecio } from '../core/precioFuente';
 import {
   entradaVista,
@@ -301,6 +309,35 @@ const DICCIONARIO: Esquema = {
   description:
     'Ruta absoluta del diccionario de la oficina (un .json; lo natural, junto a las bases de precios). Pregúntasela al técnico la primera vez.',
 };
+
+/** Las zonas de la obra de `a.obra`, si se da; si no, ninguna. */
+function zonasDe(a: Args): Zona[] {
+  return a.obra === undefined || a.obra === null ? [] : (cargar(a).st.zonas ?? []);
+}
+
+/** La consulta con el rectángulo de la zona que nombre (las de la obra, en este dibujo). */
+function conZona(
+  a: Args,
+  consulta: Consulta,
+  dibujo: { fichero: string; huella: string },
+): { consulta: Consulta; delDibujo: Zona[] } {
+  const delDibujo = zonasDelDibujo(zonasDe(a), { nombre: basename(dibujo.fichero), huella: dibujo.huella });
+  if (consulta.zona && (a.obra === undefined || a.obra === null))
+    throw new Fallo('argumentos', '«zona» es una zona de la obra: da también «obra»');
+  const r = resolverZona(consulta, delDibujo);
+  if (!r.ok) throw new Fallo('argumentos', r.mensaje);
+  return { consulta: r.consulta, delDibujo };
+}
+
+/** Una zona, como se enseña. */
+const zonaVista = (z: Zona) => ({
+  zona: z.id,
+  nombre: z.nombre,
+  plano: z.plano.ruta ?? z.plano.nombre,
+  tipo: z.tipo,
+  hoja: z.hoja,
+  caja: z.caja,
+});
 
 /** El diccionario de `fichero`, leído (vacío si aún no existe). */
 function diccionario(fichero: string) {
@@ -609,6 +646,7 @@ export const ORDENES: Orden[] = [
       'y el descompuesto se cambia con descompuesto_agregar, descompuesto_editar y descompuesto_quitar. ' +
       'Las cantidades que salen de un DWG o un DXF se escriben con medir_en_plano (el plano y la consulta), no con agregar_lineas. ' +
       'Lo que sale de otra partida (8 m de cable por luminaria) se escribe con linea_derivada, que la sigue cuando cambia. ' +
+      'Las zonas con nombre de un dibujo («Vivienda A») se marcan con zona y se quitan con zona_borrar; una consulta las nombra con «zona», y desglose: "zona" escribe una línea por zona. ' +
       'Con plan de medición: plan_fila propone una fila, el técnico la aprueba en la app, medir_fila la mide y comprobar la mide por otro método.',
     entrada: obj(
       {
@@ -801,10 +839,17 @@ export const ORDENES: Orden[] = [
       'Cuenta o mide sobre un plano DWG o DXF, sin escribir nada en la obra. «que» es recuento (bloques), longitud (líneas, arcos y polilíneas), area o perimetro (polilíneas cerradas y círculos). Se acota por capa, bloque, hoja y zona. ' +
       'Da la cantidad (ud, m o m²), su reparto por hoja y por capa o bloque, y cada elemento con su posición; en las áreas, el nombre y la superficie escritos dentro del recinto. ' +
       'Lo que está dentro de otros bloques (la leyenda, una planta pegada como bloque) NO se cuenta: sale aparte en «enBloques», y entra con «contenedores». ' +
-      'Sirve para mirar antes de escribir: las líneas las escribe la operación medir_en_plano de editar, con la misma consulta.',
+      'Sirve para mirar antes de escribir: las líneas las escribe la operación medir_en_plano de editar, con la misma consulta. ' +
+      'Con «obra», «zona» acota a una zona de la obra y, si el dibujo tiene zonas, da también el reparto por zona («porZona»).',
     entrada: obj(
       {
         plano: PLANO,
+        obra: OBRA,
+      zona: {
+        type: 'string',
+        description: 'Con «obra»: solo lo que cae en esta zona de la obra («Nave norte»), en vez de «dentro». Las zonas, con zonas.',
+      },
+
         que: { type: 'string', enum: [...QUE_MEDIR], description: 'Qué se mide.' },
         capa: PATRONES('Capas'),
         bloque: PATRONES('Bloques (solo para el recuento)'),
@@ -846,6 +891,7 @@ export const ORDENES: Orden[] = [
         bloque: patrones(a, 'bloque'),
         hoja: enteros(a, 'hoja'),
         dentro: numeros(a, 'dentro', 4) as Caja | undefined,
+        zona: textoArg(a, 'zona', true),
         fuera: a.fuera === undefined || a.fuera === null ? undefined : cajas(a, 'fuera'),
         contenedores: cont?.includes('*') ? 'todos' : cont,
         agrupar: numero(a, 'agrupar'),
@@ -853,8 +899,9 @@ export const ORDENES: Orden[] = [
         areaMax: numero(a, 'areaMax'),
         max: entero(a, 'max'),
       };
+      const z = conZona(a, consulta, l);
       // La consulta, sin lo que no se dijo: es lo que se cita en el comentario de la línea.
-      const dicha = Object.fromEntries(Object.entries(consulta).filter(([, v]) => v !== undefined));
+      const dicha = Object.fromEntries(Object.entries(z.consulta).filter(([, v]) => v !== undefined));
       const u = unidades(a);
       const dibujo = u
         ? {
@@ -867,7 +914,17 @@ export const ORDENES: Orden[] = [
         plano: l.fichero,
         unidades: dibujo.unidades.unidad,
         consulta: dicha,
-        ...medir(dibujo, consulta),
+        ...medir(dibujo, z.consulta),
+        ...(z.delDibujo.length
+          ? {
+              porZona: partesPorZona(medir(dibujo, { ...z.consulta, max: Number.MAX_SAFE_INTEGER }), z.delDibujo).map(
+                (p) => ({ zona: p.nombre, cantidad: p.cantidad, elementos: p.elementos }),
+              ),
+              ...(solapes(z.delDibujo).length
+                ? { avisoZonas: `hay zonas que se pisan: lo que cae en dos va a la primera (y no a «${NOMBRE_FUERA}»)` }
+                : {}),
+            }
+          : {}),
       };
     },
   },
@@ -947,15 +1004,50 @@ export const ORDENES: Orden[] = [
     },
   },
   {
+    nombre: 'zonas',
+    descripcion:
+      'Las zonas con nombre de la obra («Nave norte», «Vivienda B», «Planta baja»): de qué plano son, su hoja y su rectángulo. Una consulta las nombra con «zona» en vez de dar «dentro», y desglose: "zona" reparte una medida en una línea por zona. ' +
+      'Se marcan con la operación zona de editar (o el técnico, en el visor de la app) y se quitan con zona_borrar. Con «plano», solo las de ese dibujo. No escribe nada.',
+    entrada: obj({ obra: OBRA, plano: PLANO }, ['obra']),
+    soloLectura: true,
+    ejecutar: (a) => {
+      const c = cargar(a);
+      let zonas = c.st.zonas ?? [];
+      if (a.plano !== undefined && a.plano !== null) {
+        const l = plano(a);
+        zonas = zonasDelDibujo(zonas, { nombre: basename(l.fichero), huella: l.huella });
+      }
+      const pisan = solapes(zonas);
+      return {
+        ok: true,
+        fichero: c.fichero,
+        zonas: zonas.map(zonaVista),
+        ...(pisan.length
+          ? { seSolapan: pisan.map(([x, y]) => `«${x.nombre}» y «${y.nombre}»`) }
+          : {}),
+        ...(zonas.length
+          ? {}
+          : {
+              mensaje:
+                'no hay zonas: márcalas con la operación zona (un rectángulo del dibujo o una hoja entera) antes de medir por zonas',
+            }),
+      };
+    },
+  },
+  {
     nombre: 'plano_vista',
     descripcion:
       'Una imagen (PNG) de un plano DWG o DXF con lo que da una consulta marcado en color: los símbolos contados con un anillo, los trazos medidos en grueso y los recintos rellenos. Sirve para VER lo que una medida ha cogido: el símbolo de la leyenda, un recinto que es el contorno de la planta, lo de otra hoja. ' +
       'La consulta va como en medir (que, capa, bloque, hoja, dentro, fuera…), o con «obra» y «fila», la de esa fila del plan de medición. Sin consulta, el dibujo solo. ' +
-      'Encuadra la hoja de «verHoja», el rectángulo de «verZona» o, si no se dice, donde cae lo marcado. Los rótulos girados no se escriben. Ningún número se lee de la imagen: las cantidades las da medir. Con «guardar», deja también el PNG en esa ruta.',
+      'Con «obra», pinta también las zonas del dibujo, con su nombre. Encuadra la hoja de «verHoja», el rectángulo de «verZona» o, si no se dice, donde cae lo marcado. Los rótulos girados no se escriben. Ningún número se lee de la imagen: las cantidades las da medir. Con «guardar», deja también el PNG en esa ruta.',
     entrada: obj({
       plano: PLANO,
       obra: OBRA,
       fila: { type: 'string', description: 'Con «obra»: la fila del plan de medición que se marca (su id).' },
+      zona: {
+        type: 'string',
+        description: 'Con «obra»: solo lo que cae en esta zona de la obra («Nave norte»), en vez de «dentro». Las zonas, con zonas.',
+      },
       que: { type: 'string', enum: [...QUE_MEDIR], description: 'Qué se marca. Sin él (y sin fila), solo el dibujo.' },
       capa: PATRONES('Capas'),
       bloque: PATRONES('Bloques (solo para el recuento)'),
@@ -1018,6 +1110,7 @@ export const ORDENES: Orden[] = [
               bloque: patrones(a, 'bloque'),
               hoja: enteros(a, 'hoja'),
               dentro: numeros(a, 'dentro', 4) as Caja | undefined,
+              zona: textoArg(a, 'zona', true),
               fuera: a.fuera === undefined || a.fuera === null ? undefined : cajas(a, 'fuera'),
               contenedores: cont?.includes('*') ? 'todos' : cont,
               areaMin: numero(a, 'areaMin'),
@@ -1038,8 +1131,10 @@ export const ORDENES: Orden[] = [
             unidades: { unidad: u, aMetros: A_METROS[u], motivo: 'dadas por el técnico', seguro: true },
           }
         : l.dibujo;
+      const z = consulta ? conZona(a, consulta, l) : { consulta, delDibujo: zonasDelDibujo(zonasDe(a), { nombre: basename(l.fichero), huella: l.huella }) };
       const v = vistaDePlano(dibujo, l.plano, {
-        consulta,
+        consulta: z.consulta,
+        zonas: z.delDibujo,
         hoja: entero(a, 'verHoja'),
         vista: numeros(a, 'verZona', 4) as Caja | undefined,
         ancho: entero(a, 'ancho'),

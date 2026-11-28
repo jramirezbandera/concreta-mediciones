@@ -28,6 +28,7 @@ import { Lienzo, anchoTexto, type Color } from './lienzo';
 export const ANCHO_VISTA = { defecto: 1600, min: 400, max: 2400 } as const;
 
 const TINTA: Color = [118, 122, 130];
+const ZONA: Color = [37, 99, 235];
 const ROTULO: Color = [70, 86, 150];
 const MARCA: Color = [225, 29, 72];
 const NEGRO: Color = [20, 24, 32];
@@ -45,6 +46,8 @@ export interface OpcionesVista {
   consulta?: Consulta;
   /** El ancho de la imagen, en píxeles. */
   ancho?: number;
+  /** Las zonas que se pintan (con su nombre), en coordenadas del dibujo. */
+  zonas?: readonly { nombre: string; hoja: number; caja: Caja }[];
 }
 
 export type Vista =
@@ -187,6 +190,34 @@ export function vistaDePlano(dibujo: DibujoCad, plano: DibujoDxf, o: OpcionesVis
     const y = Y(t.y) - (t.v === 3 ? 0 : t.v === 2 ? 3.5 * e : 7 * e);
     l.texto(x, y, t.texto, ROTULO, e);
     escritos++;
+  }
+
+  // Las zonas: el contorno, a trazos, y su nombre.
+  for (const z of o.zonas ?? []) {
+    if (hoja !== undefined && z.hoja > 0 && z.hoja !== hoja) continue;
+    if (!tocan(z.caja, caja)) continue;
+    const x0 = X(z.caja[0]);
+    const y0 = Y(z.caja[3]);
+    const x1 = X(z.caja[2]);
+    const y1 = Y(z.caja[1]);
+    const lado = (ax: number, ay: number, bx: number, by: number) => {
+      const largo = Math.hypot(bx - ax, by - ay);
+      for (let d = 0; d < largo; d += 14) {
+        const t0 = d / largo;
+        const t1 = Math.min(1, (d + 8) / largo);
+        l.lineaGruesa(ax + (bx - ax) * t0, ay + (by - ay) * t0, ax + (bx - ax) * t1, ay + (by - ay) * t1, ZONA, 2);
+      }
+    };
+    lado(x0, y0, x1, y0);
+    lado(x1, y0, x1, y1);
+    lado(x1, y1, x0, y1);
+    lado(x0, y1, x0, y0);
+    // El nombre, arriba a la derecha de la zona: arriba a la izquierda va la leyenda.
+    const e = ancho >= 1200 ? 2 : 1;
+    const tx = Math.min(ancho - 2, x1 - 4) - anchoTexto(z.nombre, e);
+    const ty = Math.max(2, y0 + 4);
+    l.caja(tx - 2, ty - 2, tx + anchoTexto(z.nombre, e) + 2, ty + 7 * e + 2, BLANCO, 0.85);
+    l.texto(tx, ty, z.nombre, ZONA, e);
   }
 
   // Lo medido.

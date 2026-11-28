@@ -188,7 +188,7 @@ Si la oficina ya ha medido otras obras con esta herramienta, antes del paso 3 mi
 Lo que hay que saber:
 
 - **La cantidad la da el plano.** No la calcules, no la leas de un texto del dibujo y no la copies a mano de `medir` con `agregar_lineas`: escríbela con `medir_en_plano`, que guarda de dónde sale. Un texto sirve para comprobar, no para medir.
-- **Siempre con `hoja` o con `dentro`.** Un DWG trae todas las plantas y todos los oficios, y la misma planta suele estar copiada en varias hojas. Sin acotar, se cuentan todas las copias.
+- **Siempre con `hoja`, `zona` o `dentro`.** Un DWG trae todas las plantas y todos los oficios, y la misma planta suele estar copiada en varias hojas. Sin acotar, se cuentan todas las copias. Si una hoja tiene dos viviendas, o la obra se certifica por zonas, marca las zonas (abajo, «Las zonas»).
 - **Las unidades.** Si `unidades.seguro` es false, son una suposición: confírmalas con el técnico antes de dar ninguna cantidad.
 - **La leyenda cuenta de más.** Trae un símbolo de cada tipo y una muestra de cada superficie. Quítala con `fuera`, o descarta los recintos sin nombre.
 - **`enBloques` no está contado.** Es lo que casa con la consulta pero está dentro de otro bloque: la leyenda, o una planta pegada como bloque. Mira cuál es. Si es de la obra, repite con `contenedores`.
@@ -210,11 +210,12 @@ Lo que hay que saber:
   "fijas": { "ancho": 2.7 }, "comentario": "Planta baja" }
 ```
 
-- **`consulta`** es la de `medir`: `que`, `capa`, `bloque`, `hoja`, `dentro`, `fuera`, `contenedores`, `areaMin` y `areaMax`. Pruébala antes con `medir`.
+- **`consulta`** es la de `medir`: `que`, `capa`, `bloque`, `hoja`, `dentro` o `zona`, `fuera`, `contenedores`, `areaMin` y `areaMax`. Pruébala antes con `medir`.
 - **`desglose`** dice cuántas líneas salen:
   - `total`, una sola;
   - `hoja`, una por hoja, con su título (lo normal si la consulta coge varias plantas);
-  - `elemento`, una por elemento, con su nombre (una por estancia en las superficies).
+  - `elemento`, una por elemento, con su nombre (una por estancia en las superficies);
+  - `zona`, una por zona del dibujo, con su nombre, y otra con lo que no cae en ninguna (abajo, «Las zonas»).
   - Sin decirlo: por hoja si la consulta coge más de una, y si no el total.
 - **`comentario`** va delante en cada línea: «Planta baja · SALÓN». No hace falta que diga el plano ni la capa: eso lo guarda la línea.
 - **`restar: true`** escribe la medida en negativo (los huecos que se descuentan).
@@ -234,6 +235,26 @@ Lo que hay que saber:
 - **Para que el técnico lo vea en el plano,** que adjunte ese mismo DWG o DXF en la app (botón «Planos»). Lo que midió cada línea sale marcado en su hoja, y él la da por buena viéndola. Díselo al terminar de medir.
 - **El técnico también mide así en la app:** con la herramienta Iguales pincha un símbolo o una línea del dibujo y entran las líneas con su consulta, igual que las tuyas pero ya dadas por buenas. `remedir` las repite: si la obra está en carpeta, encuentra el dibujo en `planos/` por su huella; si no, dale la ruta en `plano`.
 - **El dibujo, mejor en la carpeta de la obra** o en una de dentro. La línea guarda su ruta desde ahí. Si está en otro disco no la guarda, y `remedir` necesita que le des `plano`.
+
+### Las zonas
+
+Una zona es un rectángulo del dibujo con nombre, guardado en la obra: «Vivienda A», «Nave norte», «Planta baja». Se marca una vez y se nombra en las consultas en vez de escribir el rectángulo cada vez.
+
+```json
+{ "op": "zona", "nombre": "Vivienda A", "plano": "D:/Obras/Reforma/planos/proyecto.dwg", "caja": [120.5, 30, 160, 58] }
+{ "op": "zona", "nombre": "Planta alta", "plano": "D:/Obras/Reforma/planos/proyecto.dwg", "hoja": 5 }
+{ "op": "zona", "zona": "Vivienda A", "nombre": "Vivienda 1A", "plano": "D:/Obras/Reforma/planos/proyecto.dwg", "caja": [120.5, 30, 161, 58] }
+{ "op": "zona_borrar", "zona": "Vivienda 1A" }
+```
+
+- **`zona`** marca una zona en un dibujo: `nombre`, `plano` y `caja` (un rectángulo en coordenadas del dibujo, las de `plano_inventario` y `medir`) o `hoja` sola (la hoja entera). La hoja, si no la dices, es la que contiene la zona. Con `zona` (su id o su nombre) la cambia.
+- **El nombre no se repite** en el mismo dibujo. Una revisión del dibujo con el mismo nombre de fichero conserva sus zonas.
+- **De dónde sacar el rectángulo:** el marco de una hoja (`plano_inventario`), un recinto que la contiene (`medir` con `area`), o los rótulos de la planta (`plano_textos`). Si no está claro dónde acaba una vivienda, pregúntale al técnico: también las puede marcar él en el visor, con dos clics.
+- **Medir en una zona:** `"zona": "Vivienda A"` en la consulta (de `medir`, con `obra`; de `medir_en_plano`, `plan_fila` y `plano_vista`). La línea guarda el rectángulo y el nombre: si la zona cambia después, la medida no se mueve.
+- **Repartir por zonas:** `"desglose": "zona"` escribe una línea por zona del dibujo y otra con lo que no cae en ninguna («Fuera de las zonas»). Ese resto suele ser la leyenda o una copia de la planta: míralo. Si dos zonas se pisan, lo que cae en las dos va a la primera, y se avisa.
+- **`zonas`** las lista (con `plano`, las de ese dibujo) y dice si alguna se pisa. **`medir`** con `obra` da también el reparto por zona (`porZona`), y **`plano_vista`** con `obra` las pinta.
+- **`zona_borrar`** la quita. Las medidas hechas con ella no cambian.
+- Las zonas que marca el técnico en un PDF son suyas: tú no mides sobre un PDF.
 
 ### Ver lo medido: `plano_vista`
 

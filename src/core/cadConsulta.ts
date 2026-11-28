@@ -34,6 +34,10 @@ export interface Consulta {
   hoja?: number[];
   /** Solo lo que cae en este rectángulo, en coordenadas del dibujo. */
   dentro?: Caja;
+  /** [v17] El nombre de la zona de la obra que da `dentro` («Nave norte»). Lo
+   *  que cuenta es `dentro`: el nombre es para leerla. Sin `dentro`, quien mide
+   *  la busca en las zonas de la obra (`core/zonas.resolverZona`). */
+  zona?: string;
   /** Menos lo que cae en estos (la leyenda, el cajetín). */
   fuera?: Caja[];
   /** Bloques cuyo interior también cuenta (patrones), o 'todos'. */
@@ -69,6 +73,7 @@ const CAMPOS = [
   'bloque',
   'hoja',
   'dentro',
+  'zona',
   'fuera',
   'contenedores',
   'areaMin',
@@ -151,6 +156,11 @@ export function leerConsulta(raw: unknown): LecturaConsulta {
       c.hoja = h as number[];
     }
     if (raw.dentro !== undefined && raw.dentro !== null) c.dentro = caja(raw.dentro, 'dentro');
+    if (raw.zona !== undefined && raw.zona !== null) {
+      if (typeof raw.zona !== 'string' || !raw.zona.trim() || raw.zona.length > TOPES_CONSULTA.largoPatron)
+        throw new Mal('«zona» tiene que ser el nombre de una zona de la obra');
+      c.zona = raw.zona.trim();
+    }
     if (raw.fuera !== undefined && raw.fuera !== null) {
       if (!Array.isArray(raw.fuera) || raw.fuera.length > TOPES_CONSULTA.cajas)
         throw new Mal('«fuera» tiene que ser una lista de rectángulos [x0, y0, x1, y1]');
@@ -185,7 +195,8 @@ export function describirConsulta(c: Consulta): string {
   if (c.bloque?.length) bits.push(`bloque ${c.bloque.join(', ')}`);
   if (c.capa?.length) bits.push(`capa ${c.capa.join(', ')}`);
   if (c.hoja?.length) bits.push(`hoja ${c.hoja.join(', ')}`);
-  if (c.dentro) bits.push('en una zona');
+  if (c.zona) bits.push(`en «${c.zona}»`);
+  else if (c.dentro) bits.push('en una zona');
   if (c.fuera?.length)
     bits.push(c.fuera.length === 1 ? 'menos una zona' : `menos ${c.fuera.length} zonas`);
   if (c.contenedores === 'todos') bits.push('con lo de dentro de los bloques');

@@ -505,7 +505,9 @@ export type OrigenPlano =
 export type ParteCad =
   | { por: 'total' }
   | { por: 'hoja'; hoja: number }
-  | { por: 'elemento'; id: string };
+  | { por: 'elemento'; id: string }
+  /** [v17] Lo de una zona de la obra (su id); '' = lo que no cae en ninguna. */
+  | { por: 'zona'; zona: string };
 
 /** El dibujo sobre el que se midió. */
 export interface PlanoCadRef {

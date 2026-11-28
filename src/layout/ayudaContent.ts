@@ -92,6 +92,7 @@ export type AnclaAyuda =
   | 'planos-medir'
   | 'planos-calibrar'
   | 'planos-cad'
+  | 'planos-zonas'
   | 'planos-que-medir'
   | 'planos-escala'
   | 'planos-retocadas'
@@ -158,6 +159,18 @@ export const AYUDA_PLANOS: SeccionAyuda[] = [
       'Una línea de Iguales guarda con qué se midió (el bloque o la capa, la hoja y la zona), como las de Claude: se ve en su marcador y Claude la puede repetir sobre una revisión del dibujo.',
       'Las líneas que midió Claude sobre ese dibujo salen marcadas en su hoja, con el número de la línea y una «?» mientras sean propuestas. En el presupuesto, el número de la línea ofrece «Ver en plano».',
       'Lo que todavía no se ve: los sombreados, las imágenes insertadas y las referencias externas (otros DWG enlazados). Si falta una referencia, se avisa al adjuntar.',
+    ],
+  },
+  {
+    id: 'planos-zonas',
+    titulo: 'Zonas con nombre',
+    puntos: [
+      'Una zona es un rectángulo de la página con nombre: «Vivienda A», «Nave norte», «Planta baja». Sirve en un PDF y en un dibujo DWG o DXF.',
+      'Se marca con el botón de zonas de la barra: «Marcar una zona», dos clics en sus esquinas y su nombre. Esc deja de marcar. En la misma lista se cambia el nombre y se quita.',
+      'Se ven en la página con su contorno a trazos y su nombre. Lo que mides dentro de una lleva su nombre en el comentario, delante del que propone la página («Vivienda A · Salón»).',
+      'Claude también las marca en el dibujo, y las usa para medir solo dentro de una zona o para repartir una medida en una línea por zona. Las tuyas y las suyas son las mismas.',
+      'Quitar o cambiar una zona no mueve lo que ya se midió con ella: cada línea guarda su rectángulo.',
+      'El plano exportado las pinta, con su nombre.',
     ],
   },
   {

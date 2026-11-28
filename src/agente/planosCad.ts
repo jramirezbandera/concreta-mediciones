@@ -151,7 +151,7 @@ export function leerPlanoCad(fichero: string): LecturaPlano {
 }
 
 export type LecturaGeometria =
-  | { ok: true; fichero: string; dibujo: DibujoCad; plano: DibujoDxf; referencias: string[] }
+  | { ok: true; fichero: string; dibujo: DibujoCad; plano: DibujoDxf; referencias: string[]; huella: string }
   | { ok: false; mensaje: string };
 
 /**
@@ -168,7 +168,8 @@ export function leerPlanoConGeometria(fichero: string): LecturaGeometria {
     const carpeta = dirname(fichero);
     const referencias: string[] = [];
     const visto = new Set<string>([fichero.toLowerCase()]);
-    const { dxf, xrefs } = fundirXrefs(leerFichero(fichero).dxf, (nombre) => {
+    const principal = leerFichero(fichero);
+    const { dxf, xrefs } = fundirXrefs(principal.dxf, (nombre) => {
       const f = ficheroDeXref(carpeta, nombre);
       if (!f || visto.has(f.toLowerCase())) return null;
       visto.add(f.toLowerCase());
@@ -180,7 +181,7 @@ export function leerPlanoConGeometria(fichero: string): LecturaGeometria {
         return null;
       }
     });
-    return { ok: true, fichero, referencias, ...leerDibujo(dxf, xrefs, { trazos: true }) };
+    return { ok: true, fichero, referencias, huella: principal.huella, ...leerDibujo(dxf, xrefs, { trazos: true }) };
   } catch (e) {
     return {
       ok: false,

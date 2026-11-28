@@ -368,6 +368,12 @@ export function abrirCad(datos: ArrayBuffer): DocCad {
       };
     },
     hoja: (n) => (dibujo.hojas.length && paginas[n - 1] ? n : null),
+    cajaPagina(n, caja) {
+      const p = pagina(n);
+      const a = aPagina(p, caja[0], caja[1]);
+      const b = aPagina(p, caja[2], caja[3]);
+      return [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])];
+    },
     cajaDibujo(n, a, b) {
       const p = pagina(n);
       const [x0, y0] = aDibujo(p, a);

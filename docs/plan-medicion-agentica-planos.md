@@ -456,6 +456,40 @@ Lo que cambia:
 4. **B4 · Los precios. Hecho el 2026-11-28** (abajo, «B4 hecho»): la fuente del
    precio, las operaciones de descompuesto y `buscar_base` para recursos.
 
+### Las zonas con nombre, hechas (2026-11-28)
+
+§3.4, punto 3: el «para después» que más etapas pedían (B1, B2, B3, C1 y C2).
+**Sube el esquema a la versión 17.**
+
+- **El dato** (`core/zonas`): `ObraData.zonas`, cada una con su nombre, su plano
+  (nombre del fichero y huella, como las líneas medidas), su tipo (CAD o PDF), su
+  hoja o página y su rectángulo (del dibujo en un CAD, de la página en un PDF). El
+  nombre es único en su plano. Una revisión con el mismo nombre de fichero conserva
+  las zonas.
+- **En la consulta:** `zona: "Vivienda A"` en vez de `dentro`. Quien mide pone el
+  rectángulo (y su hoja) en la consulta, que guarda las dos cosas: la línea se repite
+  igual aunque la zona cambie después, y se lee por su nombre (`describirConsulta`).
+- **El desglose por zona** (`desglose: "zona"`): una línea por zona del dibujo y otra
+  con lo que no cae en ninguna. La parte de la línea es `{ por: 'zona', zona: id }`,
+  y `remedir` la repite con las zonas de ahora. Si dos zonas se pisan, lo de las dos
+  va a la primera, y se avisa.
+- **El agente:** las operaciones `zona` (un rectángulo, o una hoja entera) y
+  `zona_borrar`; la orden `zonas`; `zona` en `medir` (con `obra`, que da además el
+  reparto `porZona`), `medir_en_plano`, `plan_fila` y `plano_vista` (que las pinta).
+  Una zona marcada en un lote ya se nombra en las operaciones de detrás.
+- **En la app:** un botón de zonas en la barra del visor con su lista (renombrar y
+  quitar) y «Marcar una zona» con dos clics. Se ven en la página con su nombre, lo
+  medido dentro lleva el nombre en el comentario y el plano exportado las pinta.
+
+Lo que queda para después:
+
+- **Iguales con una zona con nombre:** hoy su ámbito «zona» se sigue marcando a mano.
+- **Zonas que no son rectángulos** (un polígono, un recinto del dibujo).
+- **Tomar las zonas de los textos del plano** solas («PLANTA BAJA», el nombre de
+  cada vivienda): hoy las propone el agente o las marca el técnico.
+- **Certificar por zonas:** las líneas llevan su zona, pero la certificación no
+  las agrupa.
+
 ### C3 hecho (2026-11-28)
 
 Lo que quedaba de C3, sin cambiar el esquema de la obra.

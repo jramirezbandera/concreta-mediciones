@@ -126,6 +126,7 @@ export function PlanoLienzo({
   revision = 0,
   iman = null,
   zona = null,
+  zonas = [],
 }: {
   apiRef: Ref<LienzoApi>;
   doc: DocPdf;
@@ -165,6 +166,8 @@ export function PlanoLienzo({
   iman?: ((p: Punto, radio: number) => Enganche | null) | null;
   /** [C1] Una zona de la página (rectángulo), para acotar lo que se mide. */
   zona?: Caja | null;
+  /** [v17] Las zonas con nombre de la página, en puntos de página. */
+  zonas?: readonly { id: string; nombre: string; caja: Caja }[];
 }) {
   const cajaRef = useRef<HTMLDivElement>(null);
   const baseRef = useRef<HTMLCanvasElement>(null);
@@ -662,6 +665,20 @@ export function PlanoLienzo({
             <line x1="0" y1="0" x2="0" y2="7" className={styles.rayadoLinea} />
           </pattern>
         </defs>
+        {zonas.map((z) => {
+          const a = aPantalla([z.caja[0], z.caja[3]]);
+          const b = aPantalla([z.caja[2], z.caja[1]]);
+          const x = Math.min(a[0], b[0]);
+          const y = Math.min(a[1], b[1]);
+          return (
+            <g key={z.id} className={styles.zonaNombrada} data-zona-nombre={z.nombre}>
+              <rect x={x} y={y} width={Math.abs(b[0] - a[0])} height={Math.abs(b[1] - a[1])} />
+              <text x={x + 6} y={y + 16}>
+                {z.nombre}
+              </text>
+            </g>
+          );
+        })}
         {zona &&
           (() => {
             const a = aPantalla([zona[0], zona[1]]);

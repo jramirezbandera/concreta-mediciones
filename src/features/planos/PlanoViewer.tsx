@@ -22,6 +22,8 @@ import { Icon } from '../../components';
 import { leerConsulta, patron, type Consulta, type UnidadDibujo } from '../../core/cadConsulta';
 import { prepararLineasCad, type EntradaLineasCad, type LineasCad } from '../../core/cadLineas';
 import { rawUuid } from '../../core/id';
+import { centroDe, dentroDeZona, esDelPlano, type Zona } from '../../core/zonas';
+import { ZonasPlano } from './ZonasPlano';
 import { medFormaDe, medFormaDef } from '../../core/medForma';
 import { lineParcial, partidaCantidad } from '../../core/medicion';
 import { resumenCantidad } from '../../core/medPaste';
@@ -53,6 +55,7 @@ import {
   rectanguloTresClics,
   redondearPunto,
   tamanoPaginaMm,
+  type Caja,
 } from '../../core/planoGeom';
 import {
   NOMBRE_HERRAMIENTA,
@@ -259,6 +262,68 @@ export function PlanoViewer({
   const etiquetaSugerida = useMemo(() => (textosPagina ? etiquetaPropuesta(textosPagina) : null), [textosPagina]);
   const escala = escalaDe(plano, pagina);
 
+  /* ---- [v17] las zonas con nombre ---------------------------------------------------- */
+  const zonasObra = useObraStore((s) => s.zonas);
+  /** Marcar una zona: las dos esquinas y, después, su nombre. */
+  const [zonaUi, setZonaUi] = useState<{ fase: 'marcando'; a: Punto | null } | { fase: 'nombrando'; caja: Caja } | null>(null);
+  /** Las zonas de esta página, con su rectángulo en puntos de página. */
+  const zonasPagina = useMemo(() => {
+    const out: { zona: Zona; caja: Caja }[] = [];
+    for (const z of zonasObra ?? []) {
+      if (!esDelPlano(z, plano)) continue;
+      if (z.tipo === 'pdf') {
+        if (z.hoja === pagina) out.push({ zona: z, caja: z.caja });
+      } else if (docCad) {
+        const hoja = docCad.hoja(pagina);
+        if (hoja === null || z.hoja === hoja) out.push({ zona: z, caja: docCad.cajaPagina(pagina, z.caja) });
+      }
+    }
+    return out;
+  }, [zonasObra, plano, pagina, docCad]);
+  /** La zona en la que cae una medida de la página (su centro), para su comentario. */
+  const zonaDeMedida = (puntos: readonly Punto[]): string | null => {
+    const c = centroDe(puntos);
+    return c ? (zonasPagina.find((z) => dentroDeZona(z, c[0], c[1]))?.zona.nombre ?? null) : null;
+  };
+  /** Guarda la zona pinchada con su nombre. Devuelve el problema, o `null`. */
+  function guardarZonaNueva(nombre: string): string | null {
+    if (zonaUi?.fase !== 'nombrando') return 'Marca antes la zona en el plano.';
+    const c = zonaUi.caja;
+    const enDibujo = docCad ? docCad.cajaDibujo(pagina, [c[0], c[1]], [c[2], c[3]]) : c;
+    const r = useObraStore.getState().ponerZona({
+      id: `z${rawUuid().replace(/-/g, '').slice(0, 8)}`,
+      nombre: nombre.trim(),
+      plano: { nombre: plano.archivo, huella: plano.huella },
+      tipo: docCad ? 'cad' : 'pdf',
+      hoja: docCad ? (docCad.hoja(pagina) ?? 0) : pagina,
+      caja: enDibujo,
+    });
+    if (!r.ok) return r.mensaje.charAt(0).toUpperCase() + r.mensaje.slice(1) + '.';
+    setZonaUi(null);
+    setMensaje(null);
+    useToastStore.getState().show(`Zona «${nombre.trim()}» marcada`);
+    return null;
+  }
+  function renombrarZona(z: Zona, nombre: string): string | null {
+    const r = useObraStore.getState().ponerZona({ ...z, nombre: nombre.trim() });
+    return r.ok ? null : r.mensaje.charAt(0).toUpperCase() + r.mensaje.slice(1) + '.';
+  }
+  function quitarZona(z: Zona): void {
+    useObraStore.getState().quitarZona(z.id);
+    useToastStore.getState().show(`Zona «${z.nombre}» quitada. Las medidas hechas con ella no cambian`);
+  }
+  /** Un clic en el plano marcando una zona: la primera esquina o la segunda. */
+  function clicZona(p: Punto): void {
+    if (zonaUi?.fase !== 'marcando') return;
+    if (!zonaUi.a) setZonaUi({ fase: 'marcando', a: p });
+    else {
+      const c = cajaDeEsquinas(zonaUi.a, p);
+      if (c[2] - c[0] < 1 || c[3] - c[1] < 1) return; // dos clics en el mismo sitio
+      setZonaUi({ fase: 'nombrando', caja: c });
+    }
+  }
+
+
   // [C3] Exportar la página con lo medido en TODAS las partidas (no solo la abierta).
   const exportandoRef = useRef(false);
   const exportar = useCallback(async () => {
@@ -282,6 +347,7 @@ export function PlanoViewer({
         n: pagina,
         info,
         grupos,
+        zonas: zonasPagina.map((z) => ({ nombre: z.zona.nombre, caja: z.caja })),
         cabecera: {
           obra: st.obra.denominacion ?? '',
           plano: plano.nombre,
@@ -303,7 +369,7 @@ export function PlanoViewer({
     } finally {
       exportandoRef.current = false;
     }
-  }, [doc, info, plano, pagina, docCad, escala]);
+  }, [doc, info, plano, pagina, docCad, escala, zonasPagina]);
 
   // Partida abierta: la única fuente del destino (§5.4).
   const loc = useMemo(() => {
@@ -840,7 +906,17 @@ export function PlanoViewer({
               const sugerido = comentarioPropuesto(textosPagina, nuevo.puntos);
               if (sugerido) {
                 comentarioSugeridoRef.current = true;
-                estadoRef.current = { ...nuevo, texto: sugerido };
+                const zona = zonaDeMedida(nuevo.puntos);
+                estadoRef.current = { ...nuevo, texto: zona ? `${zona} · ${sugerido}` : sugerido };
+                setEstado(estadoRef.current);
+              }
+            }
+            // [v17] Si cae en una zona con nombre, la zona va en el comentario.
+            if (nuevo.fase === 'nombrando' && !nuevo.sustituye && !comentarioSugeridoRef.current) {
+              const zona = zonaDeMedida(nuevo.puntos);
+              if (zona) {
+                comentarioSugeridoRef.current = true;
+                estadoRef.current = { ...nuevo, texto: zona };
                 setEstado(estadoRef.current);
               }
             }
@@ -1221,6 +1297,13 @@ export function PlanoViewer({
       return;
     }
     const ocupado = fase === 'dibujando' || fase === 'calibrando';
+    // [v17] Marcando una zona, Esc deja de marcar.
+    if (zonaUi && e.key === 'Escape') {
+      consumir();
+      setZonaUi(null);
+      setMensaje(null);
+      return;
+    }
     // [C1] Iguales: Esc retrocede un paso (no cierra el visor) e Intro añade.
     if (iguales && e.key === 'Escape') {
       consumir();
@@ -1596,7 +1679,32 @@ export function PlanoViewer({
         onRestar={() => usePlanoUiStore.getState().setRestar(!restar)}
         onZoom={(f) => lienzoApi.current?.zoom(f)}
         onAjustar={() => lienzoApi.current?.ajustar()}
-        extra={docCad && <CapasCad capas={capasCad} ocultas={ocultas} onCambio={cambiarCapas} />}
+        extra={
+          <>
+            {docCad && <CapasCad capas={capasCad} ocultas={ocultas} onCambio={cambiarCapas} />}
+            {doc && info && (
+              <ZonasPlano
+                zonas={zonasPagina.map((z) => z.zona)}
+                marcando={zonaUi?.fase === 'marcando'}
+                nombrando={zonaUi?.fase === 'nombrando'}
+                soloLectura={!!soloLectura}
+                onMarcar={() => {
+                  setIguales(null);
+                  if (estadoRef.current.fase !== 'reposo') dispatch({ tipo: 'esc' });
+                  setZonaUi({ fase: 'marcando', a: null });
+                  avisar('Pincha las dos esquinas de la zona en el plano (Esc cancela).', 'info');
+                }}
+                onCancelar={() => {
+                  setZonaUi(null);
+                  setMensaje(null);
+                }}
+                onGuardarNueva={guardarZonaNueva}
+                onRenombrar={renombrarZona}
+                onQuitar={quitarZona}
+              />
+            )}
+          </>
+        }
         iguales={docCad ? { on: !!iguales, onClick: alternarIguales } : undefined}
         iman={docCad ? { on: imanOn, onCambio: () => setImanOn((x) => !x) } : undefined}
         onExportar={doc && info ? () => void exportar() : undefined}
@@ -1626,11 +1734,13 @@ export function PlanoViewer({
             dibujo={dibujo}
             calibrar={estado.fase === 'calibrando' ? estado.cota : null}
             anclas={anclas}
-            modo={armadaMide || estado.fase === 'calibrando' || iguales ? 'medir' : 'mano'}
+            modo={armadaMide || estado.fase === 'calibrando' || iguales || zonaUi?.fase === 'marcando' ? 'medir' : 'mano'}
             espacio={espacio}
             ariaLabel={ariaLienzo}
             onClic={(p, meta) =>
-              iguales
+              zonaUi?.fase === 'marcando'
+                ? clicZona(p)
+                : iguales
                 ? clicIguales(p, meta.px)
                 : dispatch({ tipo: 'clic', p, px: meta.px, mayus: meta.mayus, detalle: meta.detalle, forma: meta.forma, motivo: motivoArmada })
             }
@@ -1654,8 +1764,15 @@ export function PlanoViewer({
             marcas={previaIgual ? [...marcas, previaIgual] : marcas}
             revision={revisionPintado}
             iman={iguales ? null : iman}
+            zonas={zonasPagina.map((z) => ({ id: z.zona.id, nombre: z.zona.nombre, caja: z.caja }))}
             zona={
-              !iguales
+              zonaUi
+                ? zonaUi.fase === 'nombrando'
+                  ? zonaUi.caja
+                  : zonaUi.a && cursor
+                    ? cajaDeEsquinas(zonaUi.a, cursor)
+                    : null
+                : !iguales
                 ? null
                 : iguales.marcando
                   ? iguales.marcando.a && cursor

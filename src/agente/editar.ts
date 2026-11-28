@@ -32,10 +32,12 @@ import {
   comprobarParaObra,
   medirFilaParaObra,
   medirParaObra,
+  prepararZona,
   planoDeFila,
 } from './medirEnPlano';
 import { origenCadLegible } from '../core/planoDatos';
 import type { FilaPlan } from '../core/planMedicion';
+import { resolverZona, zonaPorNombre, zonasDelDibujo, type Zona } from '../core/zonas';
 import type { OrigenCad } from '../core/types';
 import { escribirDiario, escribirObra, leerObra } from './fichero';
 import { compararObras } from './cambios';
@@ -142,11 +144,42 @@ export function editarObra(
     motivo: 'plano',
     mensaje: `la operación ${i + 1} (${op}) no se pudo preparar: ${mensaje}. No se ha aplicado ninguna.`,
   });
+  // Las zonas de la obra, puestas al día con las que crea o quita este mismo
+  // lote: una zona recién marcada ya se puede nombrar en las operaciones de detrás.
+  let zonas: Zona[] | null = null;
+  const zonasAhora = (): Zona[] | string => {
+    if (!zonas) {
+      const l = leerObra(fichero);
+      if (!l.ok) return l.mensaje;
+      zonas = [...(l.data.zonas ?? [])];
+    }
+    return zonas;
+  };
   for (const [i, op] of lectura.ops.entries()) {
+    if (op.op === 'zona' || op.op === 'zona_borrar' || op.op === 'plan_fila' || op.op === 'medir_en_plano' || op.op === 'medir_fila') {
+      const zs = zonasAhora();
+      if (typeof zs === 'string') return noPreparada(i, op.op, zs);
+    }
+    if (op.op === 'zona') {
+      const r = prepararZona(fichero, op, zonas!);
+      if (!r.ok) return noPreparada(i, op.op, r.mensaje);
+      zonas = [...zonas!.filter((z) => z.id !== r.zona.id), r.zona];
+      ops.push({ ...op, leida: r.zona });
+      continue;
+    }
+    if (op.op === 'zona_borrar') {
+      const actuales: Zona[] = zonas!;
+      const quitada = actuales.find((x) => x.id === op.zona) ?? zonaPorNombre(actuales, op.zona);
+      if (quitada) zonas = actuales.filter((x) => x.id !== quitada.id);
+      ops.push(op);
+      continue;
+    }
     if (op.op === 'plan_fila') {
       const p = planoDeFila(fichero, op.plano);
       if (!p.ok) return noPreparada(i, op.op, p.mensaje);
-      ops.push({ ...op, planoFila: p.plano });
+      const rz = resolverZona(op.consulta, zonasDelDibujo(zonas!, { nombre: p.plano.nombre, huella: p.plano.huella ?? '' }));
+      if (!rz.ok) return noPreparada(i, op.op, rz.mensaje);
+      ops.push({ ...op, consulta: rz.consulta, planoFila: p.plano });
       continue;
     }
     if (op.op === 'medir_fila') {
@@ -158,7 +191,7 @@ export function editarObra(
           op.op,
           `la fila ${fila.id} no está aprobada: la aprueba el técnico en la app (Planos → Qué medir). Sin aprobar no se mide`,
         );
-      const m = medirFilaParaObra(fichero, fila, op);
+      const m = medirFilaParaObra(fichero, fila, { ...op, zonas: zonas! });
       if (!m.ok) return noPreparada(i, op.op, m.mensaje);
       ops.push({ ...op, medida: m.medida, consulta: fila.consulta });
       continue;
@@ -178,7 +211,7 @@ export function editarObra(
       continue;
     }
     if (op.op === 'medir_en_plano') {
-      const m = medirParaObra(fichero, op);
+      const m = medirParaObra(fichero, { ...op, zonas: zonas! });
       if (!m.ok)
         return {
           ok: false,
@@ -186,7 +219,7 @@ export function editarObra(
           motivo: 'plano',
           mensaje: `la operación ${i + 1} (medir_en_plano) no se pudo preparar: ${m.mensaje}. No se ha aplicado ninguna.`,
         };
-      ops.push({ ...op, medida: m.medida });
+      ops.push({ ...op, consulta: m.consulta, medida: m.medida });
       continue;
     }
     if (op.op === 'descompuesto_agregar' && op.base) {

@@ -100,6 +100,8 @@ export interface DocCad extends DocPdf {
   hoja(n: number): number | null;
   /** Un rectángulo de la página, en coordenadas del dibujo (para una consulta). */
   cajaDibujo(n: number, a: Punto, b: Punto): Caja;
+  /** [v17] Al revés: un rectángulo del dibujo, en puntos de la página `n`. */
+  cajaPagina(n: number, caja: Caja): Caja;
   /** La unidad del dibujo que da esa escala en la página (`mPorUnidad`, m por
    *  punto), o `null` si no es metros, centímetros ni milímetros. */
   unidadDe(n: number, mPorUnidad: number): UnidadDibujo | null;
