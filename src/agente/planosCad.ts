@@ -12,7 +12,8 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { basename, dirname, extname, join } from 'node:path';
-import { dibujoCad, fundirXrefs, type DibujoCad } from '../core/cadDibujo';
+import { dibujoCad, fundirXrefs, leerDibujo, type DibujoCad } from '../core/cadDibujo';
+import type { DibujoDxf } from '../vendor/cad/dxf/aplanar';
 import { esDwg, leerDwg } from '../vendor/cad/dwg/lector';
 import { ErrorDxf, leerDxf, type Dxf } from '../vendor/cad/dxf/lector';
 
@@ -145,6 +146,45 @@ export function leerPlanoCad(fichero: string): LecturaPlano {
     return {
       ok: false,
       mensaje: `${basename(fichero)} no se puede leer: ${e instanceof ErrorDxf || e instanceof Error ? e.message : String(e)}`,
+    };
+  }
+}
+
+export type LecturaGeometria =
+  | { ok: true; fichero: string; dibujo: DibujoCad; plano: DibujoDxf; referencias: string[] }
+  | { ok: false; mensaje: string };
+
+/**
+ * El plano con su geometría: el dibujo para medir, con el trazo de cada
+ * elemento, y sus segmentos y textos aplanados, que es lo que se pinta
+ * (`plano_vista`). No se guarda: pesa mucho más que el dibujo para medir.
+ */
+export function leerPlanoConGeometria(fichero: string): LecturaGeometria {
+  if (!existsSync(fichero) || !statSync(fichero).isFile())
+    return { ok: false, mensaje: `no existe el fichero ${fichero}` };
+  if (!esFicheroCad(fichero))
+    return { ok: false, mensaje: `${basename(fichero)} no es un .dwg ni un .dxf` };
+  try {
+    const carpeta = dirname(fichero);
+    const referencias: string[] = [];
+    const visto = new Set<string>([fichero.toLowerCase()]);
+    const { dxf, xrefs } = fundirXrefs(leerFichero(fichero).dxf, (nombre) => {
+      const f = ficheroDeXref(carpeta, nombre);
+      if (!f || visto.has(f.toLowerCase())) return null;
+      visto.add(f.toLowerCase());
+      try {
+        const x = leerFichero(f);
+        referencias.push(f);
+        return x.dxf;
+      } catch {
+        return null;
+      }
+    });
+    return { ok: true, fichero, referencias, ...leerDibujo(dxf, xrefs, { trazos: true }) };
+  } catch (e) {
+    return {
+      ok: false,
+      mensaje: `${basename(fichero)} no se puede leer: ${e instanceof Error ? e.message : String(e)}`,
     };
   }
 }

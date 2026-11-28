@@ -5,6 +5,7 @@
    pulsarla dice su motivo. Restar es un conmutador (`aria-pressed`).
    [C1] En un dibujo CAD hay además Iguales (otra herramienta) y el imán (otro
    conmutador).
+   [C3] Y, junto al zoom, exportar la página con todo lo medido.
    =========================================================================== */
 import type { ReactNode } from 'react';
 import { Icon, type IconName } from '../../components';
@@ -35,6 +36,7 @@ export function PlanoToolbar({
   extra,
   iguales,
   iman,
+  onExportar,
 }: {
   armada: Armada;
   calibrando: boolean;
@@ -52,6 +54,8 @@ export function PlanoToolbar({
   iguales?: { on: boolean; onClick: () => void };
   /** [C1] El imán a las entidades del dibujo. */
   iman?: { on: boolean; onCambio: () => void };
+  /** [C3] Exportar la página con todo lo medido. Sin él, no hay botón. */
+  onExportar?: () => void;
 }) {
   const tip = (nombre: string, tecla: string, motivo?: string | null) =>
     `${nombre} (${tecla})${motivo ? ` — ${motivo}` : ''}`;
@@ -140,6 +144,17 @@ export function PlanoToolbar({
       )}
       <span className={styles.toolFill} />
       {extra}
+      {onExportar && (
+        <button
+          type="button"
+          className={`tcol ${styles.tool}`}
+          title="Exportar esta página con todo lo medido (PNG): cada partida de un color, con su leyenda"
+          aria-label="Exportar el plano marcado"
+          onClick={onExportar}
+        >
+          <Icon name="download" size={16} />
+        </button>
+      )}
       <button type="button" className={`tcol ${styles.tool}`} title="Alejar (−)" aria-label="Alejar" onClick={() => onZoom(1 / 1.25)}>
         <Icon name="zoomOut" size={16} />
       </button>

@@ -456,6 +456,47 @@ Lo que cambia:
 4. **B4 · Los precios. Hecho el 2026-11-28** (abajo, «B4 hecho»): la fuente del
    precio, las operaciones de descompuesto y `buscar_base` para recursos.
 
+### C3 hecho (2026-11-28)
+
+Lo que quedaba de C3, sin cambiar el esquema de la obra.
+
+- **El diccionario de la oficina** (§6; `core/diccionarioOficina`, `agente/diccionario`).
+  Un `.json` del técnico, fuera de las obras; lo natural, junto a las bases.
+  - **Se aprende** (`diccionario_aprender`) del plan de una obra: una entrada por
+    fila aprobada con partida. Guarda lo que es de la oficina (bloques, capas, el
+    tamaño de los recintos) y no lo de aquel dibujo (hojas, zonas), la partida a
+    la que fue (código, título, unidad y su base) y el criterio.
+  - **Propone** (`diccionario` con `plano`): mide cada entrada sobre el dibujo
+    nuevo y da las que encuentran algo, con su cantidad aproximada y su
+    `plan_fila` escrita. Con `obra`, si el presupuesto ya tiene esa partida, la
+    nombra. Da también los bloques y las capas que ninguna entrada conoce.
+  - Lo que propone sigue siendo una fila sin aprobar: la aprueba el técnico.
+  - `diccionario_olvidar` quita entradas.
+- **`plano_vista`** (§8, D3; `agente/planoVista`, `agente/lienzo`). Una imagen PNG
+  de la hoja con lo que coge una consulta en color: anillos en los símbolos, trazos
+  gruesos y recintos rellenos, con los rótulos del plano y una leyenda.
+  - **Sin dependencias:** un lienzo de píxeles propio y el PNG con el `deflate` de
+    Node. Un rasterizador de SVG en WebAssembly doblaba el tamaño del `.mjs`.
+  - La consulta, como en `medir`, o `obra` y `fila`. Encuadra una hoja
+    (`verHoja`), una zona (`verZona`) o donde cae lo marcado.
+  - Por MCP llega como imagen, detrás del JSON; `guardar` la deja en un fichero.
+  - Sobre los DWG de `ej mediciones/`: de 0,3 a 0,8 s y de 100 a 250 kB por hoja.
+- **Exportar el plano marcado** (`features/planos/exportarPlano`). Un botón en la
+  barra del visor: la página (PDF o dibujo CAD) con lo medido en TODAS las partidas,
+  cada una de un color y con su número, y debajo la leyenda con lo que suma cada
+  una en esa página. Sale un PNG de hasta 3200 px de lado.
+
+Lo que queda para después:
+
+- **El diccionario en la app:** hoy lo lee y lo escribe solo el agente.
+- **El diccionario no aprende de lo medido en el visor** (Iguales) si no hay plan
+  de medición: aprende de las filas del plan.
+- **`plano_vista` no escribe los rótulos girados** ni los sombreados, y no numera
+  lo marcado.
+- **Exportar en PDF, o todas las páginas de una vez:** hoy, un PNG por página.
+- **La capa de toda la obra en el visor** (§3.4): la exportación la pinta, la
+  pantalla sigue enseñando solo la partida abierta.
+
 ### Las mediciones derivadas, hechas (2026-11-28)
 
 La línea que vale k veces la cantidad de otra partida (§7.2, las «assemblies» del
@@ -841,7 +882,8 @@ Lo que queda para después:
    imán a las entidades, contar iguales y la longitud por selección.
 2. **C2 · El panel «Qué medir» y el modo de revisión. Hecho el 2026-11-27** (abajo,
    «C2 hecho»), con las partidas como filas: el plan de medición guardado es de B3.
-3. **C3 · Después:**
+3. **C3 · Después. Hecho el 2026-11-28** (abajo, «C3 hecho»), salvo el agente sobre
+   PDF, que salió del plan en E0:
    - `plano_vista` con imagen;
    - el agente sobre PDF;
    - el diccionario de la oficina;

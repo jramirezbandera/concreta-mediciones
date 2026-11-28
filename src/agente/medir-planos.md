@@ -23,6 +23,7 @@ Esta guía es para medir **un proyecto entero** desde sus planos en DWG o DXF. L
 - `plano_inventario` de cada dibujo: sus unidades, sus hojas con su título, sus capas y sus bloques con cuántos hay de cada uno. En un dibujo grande, hoja a hoja.
 - `plano_textos` para saber qué es cada cosa: la leyenda, los rótulos, los cuadros de superficies y de carpintería. El nombre de una capa o de un bloque no siempre dice lo que es.
 - `arbol` de la obra: qué partidas hay ya. Si faltan, se crean antes (con `copiar_de_base` si salen de una base de precios).
+- **El diccionario de la oficina,** si lo tiene: `diccionario` con el `plano` y la `obra` da las filas que ya se saben de otras obras, con su `plan_fila` escrita, y los bloques y las capas que nadie conoce todavía. Lo conocido se propone tal cual; lo desconocido se averigua con la leyenda.
 
 Si `unidades.seguro` es false, pregunta las unidades al técnico antes de seguir.
 
@@ -98,6 +99,8 @@ Cuadra si un recuento es igual y si una medida difiere menos de un 2 % (`toleran
 
 **Si no cuadra,** busca por qué antes de decírselo: la leyenda, un duplicado, una etiqueta que falta, un bloque en otra capa. No cambies la consulta para que cuadre sin entender la diferencia.
 
+**Míralo.** `plano_vista` con `obra` y `fila` da la hoja con lo que esa fila ha cogido marcado. Úsala cuando no cuadre y en las filas que no tienen otro método: un recinto contado dos veces o el símbolo de la leyenda se ven enseguida.
+
 ### 7. Sensatez
 
 Antes de dar nada por terminado:
@@ -116,6 +119,8 @@ Al acabar, en este orden:
 3. **Qué se ha supuesto** (unidades, alturas, lo que entra y lo que no).
 4. **Qué queda:** filas sin partida o sin medir, partidas sin precio.
 5. **Cómo revisarlo:** en la app, Planos → «N por revisar» recorre las líneas propuestas una a una, cada una en su hoja y con lo medido destacado. Tiene que adjuntar en la app el mismo DWG.
+
+Cuando el técnico dé las mediciones por buenas, ofrécele apuntar la obra en el diccionario de la oficina (`diccionario_aprender`): la siguiente empieza con el plan medio hecho.
 
 ## Las trampas del CAD
 

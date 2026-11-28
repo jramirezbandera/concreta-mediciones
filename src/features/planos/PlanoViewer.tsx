@@ -116,6 +116,8 @@ import {
 } from './igualesCad';
 import { PlanoLienzo, RADIO_IMAN, type Ancla, type LienzoApi, type MarcaCapa } from './PlanoLienzo';
 import { PlanoToolbar } from './PlanoToolbar';
+import { exportarPaginaPng, gruposDePagina, nombreExport } from './exportarPlano';
+import { downloadBlob } from '../exportar/download';
 import { SelectorPartida } from './SelectorPartida';
 import { usePaginaPdf, usePlanoDoc, useTextosPagina } from './usePlanoDoc';
 import { PAGINAS_EN_MEMORIA } from './pdfTipos';
@@ -256,6 +258,52 @@ export function PlanoViewer({
   const declarada = cajetin?.tipo === 'una' ? cajetin.n : null;
   const etiquetaSugerida = useMemo(() => (textosPagina ? etiquetaPropuesta(textosPagina) : null), [textosPagina]);
   const escala = escalaDe(plano, pagina);
+
+  // [C3] Exportar la página con lo medido en TODAS las partidas (no solo la abierta).
+  const exportandoRef = useRef(false);
+  const exportar = useCallback(async () => {
+    if (!doc || !info || exportandoRef.current) return;
+    exportandoRef.current = true;
+    const toast = useToastStore.getState();
+    try {
+      const st = useObraStore.getState();
+      const grupos = gruposDePagina({
+        chapters: st.chapters,
+        partidas: st.partidas,
+        plano,
+        pagina,
+        ...(docCad ? { marcasCad: (ids) => docCad.marcas(ids) } : {}),
+      });
+      const etiqueta = etiquetaDe(plano, pagina) ?? `Pág. ${pagina}`;
+      const titulo = docCad?.titulos()[pagina - 1] ?? '';
+      toast.show('Preparando la imagen del plano…');
+      const r = await exportarPaginaPng({
+        doc,
+        n: pagina,
+        info,
+        grupos,
+        cabecera: {
+          obra: st.obra.denominacion ?? '',
+          plano: plano.nombre,
+          pagina: [etiqueta, titulo].filter(Boolean).join(' · '),
+          escala: escala ? textoEscala(escala.n) : '',
+          fecha: new Date().toLocaleDateString('es-ES'),
+        },
+      });
+      if (!r.ok) {
+        toast.show(r.mensaje, undefined, { tone: 'error' });
+        return;
+      }
+      downloadBlob(r.blob, nombreExport(plano.nombre, etiqueta));
+      toast.show(
+        grupos.length
+          ? `Plano exportado con las medidas de ${grupos.length} ${grupos.length === 1 ? 'partida' : 'partidas'}`
+          : 'Plano exportado. Esta página no tiene medidas',
+      );
+    } finally {
+      exportandoRef.current = false;
+    }
+  }, [doc, info, plano, pagina, docCad, escala]);
 
   // Partida abierta: la única fuente del destino (§5.4).
   const loc = useMemo(() => {
@@ -1551,6 +1599,7 @@ export function PlanoViewer({
         extra={docCad && <CapasCad capas={capasCad} ocultas={ocultas} onCambio={cambiarCapas} />}
         iguales={docCad ? { on: !!iguales, onClick: alternarIguales } : undefined}
         iman={docCad ? { on: imanOn, onCambio: () => setImanOn((x) => !x) } : undefined}
+        onExportar={doc && info ? () => void exportar() : undefined}
       />
 
       <div className={styles.lienzoWrap}>

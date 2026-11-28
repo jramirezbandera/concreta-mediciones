@@ -183,6 +183,8 @@ Si el técnico tiene los planos en DWG o en DXF, las cantidades se sacan de ello
 6. **Escribirla.** `medir_en_plano` en `editar`, con la misma consulta (abajo). La cantidad la pone la herramienta.
 7. **Repetirla.** `remedir` vuelve a lanzar las consultas guardadas y dice qué cambió. Con `plano`, sobre una revisión del dibujo.
 
+Si la oficina ya ha medido otras obras con esta herramienta, antes del paso 3 mira su diccionario (abajo, «El diccionario de la oficina»): te dice qué es cada bloque y cada capa que ya conoce.
+
 Lo que hay que saber:
 
 - **La cantidad la da el plano.** No la calcules, no la leas de un texto del dibujo y no la copies a mano de `medir` con `agregar_lineas`: escríbela con `medir_en_plano`, que guarda de dónde sale. Un texto sirve para comprobar, no para medir.
@@ -195,6 +197,7 @@ Lo que hay que saber:
 - **Las superficies** salen de las polilíneas cerradas de una capa de superficies, una por estancia. Cada una trae el `nombre` y la superficie escritos dentro (`escrito`), y `noCuadra` si difieren más de un 2 %. Si el plano no tiene esas polilíneas, dilo: no se pueden sacar.
 - **Lo que no se lee:** los sombreados, el espacio papel y las referencias externas que no estén en la carpeta del plano. `avisos` lo dice.
 - **Comprueba con otro método** cuando lo haya: el cuadro de superficies, o el de carpintería («5 uds.»). Si no cuadra, enséñale las dos cifras al técnico.
+- **Mira lo que has cogido** con `plano_vista` (abajo): hay errores que solo se ven.
 
 ### Escribir lo medido: `medir_en_plano`
 
@@ -231,6 +234,30 @@ Lo que hay que saber:
 - **Para que el técnico lo vea en el plano,** que adjunte ese mismo DWG o DXF en la app (botón «Planos»). Lo que midió cada línea sale marcado en su hoja, y él la da por buena viéndola. Díselo al terminar de medir.
 - **El técnico también mide así en la app:** con la herramienta Iguales pincha un símbolo o una línea del dibujo y entran las líneas con su consulta, igual que las tuyas pero ya dadas por buenas. `remedir` las repite: si la obra está en carpeta, encuentra el dibujo en `planos/` por su huella; si no, dale la ruta en `plano`.
 - **El dibujo, mejor en la carpeta de la obra** o en una de dentro. La línea guarda su ruta desde ahí. Si está en otro disco no la guarda, y `remedir` necesita que le des `plano`.
+
+### Ver lo medido: `plano_vista`
+
+`plano_vista` da una imagen del plano con lo que coge una consulta marcado en color: un anillo en cada símbolo contado, los trazos medidos en grueso y los recintos rellenos. Arriba dice lo que mide y cuánto da.
+
+- **La consulta va como en `medir`** (`que`, `capa`, `bloque`, `hoja`, `dentro`, `fuera`…). O con `obra` y `fila`, la de esa fila del plan de medición. Sin consulta, el dibujo solo: sirve para orientarse.
+- **El encuadre:** `verHoja` (una hoja), `verZona` (un rectángulo, para acercarse a un detalle) o, si no dices nada, donde cae lo marcado. Si lo marcado está en varias hojas las coge todas y se ve pequeño: pide una.
+- **Para qué sirve:** para ver lo que los números no dicen. El símbolo de la leyenda contado como uno más. Un recinto que es el contorno de toda la planta. Dos polilíneas una dentro de otra, que suman la superficie dos veces. Lo de otra hoja. Mírala antes de escribir una medida que no puedas comprobar por otro método, y cuando una comprobación no cuadre.
+- **Ningún número se lee de la imagen.** Las cantidades las da `medir`; la imagen dice dónde están.
+- **Lo que no pinta:** los rótulos girados, los sombreados y las capas apagadas del dibujo.
+- **`guardar`** deja además el PNG en esa ruta (un `.png`), por si el técnico lo quiere. Si tu cliente no enseña imágenes, guárdala y ábrela.
+
+### El diccionario de la oficina
+
+Los estándares de CAD de una oficina se repiten: el bloque `ENCH16` es una base de enchufe en todas sus obras. El diccionario guarda eso fuera de las obras, en un fichero `.json` del técnico. Lo natural es tenerlo junto a las bases de precios. Pregúntale dónde lo tiene la primera vez; si no tiene, propónle una ruta y se crea al aprender.
+
+- **`diccionario` con `plano`** mide cada entrada sobre ese dibujo y da las que encuentran algo:
+  - `propuestas`: cada una con lo que es, su cantidad aproximada, su partida (código, título, unidad y la base de la que salió) y su `plan_fila` ya escrita. Con `obra`, si el presupuesto ya tiene una partida con ese código lleva su número (`enObra`) y la fila ya la nombra.
+  - `sinEntrada`: los bloques y las capas del plano que ninguna entrada conoce. Es lo que queda por averiguar a mano, con la leyenda.
+- **Es una propuesta, no una medición.** Enséñasela al técnico con el resto del plan. Las filas las aprueba él en la app, como todas. Una entrada dice lo que ese bloque fue en otra obra: en esta puede ser otra cosa, y el plano manda.
+- **La partida que no está en la obra** se trae antes: con `copiar_de_base` si la entrada dice su `base` y el técnico la tiene, o se le pregunta. El precio sale de la base, no del diccionario.
+- **`diccionario_aprender`** apunta lo que enseña el plan de una obra: una entrada por cada fila aprobada que tiene partida. Guarda los bloques y las capas, no las hojas ni las zonas. Hazlo al acabar una obra, cuando el técnico haya revisado las mediciones, y dile lo que has apuntado y lo que no ha entrado (`saltadas`).
+- **`diccionario_olvidar`** quita las entradas que el técnico diga que ya no valen.
+- **`diccionario` sin `plano`** las lista.
 
 ### El plan de medición
 

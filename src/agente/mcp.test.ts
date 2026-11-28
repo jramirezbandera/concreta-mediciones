@@ -64,6 +64,10 @@ describe('el servidor', () => {
       'medir',
       'remedir',
       'plan_medicion',
+      'plano_vista',
+      'diccionario',
+      'diccionario_aprender',
+      'diccionario_olvidar',
       'abrir_app',
     ]);
     const por = Object.fromEntries(tools.map((t) => [t.name, t]));

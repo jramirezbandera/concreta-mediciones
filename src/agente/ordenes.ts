@@ -11,7 +11,7 @@
    Cada orden que lee la obra la lee del disco en ese momento (regla 3 de la
    guía): nunca se trabaja con una copia vieja en memoria.
    =========================================================================== */
-import { existsSync, mkdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 import { spawn } from 'node:child_process';
 import { APP_VERSION } from '../persist/persist';
@@ -29,12 +29,21 @@ import { TIPOS_RECURSO, buscarEnBases, buscarRecursosEnBases, type TipoRecurso }
 import { compararPreciosConBases, partidaBaseEntera } from './preciosBases';
 import { MAX_CONSULTAS, terminos } from '../ai/referenciaBusqueda';
 import { TOPE as TOPE_AVISOS, validarObra } from './validar';
-import { leerPlanoCad, planosEnCarpeta } from './planosCad';
-import { remedirObra } from './medirEnPlano';
+import { leerPlanoCad, leerPlanoConGeometria, planosEnCarpeta } from './planosCad';
+import { ficheroDeFila, remedirObra } from './medirEnPlano';
+import { ANCHO_VISTA, vistaDePlano } from './planoVista';
 import { cuentaPlan, resumenFila } from '../core/planMedicion';
 import { A_METROS, UNIDADES_DIBUJO, type UnidadDibujo } from '../core/cadConsulta';
 import { QUE_MEDIR, buscarTextos, inventario, medir, type Consulta, type QueMedir } from '../core/cadMedir';
 import type { Caja } from '../core/cadDibujo';
+import { aprenderDeObra, olvidarEntradas } from '../core/diccionarioOficina';
+import { fuenteDePrecio } from '../core/precioFuente';
+import {
+  entradaVista,
+  escribirFicheroDiccionario,
+  leerFicheroDiccionario,
+  proponerParaPlano,
+} from './diccionario';
 import GUIA from './guia.md?raw';
 import GUIA_MEDIR from './medir-planos.md?raw';
 
@@ -56,6 +65,22 @@ type Args = Record<string, unknown>;
 
 /** Lo que devuelve una orden: `ok: false` con su motivo es un error para el cliente. */
 export type Salida = Record<string, unknown> & { ok: boolean };
+
+/**
+ * Una orden puede devolver una imagen bajo esta clave (`{ mime, base64 }`). No
+ * es parte de su JSON: el MCP la manda como imagen y la CLI no la escribe.
+ */
+export const CLAVE_IMAGEN = '_imagen';
+export interface ImagenSalida {
+  mime: string;
+  base64: string;
+}
+
+/** Separa la imagen de una salida de lo que se escribe como JSON. */
+export function sinImagen(s: Salida): { datos: Salida; imagen: ImagenSalida | null } {
+  const { [CLAVE_IMAGEN]: imagen, ...datos } = s;
+  return { datos: datos as Salida, imagen: (imagen as ImagenSalida | undefined) ?? null };
+}
 
 /** La sesión de este proceso: un MCP es una sesión del agente; una llamada de la CLI, otra. */
 const SESION = rawUuid().replace(/-/g, '').slice(0, 10);
@@ -271,6 +296,19 @@ function abrirNavegador(url: string): void {
 
 const RESUMEN_OPS = TODAS_LAS_OPS.join(', ');
 
+const DICCIONARIO: Esquema = {
+  type: 'string',
+  description:
+    'Ruta absoluta del diccionario de la oficina (un .json; lo natural, junto a las bases de precios). Pregúntasela al técnico la primera vez.',
+};
+
+/** El diccionario de `fichero`, leído (vacío si aún no existe). */
+function diccionario(fichero: string) {
+  const d = leerFicheroDiccionario(fichero);
+  if (!d.ok) throw new Fallo('diccionario', d.mensaje);
+  return d;
+}
+
 /** Las rutas absolutas de `a.bases`. */
 function rutasDeBases(a: Args): string[] {
   return textos(a, 'bases').map((b) => {
@@ -283,7 +321,7 @@ export const ORDENES: Orden[] = [
   {
     nombre: 'guia',
     descripcion:
-      'La guía de trabajo con Concreta Mediciones: reglas (los precios y las mediciones no se inventan), flujo, referencias y todas las operaciones de editar con ejemplos. Léela antes de empezar. ' +
+      'La guía de trabajo con Concreta Mediciones: reglas (los precios y las mediciones no se inventan), flujo, referencias, todas las operaciones de editar con ejemplos, los planos en DWG y el diccionario de la oficina. Léela antes de empezar. ' +
       'Con tema: "medir-planos", la de medir una obra entera sobre sus planos en DWG o DXF: el plan de medición, las trampas del CAD y cómo comprobar cada medida.',
     entrada: obj({
       tema: {
@@ -905,6 +943,244 @@ export const ORDENES: Orden[] = [
         ...(resumenes.length
           ? {}
           : { mensaje: 'la obra no tiene plan de medición: propón sus filas con plan_fila' }),
+      };
+    },
+  },
+  {
+    nombre: 'plano_vista',
+    descripcion:
+      'Una imagen (PNG) de un plano DWG o DXF con lo que da una consulta marcado en color: los símbolos contados con un anillo, los trazos medidos en grueso y los recintos rellenos. Sirve para VER lo que una medida ha cogido: el símbolo de la leyenda, un recinto que es el contorno de la planta, lo de otra hoja. ' +
+      'La consulta va como en medir (que, capa, bloque, hoja, dentro, fuera…), o con «obra» y «fila», la de esa fila del plan de medición. Sin consulta, el dibujo solo. ' +
+      'Encuadra la hoja de «verHoja», el rectángulo de «verZona» o, si no se dice, donde cae lo marcado. Los rótulos girados no se escriben. Ningún número se lee de la imagen: las cantidades las da medir. Con «guardar», deja también el PNG en esa ruta.',
+    entrada: obj({
+      plano: PLANO,
+      obra: OBRA,
+      fila: { type: 'string', description: 'Con «obra»: la fila del plan de medición que se marca (su id).' },
+      que: { type: 'string', enum: [...QUE_MEDIR], description: 'Qué se marca. Sin él (y sin fila), solo el dibujo.' },
+      capa: PATRONES('Capas'),
+      bloque: PATRONES('Bloques (solo para el recuento)'),
+      hoja: HOJAS,
+      dentro: CAJA('Solo lo que cae en este rectángulo.'),
+      fuera: {
+        type: 'array',
+        items: CAJA('Un rectángulo.'),
+        description: 'Menos lo que cae en estos rectángulos.',
+      },
+      contenedores: PATRONES('Bloques cuyo interior también cuenta («*» = todos)'),
+      areaMin: { type: 'number', minimum: 0, description: 'Área: solo los recintos de al menos estos m².' },
+      areaMax: { type: 'number', minimum: 0, description: 'Área: solo los recintos de hasta estos m².' },
+      unidades: UNIDADES,
+      verHoja: { type: 'integer', minimum: 1, description: 'Encuadrar esta hoja.' },
+      verZona: CAJA('Encuadrar este rectángulo (para acercarse a un detalle).'),
+      ancho: {
+        type: 'integer',
+        minimum: ANCHO_VISTA.min,
+        maximum: ANCHO_VISTA.max,
+        description: `El ancho de la imagen, en píxeles (${ANCHO_VISTA.defecto} por defecto).`,
+      },
+      guardar: { type: 'string', description: 'Ruta absoluta de un .png donde dejar también la imagen.' },
+    }),
+    soloLectura: false,
+    ejecutar: (a) => {
+      let fichero: string;
+      let consulta: Consulta | undefined;
+      let fila: string | undefined;
+      if (a.fila !== undefined && a.fila !== null) {
+        const c = cargar(a);
+        const id = textoArg(a, 'fila')!;
+        const f = c.st.planMedicion?.filas.find((x) => x.id === id);
+        if (!f)
+          throw new Fallo(
+            'argumentos',
+            `no hay ninguna fila «${id}» en el plan de medición (míralo con plan_medicion)`,
+          );
+        const dado = a.plano === undefined || a.plano === null ? undefined : ruta(a, 'plano');
+        const donde = ficheroDeFila(c.fichero, f, dado);
+        if (!donde)
+          throw new Fallo(
+            'plano',
+            `no encuentro el dibujo de la fila ${f.id} (${f.plano.nombre}): dame su ruta en «plano»`,
+          );
+        fichero = donde;
+        consulta = f.consulta;
+        fila = f.id;
+      } else {
+        fichero = ruta(a, 'plano');
+        if (a.que !== undefined && a.que !== null) {
+          const que = textoArg(a, 'que')! as QueMedir;
+          if (!QUE_MEDIR.includes(que))
+            throw new Fallo('argumentos', `«que» es ${QUE_MEDIR.join(', ')}`);
+          const cont = patrones(a, 'contenedores');
+          consulta = Object.fromEntries(
+            Object.entries({
+              que,
+              capa: patrones(a, 'capa'),
+              bloque: patrones(a, 'bloque'),
+              hoja: enteros(a, 'hoja'),
+              dentro: numeros(a, 'dentro', 4) as Caja | undefined,
+              fuera: a.fuera === undefined || a.fuera === null ? undefined : cajas(a, 'fuera'),
+              contenedores: cont?.includes('*') ? 'todos' : cont,
+              areaMin: numero(a, 'areaMin'),
+              areaMax: numero(a, 'areaMax'),
+            }).filter(([, v]) => v !== undefined),
+          ) as unknown as Consulta;
+        }
+      }
+      const guardar = a.guardar === undefined || a.guardar === null ? undefined : ruta(a, 'guardar');
+      if (guardar && !guardar.toLowerCase().endsWith('.png'))
+        throw new Fallo('argumentos', '«guardar» es la ruta de un .png');
+      const l = leerPlanoConGeometria(fichero);
+      if (!l.ok) throw new Fallo('plano', l.mensaje);
+      const u = unidades(a);
+      const dibujo = u
+        ? {
+            ...l.dibujo,
+            unidades: { unidad: u, aMetros: A_METROS[u], motivo: 'dadas por el técnico', seguro: true },
+          }
+        : l.dibujo;
+      const v = vistaDePlano(dibujo, l.plano, {
+        consulta,
+        hoja: entero(a, 'verHoja'),
+        vista: numeros(a, 'verZona', 4) as Caja | undefined,
+        ancho: entero(a, 'ancho'),
+      });
+      if (!v.ok) throw new Fallo('plano', v.mensaje);
+      if (guardar) {
+        mkdirSync(dirname(guardar), { recursive: true });
+        writeFileSync(guardar, v.png);
+      }
+      const { png, ok: _ok, ...datos } = v;
+      void _ok;
+      return {
+        ok: true,
+        plano: l.fichero,
+        ...(fila ? { fila } : {}),
+        ...datos,
+        kB: Math.round(png.length / 1024),
+        ...(guardar ? { guardada: guardar } : {}),
+        [CLAVE_IMAGEN]: { mime: 'image/png', base64: png.toString('base64') },
+      };
+    },
+  },
+  {
+    nombre: 'diccionario',
+    descripcion:
+      'El diccionario de la oficina: lo que cada bloque y cada capa de sus planos es, aprendido de obras anteriores (qué se mide y a qué partida va). Es un fichero .json del técnico, fuera de las obras. ' +
+      'Sin «plano», lista sus entradas. Con «plano» (un DWG o un DXF), mide cada entrada sobre él y da las que encuentran algo, cada una con su cantidad aproximada y su operación plan_fila ya escrita; con «obra», además, el número de su partida si el presupuesto ya la tiene. ' +
+      'Da también los bloques y las capas del plano que ninguna entrada conoce. No escribe nada: las filas se proponen con editar y las aprueba el técnico.',
+    entrada: obj(
+      {
+        diccionario: DICCIONARIO,
+        plano: PLANO,
+        obra: OBRA,
+      },
+      ['diccionario'],
+    ),
+    soloLectura: true,
+    ejecutar: (a) => {
+      const fichero = ruta(a, 'diccionario');
+      const d = diccionario(fichero);
+      const base = {
+        ok: true,
+        diccionario: fichero,
+        existe: d.existe,
+        entradas: d.diccionario.entradas.length,
+        ...(d.ilegibles ? { ilegibles: d.ilegibles } : {}),
+      };
+      if (a.plano === undefined || a.plano === null)
+        return {
+          ...base,
+          lista: d.diccionario.entradas.map(entradaVista),
+          ...(d.diccionario.entradas.length
+            ? {}
+            : {
+                mensaje: d.existe
+                  ? 'el diccionario está vacío: se llena con diccionario_aprender, de una obra con su plan de medición aprobado'
+                  : 'ese fichero no existe todavía: lo crea diccionario_aprender, de una obra con su plan de medición aprobado',
+              }),
+        };
+      const l = plano(a);
+      const partidas =
+        a.obra === undefined || a.obra === null ? undefined : cargar(a).st.partidas;
+      const r = proponerParaPlano(d.diccionario, l.dibujo, l.fichero, partidas);
+      return {
+        ...base,
+        plano: l.fichero,
+        ...r,
+        ...(r.propuestas.length
+          ? {}
+          : { mensaje: 'ninguna entrada del diccionario casa con este plano' }),
+      };
+    },
+  },
+  {
+    nombre: 'diccionario_aprender',
+    descripcion:
+      'Apunta en el diccionario de la oficina lo que enseña el plan de medición de una obra: una entrada por cada fila que el técnico aprobó y que tiene partida. Guarda qué se mide (los bloques y las capas, sin hojas ni zonas), a qué partida fue y su criterio. ' +
+      'Lo que ya estaba se pone al día con lo de esta obra. Crea el fichero si no existe. Dice las filas que no entran y por qué. Hazlo al acabar una obra, cuando el técnico haya revisado las mediciones, y si te lo pide.',
+    entrada: obj({ diccionario: DICCIONARIO, obra: OBRA }, ['diccionario', 'obra']),
+    soloLectura: false,
+    ejecutar: (a) => {
+      const fichero = ruta(a, 'diccionario');
+      const d = diccionario(fichero);
+      const c = cargar(a);
+      const banco = c.st.recursos;
+      const r = aprenderDeObra(d.diccionario, {
+        plan: c.st.planMedicion,
+        partidas: c.st.partidas,
+        obra: c.st.obra.denominacion || basename(c.fichero),
+        at: new Date().toISOString(),
+        baseDe: (id) => {
+          const p = Object.values(c.st.partidas)
+            .flat()
+            .find((x) => x.id === id);
+          if (!p) return undefined;
+          const f = fuenteDePrecio(p, banco);
+          return f.tipo === 'base' || f.tipo === 'adaptada' ? f.de : undefined;
+        },
+      });
+      if (r.aprendidas.length) escribirFicheroDiccionario(fichero, r.diccionario);
+      return {
+        ok: true,
+        diccionario: fichero,
+        obra: c.fichero,
+        entradas: r.aprendidas.length ? r.diccionario.entradas.length : d.diccionario.entradas.length,
+        aprendidas: r.aprendidas,
+        saltadas: r.saltadas,
+        ...(r.aprendidas.length
+          ? {}
+          : {
+              mensaje: c.st.planMedicion?.filas.length
+                ? 'ninguna fila del plan entra: no se ha escrito nada'
+                : 'la obra no tiene plan de medición: no hay nada que aprender',
+            }),
+      };
+    },
+  },
+  {
+    nombre: 'diccionario_olvidar',
+    descripcion:
+      'Quita entradas del diccionario de la oficina, por su id (el «entrada» de diccionario): las que el técnico diga que ya no valen. Lo demás no se toca.',
+    entrada: obj(
+      {
+        diccionario: DICCIONARIO,
+        entradas: { type: 'array', items: { type: 'string' }, minItems: 1, description: 'Los ids de las entradas.' },
+      },
+      ['diccionario', 'entradas'],
+    ),
+    soloLectura: false,
+    ejecutar: (a) => {
+      const fichero = ruta(a, 'diccionario');
+      const d = diccionario(fichero);
+      if (!d.existe) throw new Fallo('diccionario', `no existe el fichero ${fichero}`);
+      const r = olvidarEntradas(d.diccionario, textos(a, 'entradas'));
+      if (r.quitadas.length) escribirFicheroDiccionario(fichero, r.diccionario);
+      return {
+        ok: true,
+        diccionario: fichero,
+        entradas: r.diccionario.entradas.length,
+        quitadas: r.quitadas.map(entradaVista),
+        ...(r.noEstaban.length ? { noEstaban: r.noEstaban } : {}),
       };
     },
   },

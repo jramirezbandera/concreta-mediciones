@@ -83,7 +83,7 @@ export interface Feature {
 const MEDIR_SOBRE_PLANOS: Feature = {
   icon: 'plano',
   title: 'Medir sobre planos',
-  desc: 'Botón «Planos»: adjunta el PDF del proyecto, calibra cada página con una cota conocida y mide con clic… Enter, Enter. Cada medida entra como línea de la partida abierta, con su «P1 · Salón» y de dónde sale, y su número lleva de vuelta al plano. Más abajo, paso a paso.',
+  desc: 'Botón «Planos»: adjunta el PDF del proyecto, calibra cada página con una cota conocida y mide con clic… Enter, Enter. Cada medida entra como línea de la partida abierta, con su «P1 · Salón» y de dónde sale, y su número lleva de vuelta al plano. El botón de descarga de la barra del visor exporta la página con todo lo medido (PNG): cada partida de un color y, debajo, la leyenda con lo que suma cada una en esa página. Más abajo, paso a paso.',
 };
 
 /** Secciones de la ayuda de planos: el «?» de cada mensaje del visor lleva a la suya. */
