@@ -6,6 +6,7 @@ import type { Partida } from '../../core/types';
 import { selectRecursoUsage, useObraStore } from '../../store';
 import { SharedChip } from './PriceJustif';
 import { useCowGuard } from './useCowGuard';
+import { FuentePrecioPie } from './FuentePrecio';
 import styles from './Presupuesto.module.css';
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
@@ -156,6 +157,9 @@ export function PriceJustifCards({ p, chapterId }: { p: Partida; chapterId: stri
           </span>
         </div>
       )}
+      <div className={styles.jFuenteCard}>
+        <FuentePrecioPie p={p} chapterId={chapterId} />
+      </div>
     </div>
     {dialogEl}
     </>

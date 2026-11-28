@@ -263,6 +263,36 @@
 .compact .notesCard {
   padding: 14px var(--sp-16);
 }
+
+/* De dónde salen los precios (B4). */
+.fuentes {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-body);
+}
+.fuentes th {
+  text-align: left;
+  padding: 5px 8px;
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  color: var(--text-disabled);
+  border-bottom: 1px solid var(--border-main);
+}
+.fuentes td {
+  padding: 6px 8px;
+  color: var(--text-primary);
+  border-bottom: 1px solid var(--border-sub);
+}
+.fuentes .fuentesNum {
+  text-align: right;
+  white-space: nowrap;
+}
+.fuentesNota {
+  margin: 10px 0 0;
+  font-size: var(--fs-table);
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
 .notesArea {
   width: 100%;
   min-height: 130px;

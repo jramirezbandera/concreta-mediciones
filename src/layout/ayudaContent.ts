@@ -223,6 +223,11 @@ export const FEATURES: Feature[] = [
     desc: 'Abre una base de precios u otra obra en paralelo y copia partidas (o capítulos enteros) a la tuya.',
   },
   {
+    icon: 'layers',
+    title: 'De dónde sale cada precio',
+    desc: 'Cada partida lleva un distintivo con la fuente de su precio: BASE (copiada de una base o de otra obra, sin tocar), ADAPTADA (de una base, con el descompuesto cambiado), OFERTA o A MANO. Un precio que sale de su propio descompuesto no lleva distintivo: se ve en el color de la cifra. En «Justificación del precio», al pie, se escribe de dónde sale un precio a mano o de una oferta (la empresa y la fecha, o quién lo dio), y «Sacar el precio del descompuesto» lo liga otra vez a su justificación. La hoja Resumen dice cuánto del presupuesto sale de cada fuente, para revisar antes lo que pesa mucho y no viene de una base.',
+  },
+  {
     icon: 'grip',
     title: 'Ordenar a mano',
     desc: 'Arrastra una partida por su asa (o un capítulo/subcapítulo del árbol) para cambiar el orden; en el menú ⋮ tienes Subir y Bajar. La numeración se rehace sola. Las líneas de medición se ordenan igual: por su asa, con Alt+↑/↓ o con Subir y Bajar de la barra de selección.',

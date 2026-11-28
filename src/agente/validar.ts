@@ -6,11 +6,13 @@
      el fichero se tocó a mano o hay un fallo que arreglar.
    · AVISOS: lo que falta para que el presupuesto esté completo (partidas sin
      precio, sin cantidad o sin unidad, capítulos vacíos, partidas distintas con
-     el mismo código, líneas medidas en un plano sin dar por buenas). Son
-     el «qué queda por hacer» del agente.
+     el mismo código, líneas medidas en un plano sin dar por buenas, precios a
+     mano que no dicen de dónde salen). Son el «qué queda por hacer» del agente.
+     Comparar los precios con las bases necesita el disco: `agente/preciosBases`.
    Cada código sale como mucho `TOPE` veces, con el total en `cuantos`.
    =========================================================================== */
 import { resumenFila } from '../core/planMedicion';
+import { fuenteDePrecio, sinFuente } from '../core/precioFuente';
 import { origenCadLegible } from '../core/planoDatos';
 import { lineaRetocada } from '../core/planoMedida';
 import { flattenContainers } from '../core/tree';
@@ -164,6 +166,13 @@ export function validarObra(st: ObraState): ResultadoValidar {
         aviso({
           codigo: 'partida/sin-precio',
           mensaje: `la partida ${ref} ${p.title} no tiene precio`,
+          ref,
+        });
+      const fuente = fuenteDePrecio(p, st.recursos);
+      if (sinFuente(fuente))
+        aviso({
+          codigo: 'precio/sin-fuente',
+          mensaje: `la partida ${ref} ${p.title} tiene el precio ${fuente.tipo === 'oferta' ? 'de una oferta' : 'puesto a mano'} y no dice de dónde sale`,
           ref,
         });
       if (p.med.length === 0 && !((p.cantidad ?? 0) > 0)) {

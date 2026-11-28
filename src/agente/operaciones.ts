@@ -26,6 +26,11 @@
        método. La aprobación no tiene operación: la pone el técnico en la app.
        Y el `resultado` de `comprobar` lo pega `agente/editar`, como la medida:
        el agente no puede darse por bueno a sí mismo.
+     · Los precios (B4): un precio escrito dice de dónde sale (`fuente`, `de`).
+       El descompuesto se cambia con `descompuesto_agregar`, `_editar` y
+       `_quitar`; un recurso de una base lo lee `agente/editar` y lo pega
+       (`leido`), como la partida de `copiar_de_base`. Un recurso nuevo o un
+       precio de recurso cambiado llevan `de`: quién dio el precio.
    =========================================================================== */
 import {
   CERT_AMBITOS,
@@ -47,7 +52,9 @@ import {
 } from '../core/cadConsulta';
 import { DESGLOSES, leerMedidaCad, type Desglose, type MedidaCad } from '../core/cadLineas';
 import { TOPES_PLAN, type PlanoFila } from '../core/planMedicion';
+import { FUENTES_DADAS, TOPE_DE, type FuenteDada } from '../core/precioFuente';
 import type { RefCopyItem } from '../core/refdata';
+import type { Recurso } from '../core/types';
 
 /** Campos de la ficha de la obra que puede cambiar `editar_obra`: los de «Datos
  *  de la obra» (`features/obra/ObraModal`), los del edificio y las notas. */
@@ -94,7 +101,36 @@ export const OP_KINDS_AGENTE = [
   'plan_borrar_fila',
   'medir_fila',
   'comprobar',
+  'descompuesto_agregar',
+  'descompuesto_editar',
+  'descompuesto_quitar',
+  'precio_descompuesto',
 ] as const;
+
+/** Los tipos de un recurso nuevo (un porcentaje no es un recurso). */
+export const TIPOS_RECURSO_NUEVO = ['MO', 'MQ', 'MAT'] as const;
+
+/** Un recurso que no está en ninguna base: lo da el técnico o una oferta. */
+export interface RecursoNuevo {
+  /** Sin él, uno libre. */
+  codigo?: string;
+  tipo: (typeof TIPOS_RECURSO_NUEVO)[number];
+  descripcion: string;
+  ud: string;
+  precio: number;
+}
+
+/** A quién llega el cambio de precio de un recurso que usan varias partidas:
+ *  a todas, o solo a esta (con una copia del recurso). */
+export const ALCANCES = ['todas', 'aparte'] as const;
+export type Alcance = (typeof ALCANCES)[number];
+
+/** Un recurso leído de una base (lo pone `agente/editar`). */
+export interface RecursoPegado {
+  codigo: string;
+  recurso: Recurso;
+  fuente: string;
+}
 
 /** Con qué se comprueba una fila del plan: otra medida, por OTRO método. */
 export type ConComprobar =
@@ -143,6 +179,10 @@ export type OperacionAgente =
       titulo: string;
       ud: string;
       precio?: number;
+      /** De dónde sale el `precio`: una oferta o a mano (por defecto). */
+      fuente?: FuenteDada;
+      /** Quién lo dio: «Oferta de Pladur SL, 12/11/2026», «el promotor». */
+      de?: string;
       descripcion?: string;
       lineas?: OpLinea[];
     }
@@ -157,7 +197,7 @@ export type OperacionAgente =
       forzar?: boolean;
     }
   | { op: 'borrar_linea'; ref: string; indice: number; forzar?: boolean }
-  | { op: 'set_precio'; ref: string; valor: number }
+  | { op: 'set_precio'; ref: string; valor: number; fuente?: FuenteDada; de?: string }
   | { op: 'set_cantidad'; ref: string; valor: number; forzar?: boolean }
   | { op: 'certificar'; ref: string; valor: number; modo: CertModo }
   | { op: 'certificar_100'; ambito: Exclude<CertAmbito, 'visible'>; ref?: string }
@@ -245,7 +285,36 @@ export type OperacionAgente =
       plano?: string;
       /** Las dos medidas (lo pone `agente/editar`). */
       resultado?: ResultadoComprobar;
-    };
+    }
+  | {
+      op: 'descompuesto_agregar';
+      ref: string;
+      rendimiento: number;
+      /** El código del recurso: en la `base`, o sin ella en la propia obra. */
+      recurso?: string;
+      /** Ruta absoluta de la base de donde sale el recurso. */
+      base?: string;
+      /** O un recurso nuevo, con el precio que ha dado alguien (`de`). */
+      nuevo?: RecursoNuevo;
+      /** Quién dio el precio del recurso nuevo. */
+      de?: string;
+      colision?: Colision;
+      /** El recurso ya leído de la base (lo pone `agente/editar`). */
+      leido?: RecursoPegado;
+    }
+  | {
+      op: 'descompuesto_editar';
+      ref: string;
+      /** El código del recurso en el descompuesto de la partida. */
+      recurso: string;
+      rendimiento?: number;
+      precio?: number;
+      /** Quién dio el `precio`. */
+      de?: string;
+      alcance?: Alcance;
+    }
+  | { op: 'descompuesto_quitar'; ref: string; recurso: string }
+  | { op: 'precio_descompuesto'; ref: string };
 
 /** Error de forma de una op del lote: cuál (desde 0) y por qué. */
 export interface ErrorForma {
@@ -342,12 +411,22 @@ function lineas(o: Obj, k: string, opcional = false): OpLinea[] | undefined {
 const CAMPOS: Record<OpAgenteKind, readonly string[]> = {
   crear_capitulo: ['titulo'],
   crear_subcapitulo: ['padre', 'titulo'],
-  crear_partida: ['capitulo', 'codigo', 'titulo', 'ud', 'precio', 'descripcion', 'lineas'],
+  crear_partida: [
+    'capitulo',
+    'codigo',
+    'titulo',
+    'ud',
+    'precio',
+    'fuente',
+    'de',
+    'descripcion',
+    'lineas',
+  ],
   agregar_lineas: ['ref', 'lineas', 'forzar'],
   editar_partida: ['ref', 'campo', 'valor'],
   editar_linea: ['ref', 'indice', 'campo', 'valor', 'forzar'],
   borrar_linea: ['ref', 'indice', 'forzar'],
-  set_precio: ['ref', 'valor'],
+  set_precio: ['ref', 'valor', 'fuente', 'de'],
   set_cantidad: ['ref', 'valor', 'forzar'],
   certificar: ['ref', 'valor', 'modo'],
   certificar_100: ['ambito', 'ref'],
@@ -389,6 +468,10 @@ const CAMPOS: Record<OpAgenteKind, readonly string[]> = {
     'forzar',
   ],
   comprobar: ['fila', 'con', 'tolerancia', 'plano'],
+  descompuesto_agregar: ['ref', 'rendimiento', 'recurso', 'base', 'nuevo', 'de', 'colision'],
+  descompuesto_editar: ['ref', 'recurso', 'rendimiento', 'precio', 'de', 'alcance'],
+  descompuesto_quitar: ['ref', 'recurso'],
+  precio_descompuesto: ['ref'],
 };
 
 /** Lo que pega `agente/editar` a cada op, que solo vale en el diario. */
@@ -398,6 +481,7 @@ const INTERNOS: Partial<Record<OpAgenteKind, readonly string[]>> = {
   plan_fila: ['planoFila'],
   medir_fila: ['medida', 'consulta'],
   comprobar: ['resultado'],
+  descompuesto_agregar: ['leido'],
 };
 
 /** ¿Ruta absoluta? (Windows o POSIX; sin `node:path`: esto corre también en la app.) */
@@ -456,6 +540,9 @@ function leerUna(raw: unknown, interno: boolean): OperacionAgente {
     case 'crear_partida': {
       const precio = numero(o, 'precio', true);
       if (precio !== undefined && precio < 0) throw new Forma('«precio» no puede ser negativo');
+      const f = fuenteDada(o);
+      if (precio === undefined && (f.fuente || f.de))
+        throw new Forma('«fuente» y «de» dicen de dónde sale el «precio»: sin precio no van');
       return limpio({
         op,
         capitulo: texto(o, 'capitulo')!,
@@ -463,6 +550,7 @@ function leerUna(raw: unknown, interno: boolean): OperacionAgente {
         titulo: texto(o, 'titulo')!,
         ud: texto(o, 'ud')!,
         precio,
+        ...f,
         descripcion: texto(o, 'descripcion', true),
         lineas: lineas(o, 'lineas', true),
       });
@@ -503,7 +591,7 @@ function leerUna(raw: unknown, interno: boolean): OperacionAgente {
     case 'set_precio': {
       const valor = numero(o, 'valor')!;
       if (valor < 0) throw new Forma('«valor» no puede ser negativo');
-      return { op, ref: texto(o, 'ref')!, valor };
+      return limpio({ op, ref: texto(o, 'ref')!, valor, ...fuenteDada(o) });
     }
     case 'set_cantidad': {
       const valor = numero(o, 'valor')!;
@@ -706,7 +794,132 @@ function leerUna(raw: unknown, interno: boolean): OperacionAgente {
         resultado,
       });
     }
+    case 'descompuesto_agregar': {
+      const rendimiento = numero(o, 'rendimiento')!;
+      if (rendimiento <= 0) throw new Forma('«rendimiento» tiene que ser mayor que 0');
+      const recurso = texto(o, 'recurso', true)?.trim();
+      const base = texto(o, 'base', true);
+      const de = deQuien(o);
+      const como =
+        'di el recurso de una de estas formas: «recurso» y «base» (de una base de precios), «recurso» solo (ya está en la obra) o «nuevo» y «de» (uno nuevo, con el precio que te han dado)';
+      if ((recurso === undefined) === (o.nuevo === undefined || o.nuevo === null)) throw new Forma(como);
+      if (recurso !== undefined) {
+        if (!recurso) throw new Forma('«recurso» está vacío');
+        if (base !== undefined && !esAbsoluta(base))
+          throw new Forma(`«base» tiene que ser una ruta absoluta (${base})`);
+        if (de !== undefined)
+          throw new Forma('«de» es para un recurso «nuevo»: el de una base ya dice de dónde sale');
+        let leido: RecursoPegado | undefined;
+        if (interno && base !== undefined) {
+          leido = recursoPegado(o.leido);
+          if (!leido) throw new Forma('falta «leido», el recurso leído de la base');
+        }
+        return limpio({
+          op,
+          ref: texto(o, 'ref')!,
+          rendimiento,
+          recurso,
+          base,
+          colision: o.colision === undefined ? undefined : uno(o, 'colision', COLISIONES),
+          leido,
+        });
+      }
+      if (base !== undefined) throw new Forma(como);
+      if (!de) throw new Forma('falta «de»: quién ha dado el precio del recurso nuevo (el técnico, una oferta…)');
+      return limpio({
+        op,
+        ref: texto(o, 'ref')!,
+        rendimiento,
+        nuevo: recursoNuevo(o.nuevo),
+        de,
+        colision: o.colision === undefined ? undefined : uno(o, 'colision', COLISIONES),
+      });
+    }
+    case 'descompuesto_editar': {
+      const rendimiento = numero(o, 'rendimiento', true);
+      const precio = numero(o, 'precio', true);
+      if (rendimiento === undefined && precio === undefined)
+        throw new Forma('da «rendimiento», «precio» o los dos');
+      if (rendimiento !== undefined && rendimiento <= 0)
+        throw new Forma('«rendimiento» tiene que ser mayor que 0 (para quitarlo, descompuesto_quitar)');
+      if (precio !== undefined && precio < 0) throw new Forma('«precio» no puede ser negativo');
+      const de = deQuien(o);
+      if (precio !== undefined && !de)
+        throw new Forma('falta «de»: quién ha dado el precio del recurso (el técnico, una oferta…)');
+      if (precio === undefined && (de !== undefined || o.alcance !== undefined))
+        throw new Forma('«de» y «alcance» van con «precio»');
+      return limpio({
+        op,
+        ref: texto(o, 'ref')!,
+        recurso: texto(o, 'recurso')!.trim(),
+        rendimiento,
+        precio,
+        de,
+        alcance: o.alcance === undefined ? undefined : uno(o, 'alcance', ALCANCES),
+      });
+    }
+    case 'descompuesto_quitar':
+      return { op, ref: texto(o, 'ref')!, recurso: texto(o, 'recurso')!.trim() };
+    case 'precio_descompuesto':
+      return { op, ref: texto(o, 'ref')! };
   }
+}
+
+/** «de»: quién dio un precio. Un texto corto, no vacío si viene. */
+function deQuien(o: Obj): string | undefined {
+  const de = texto(o, 'de', true)?.trim();
+  if (de === undefined) return undefined;
+  if (!de) throw new Forma('«de» está vacío: di quién ha dado el precio');
+  if (de.length > TOPE_DE) throw new Forma(`«de» es demasiado largo (el tope son ${TOPE_DE} letras)`);
+  return de;
+}
+
+/** La fuente de un precio escrito: `fuente` (oferta o a mano) y `de`. */
+function fuenteDada(o: Obj): { fuente?: FuenteDada; de?: string } {
+  return {
+    fuente: o.fuente === undefined || o.fuente === null ? undefined : uno(o, 'fuente', FUENTES_DADAS),
+    de: deQuien(o),
+  };
+}
+
+function recursoNuevo(x: unknown): RecursoNuevo {
+  if (!isObj(x)) throw new Forma('«nuevo» es un objeto: { "tipo": "MAT", "descripcion": "…", "ud": "m²", "precio": 4.2 }');
+  for (const k of Object.keys(x))
+    if (!['codigo', 'tipo', 'descripcion', 'ud', 'precio'].includes(k))
+      throw new Forma(`«nuevo.${k}» no existe (son codigo, tipo, descripcion, ud y precio)`);
+  const precio = numero(x, 'precio')!;
+  if (precio < 0) throw new Forma('«nuevo.precio» no puede ser negativo');
+  const codigo = texto(x, 'codigo', true)?.trim();
+  if (codigo !== undefined && (!codigo || codigo.startsWith('%')))
+    throw new Forma('«nuevo.codigo» no puede estar vacío ni empezar por «%»');
+  return limpio({
+    codigo,
+    tipo: uno(x, 'tipo', TIPOS_RECURSO_NUEVO),
+    descripcion: texto(x, 'descripcion')!.trim(),
+    ud: texto(x, 'ud')!.trim(),
+    precio,
+  });
+}
+
+/** El recurso pegado a un `descompuesto_agregar` del diario: se comprueba su forma. */
+function recursoPegado(x: unknown): RecursoPegado | undefined {
+  if (!isObj(x) || typeof x.codigo !== 'string' || !x.codigo || typeof x.fuente !== 'string') return undefined;
+  const r = x.recurso;
+  if (
+    !isObj(r) ||
+    !(TIPOS_RECURSO_NUEVO as readonly unknown[]).includes(r.type) ||
+    typeof r.desc !== 'string' ||
+    typeof r.ud !== 'string' ||
+    typeof r.precio !== 'number' ||
+    !Number.isFinite(r.precio) ||
+    r.precio < 0
+  )
+    return undefined;
+  return {
+    codigo: x.codigo,
+    fuente: x.fuente,
+    recurso: { type: r.type as Recurso['type'], desc: r.desc, ud: r.ud, precio: r.precio },
+  };
 }
 
 /** Un texto corto (un id de fila, lo que es, un criterio). */

@@ -21,7 +21,8 @@ import {
 } from '../core/certificacion';
 import { buildResumen, type ResumenListado } from '../core/listado';
 import type { Cents } from '../core/money';
-import type { Ajuste, Cert, CertExtra, Chapter, PartidasMap, Rates } from '../core/types';
+import type { Ajuste, Banco, Cert, CertExtra, Chapter, PartidasMap, Rates } from '../core/types';
+import { repartoPorFuente, type PesoFuente } from '../core/precioFuente';
 import {
   chapterTotals as chapterTotalsCore,
   ciMayoritario,
@@ -235,6 +236,15 @@ const _resumen = memo1((chapters: Chapter[], partidas: PartidasMap, rates: Rates
 /** Hoja resumen (desglose por capítulos + PEM/GG/BI/PEC/IVA/total, céntimos). */
 export const selectResumen = (s: ObraState): ResumenListado =>
   _resumen(s.chapters, s.partidas, s.rates);
+
+const _porFuente = memo1(
+  (chapters: Chapter[], partidas: PartidasMap, recursos: Banco, coefK: number): PesoFuente[] =>
+    repartoPorFuente(chapters, partidas, recursos, coefK),
+);
+
+/** Cuánto del presupuesto sale de cada fuente de precio (B4). */
+export const selectPreciosPorFuente = (s: ObraState): PesoFuente[] =>
+  _porFuente(s.chapters, s.partidas, s.recursos, s.rates.coefK);
 
 /* ---- selector de destino de copia (F5, panel Referencia) ---- */
 

@@ -113,6 +113,13 @@ export interface Partida {
   fromBase?: boolean; // chip "BASE" hasta que se edita
   contradictorio?: boolean; // chip "P.C."
   baseSource?: string;
+  /**
+   * [v15] De dónde sale el precio, cuando no se deduce del dato: de una base,
+   * adaptada de una base, de una oferta o a mano (`core/precioFuente`). Lo pone
+   * el store al copiar de una base, al escribir un precio y al cambiar el
+   * descompuesto. undefined = se deduce (`fuenteDePrecio`).
+   */
+  precioFuente?: import('./precioFuente').FuentePrecio;
   /** % de costes indirectos de la fuente (.bc3 CYPE), para mostrarlo como badge.
    *  El CI NO se pliega en `precio` (CYPE lo muestra aparte); aquí queda VISIBLE.
    *  undefined = la partida no procede de una base con CI declarado. */

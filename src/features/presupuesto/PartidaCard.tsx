@@ -11,6 +11,7 @@ import { RcdChip } from '../residuos/RcdChip';
 import { PccChip } from '../calidad/PccChip';
 import { necesitaRevision } from '../../core/pcc/reglas';
 import { DetailPanel } from './DetailPanel';
+import { FuenteChip } from './FuentePrecio';
 import { PartidaMenu } from './PartidaMenu';
 import { precioOrigenSignal } from './precioOrigen';
 import styles from './Presupuesto.module.css';
@@ -84,6 +85,7 @@ export const PartidaCard = memo(function PartidaCard({
           <span className={`mono ${styles.pCardCode}`}>{p.code}</span>
           {p.mainType && <Badge type={p.mainType} />}
           {p.contradictorio && <ContraChip />}
+          <FuenteChip p={p} small />
           {p.ciPct != null && p.ciPct > 0 && <CiChip pct={p.ciPct} small />}
           {conEstudio && p.rcd && <RcdChip estado={necesitaRevisionRcd(p.rcd, p) ? 'revisar' : p.rcd.estado} small />}
           {conPlan && p.pcc && <PccChip estado={necesitaRevision(p.pcc, p) ? 'revisar' : p.pcc.estado} small />}

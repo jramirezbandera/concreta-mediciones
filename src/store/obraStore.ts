@@ -21,7 +21,8 @@
 import { create, type StateCreator } from 'zustand';
 import { subscribeWithSelector } from 'zustand/middleware';
 import { immer } from 'zustand/middleware/immer';
-import type { Agente, Cert, Escala, MedForma, MedLine, Partida, PlanoMeta, Rates, ResourceType } from '../core/types';
+import type { Agente, Cert, Escala, MedForma, MedLine, Partida, PlanoMeta, Rates, Recurso, ResourceType } from '../core/types';
+import type { FuentePrecio } from '../core/precioFuente';
 import { CAMPOS_EDIFICIO, numeroEdificio, type Edificio } from '../core/edificio';
 import { composeCertFirmantes, firmaCertDefinitiva } from '../core/listado';
 import { ancestorIds, findNode } from '../core/tree';
@@ -398,7 +399,14 @@ export interface ObraState extends ObraData {
    * que el sync de recursos (F2.3) no lo colapse al descompuesto, y quita el chip
    * BASE. Ignora valores no finitos o negativos (frontera de invariantes).
    */
-  setPrecio: (chapterId: string, partidaId: string, value: number) => void;
+  setPrecio: (chapterId: string, partidaId: string, value: number, fuente?: FuentePrecio) => void;
+  /** [v15] Dice de dónde sale el precio de la partida (una oferta, quién lo dio). `null` lo quita. */
+  setPrecioFuente: (chapterId: string, partidaId: string, fuente: FuentePrecio | null) => void;
+  /**
+   * [v15] El precio vuelve a salir del descompuesto: quita el override y lo
+   * recalcula. Sin descompuesto no hace nada.
+   */
+  seguirDescompuesto: (chapterId: string, partidaId: string) => void;
   /**
    * Fija la cantidad A MANO (cantidad fija sin medición). Solo tiene efecto
    * mientras la partida NO tenga líneas de medición: `partidaCantidad` usa la
@@ -487,6 +495,18 @@ export interface ObraState extends ObraData {
   ) => void;
   /** Añade un concepto MAT vacío (con su entrada nueva en el banco) y resincroniza. */
   addItem: (chapterId: string, partidaId: string) => void;
+  /**
+   * [v15] Añade al descompuesto un recurso con su rendimiento, delante de los
+   * porcentajes del final. Con `recurso` (de una base, o nuevo): si su código no
+   * está en el banco, lo crea; si ya está, se usa el del banco, o con `aparte` se
+   * mete con otro código (`code~2`). Sin `recurso`, el código tiene que estar en
+   * el banco. Sin código, uno nuevo. Devuelve el código puesto ('' si no hizo nada).
+   */
+  agregarItem: (
+    chapterId: string,
+    partidaId: string,
+    a: { code: string; cantidad: number; recurso?: Recurso; aparte?: boolean },
+  ) => string;
   /** Elimina un concepto de la justificación y resincroniza el precio. */
   deleteItem: (chapterId: string, partidaId: string, itemIndex: number) => void;
 

@@ -25,9 +25,10 @@ import { CARPETA_DERIVADOS, SUFIJO_OBRA, nombreAppJson, nombreFicheroObra } from
 import type { Autor } from './diario';
 import { leerEstadoApp, seleccionPara } from './seleccion';
 import { TODAS_LAS_OPS } from './operaciones';
-import { buscarEnBases } from './bases';
+import { TIPOS_RECURSO, buscarEnBases, buscarRecursosEnBases, type TipoRecurso } from './bases';
+import { compararPreciosConBases, partidaBaseEntera } from './preciosBases';
 import { MAX_CONSULTAS, terminos } from '../ai/referenciaBusqueda';
-import { validarObra } from './validar';
+import { TOPE as TOPE_AVISOS, validarObra } from './validar';
 import { leerPlanoCad, planosEnCarpeta } from './planosCad';
 import { remedirObra } from './medirEnPlano';
 import { cuentaPlan, resumenFila } from '../core/planMedicion';
@@ -270,6 +271,14 @@ function abrirNavegador(url: string): void {
 
 const RESUMEN_OPS = TODAS_LAS_OPS.join(', ');
 
+/** Las rutas absolutas de `a.bases`. */
+function rutasDeBases(a: Args): string[] {
+  return textos(a, 'bases').map((b) => {
+    if (!isAbsolute(b)) throw new Fallo('argumentos', `«bases» lleva rutas absolutas (${b})`);
+    return resolve(b);
+  });
+}
+
 export const ORDENES: Orden[] = [
   {
     nombre: 'guia',
@@ -354,7 +363,8 @@ export const ORDENES: Orden[] = [
   {
     nombre: 'resumen',
     descripcion:
-      'El resumen económico de la obra: la ficha, los capítulos con su importe y su peso, costes directos e indirectos, PEM, gastos generales, beneficio industrial, PEC, IVA y total (en euros), los porcentajes (en %), el coeficiente K y las certificaciones.',
+      'El resumen económico de la obra: la ficha, los capítulos con su importe y su peso, costes directos e indirectos, PEM, gastos generales, beneficio industrial, PEC, IVA y total (en euros), los porcentajes (en %), el coeficiente K y las certificaciones. ' +
+      'Y de dónde salen los precios (preciosPorFuente): cuánto del presupuesto viene de una base, de partidas adaptadas, de descompuestos propios, de ofertas, a mano o está sin precio.',
     entrada: obj({ obra: OBRA }, ['obra']),
     soloLectura: true,
     ejecutar: (a) => {
@@ -397,7 +407,7 @@ export const ORDENES: Orden[] = [
   {
     nombre: 'partida',
     descripcion:
-      'Una partida entera: descripción, precio, cantidad e importe, sus líneas de medición una a una (número, comentario, dimensiones, fórmulas, parcial y si sale de un plano), su descompuesto y lo certificado.',
+      'Una partida entera: descripción, precio, de dónde sale (fuentePrecio) y lo que suma su descompuesto, cantidad e importe, sus líneas de medición una a una (número, comentario, dimensiones, fórmulas, parcial y si sale de un plano), su descompuesto y lo certificado.',
     entrada: obj(
       {
         obra: OBRA,
@@ -435,7 +445,8 @@ export const ORDENES: Orden[] = [
     descripcion:
       'Busca partidas en bases de precios del disco: un .bc3 (BCCA, Extremadura, CYPE…), el .zip oficial que lo trae u otra obra (*.mediciones.json); o una carpeta con varias. ' +
       `Hasta ${MAX_CONSULTAS} consultas de palabras clave («demolición muro capuchina»). Da cada resultado con su base, código, título, ud, precio, capítulo de la base y el principio de la descripción. ` +
-      'Cópialo a la obra con la operación copiar_de_base de editar (base y código). Las bases de la app no se ven desde aquí: pregúntale al técnico dónde tiene el .bc3.',
+      'Cópialo a la obra con la operación copiar_de_base de editar (base y código). Las bases de la app no se ven desde aquí: pregúntale al técnico dónde tiene el .bc3. ' +
+      'Con que: "recursos" busca recursos sueltos (un oficial, una placa de yeso, una hormigonera) con su precio y en cuántas partidas de la base están: se meten en un descompuesto con descompuesto_agregar.',
     entrada: obj(
       {
         bases: {
@@ -453,35 +464,101 @@ export const ORDENES: Orden[] = [
           description:
             'Palabras clave, una consulta por partida buscada («demolición muro capuchina», «solería gres porcelánico»).',
         },
+        que: {
+          type: 'string',
+          enum: ['partidas', 'recursos'],
+          description: 'Qué se busca: partidas (por defecto) o recursos sueltos.',
+        },
+        tipo: {
+          type: 'string',
+          enum: [...TIPOS_RECURSO],
+          description:
+            'Con que: "recursos", solo los de este tipo: MO (mano de obra), MQ (maquinaria) o MAT (materiales).',
+        },
       },
       ['bases', 'consultas'],
     ),
     soloLectura: true,
     ejecutar: (a) => {
-      const bases = textos(a, 'bases').map((b) => {
-        if (!isAbsolute(b))
-          throw new Fallo('argumentos', `«bases» lleva rutas absolutas (${b})`);
-        return resolve(b);
-      });
+      const bases = rutasDeBases(a);
       const consultas = textos(a, 'consultas', MAX_CONSULTAS);
       for (const c of consultas)
         if (!terminos(c).length)
           throw new Fallo('argumentos', `«${c}» no tiene palabras que buscar`);
-      const r = buscarEnBases(bases, consultas);
+      const que = a.que === undefined || a.que === null ? 'partidas' : a.que;
+      if (que !== 'partidas' && que !== 'recursos')
+        throw new Fallo('argumentos', '«que» es partidas o recursos');
+      const tipo = a.tipo === undefined || a.tipo === null ? undefined : a.tipo;
+      if (tipo !== undefined && !(TIPOS_RECURSO as readonly unknown[]).includes(tipo))
+        throw new Fallo('argumentos', `«tipo» es ${TIPOS_RECURSO.join(', ')}`);
+      if (tipo !== undefined && que !== 'recursos')
+        throw new Fallo('argumentos', '«tipo» va con que: "recursos"');
+      const r =
+        que === 'recursos'
+          ? buscarRecursosEnBases(bases, consultas, { tipo: tipo as TipoRecurso | undefined })
+          : buscarEnBases(bases, consultas);
       if (!r.fuentes.length)
         throw new Fallo('base', 'no se ha podido leer ninguna base', { fallidas: r.fallidas });
-      return { ok: true, ...r };
+      return { ok: true, que, ...r };
+    },
+  },
+  {
+    nombre: 'partida_base',
+    descripcion:
+      'Una partida de una base de precios, entera: su descripción, su precio y su descompuesto (cada recurso con su código, tipo, rendimiento, unidad, precio e importe). ' +
+      'Sirve para ver de qué está hecha antes de copiarla, y para sacar de una partida parecida los rendimientos de un descompuesto propio: cítala al proponérselos al técnico.',
+    entrada: obj(
+      {
+        base: { type: 'string', description: 'Ruta absoluta de la base (la que dio buscar_base).' },
+        partida: {
+          type: 'string',
+          description: 'El código de la partida en la base (o su id, si buscar_base lo dio).',
+        },
+      },
+      ['base', 'partida'],
+    ),
+    soloLectura: true,
+    ejecutar: (a) => {
+      const base = ruta(a, 'base');
+      const r = partidaBaseEntera(base, textoArg(a, 'partida')!);
+      if (!r.ok) throw new Fallo('base', r.mensaje);
+      return { ok: true, base, fuente: r.fuente, partida: r.partida };
     },
   },
   {
     nombre: 'validar',
     descripcion:
-      'Comprueba la obra: errores (referencias rotas, números que no lo son; no debería haber ninguno) y avisos de lo que falta (partidas sin precio, sin medición o sin unidad, capítulos vacíos, partidas distintas con el mismo código). Úsala al terminar un trabajo.',
-    entrada: obj({ obra: OBRA }, ['obra']),
+      'Comprueba la obra: errores (referencias rotas, números que no lo son; no debería haber ninguno) y avisos de lo que falta (partidas sin precio, sin medición o sin unidad, capítulos vacíos, partidas distintas con el mismo código, precios a mano que no dicen de dónde salen). Úsala al terminar un trabajo. ' +
+      'Con «bases», compara además los precios a mano, de oferta y adaptados con las partidas parecidas de esas bases, y avisa de los que quedan fuera de lo que valen.',
+    entrada: obj(
+      {
+        obra: OBRA,
+        bases: {
+          type: 'array',
+          minItems: 1,
+          items: { type: 'string' },
+          description:
+            'Opcional: rutas absolutas de las bases de precios del técnico (ficheros o carpetas, como en buscar_base) con las que comparar los precios que no vienen de una base.',
+        },
+      },
+      ['obra'],
+    ),
     soloLectura: true,
     ejecutar: (a) => {
       const c = cargar(a);
-      return { ...validarObra(c.st), fichero: c.fichero };
+      const v = validarObra(c.st);
+      if (a.bases === undefined || a.bases === null) return { ...v, fichero: c.fichero };
+      const { avisos, ...precios } = compararPreciosConBases(c.st, rutasDeBases(a));
+      return {
+        ...v,
+        avisos: [...v.avisos, ...avisos.slice(0, TOPE_AVISOS)],
+        cuantos: {
+          ...v.cuantos,
+          ...(avisos.length ? { 'precio/fuera-de-rango': avisos.length } : {}),
+        },
+        precios,
+        fichero: c.fichero,
+      };
     },
   },
   {
@@ -490,7 +567,8 @@ export const ORDENES: Orden[] = [
       `Cambia la obra con una lista de operaciones, en orden, todas o ninguna: si una falla, no se guarda nada y se dice cuál y por qué. Cada lote es un paso de deshacer para el técnico: hazlos pequeños (una partida con sus líneas). ` +
       `Operaciones: ${RESUMEN_OPS}. Sus campos y ejemplos están en la guía (herramienta guia). ` +
       'Partidas por su número («1.2.3») o id; capítulos por código, título o id; líneas por su número en la partida, desde 1. ' +
-      'Lo certificado solo con forzar: true y si el técnico lo pidió. Los precios no se inventan. ' +
+      'Lo certificado solo con forzar: true y si el técnico lo pidió. Los precios no se inventan: un precio escrito dice de dónde sale (fuente, de), ' +
+      'y el descompuesto se cambia con descompuesto_agregar, descompuesto_editar y descompuesto_quitar. ' +
       'Las cantidades que salen de un DWG o un DXF se escriben con medir_en_plano (el plano y la consulta), no con agregar_lineas. ' +
       'Con plan de medición: plan_fila propone una fila, el técnico la aprueba en la app, medir_fila la mide y comprobar la mide por otro método.',
     entrada: obj(

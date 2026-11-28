@@ -32,6 +32,7 @@ export {
   selectCounts,
   selectPec,
   selectPem,
+  selectPreciosPorFuente,
   selectRecursoUsage,
   selectResumen,
   selectRetenidoAcumulado,

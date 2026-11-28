@@ -453,8 +453,66 @@ Lo que cambia:
 2. **B2 · Escribir. Hecho el 2026-11-27** (abajo, «B2 hecho»).
 3. **B3 · El plan de medición. Hecho el 2026-11-27** (abajo, «B3 hecho»): en la obra,
    con `plan_medicion`, `comprobar` y la skill «medir-planos».
-4. **B4 · Los precios:** la fuente del precio, las operaciones de descompuesto y
-   `buscar_base` para recursos.
+4. **B4 · Los precios. Hecho el 2026-11-28** (abajo, «B4 hecho»): la fuente del
+   precio, las operaciones de descompuesto y `buscar_base` para recursos.
+
+### B4 hecho (2026-11-28)
+
+De dónde sale cada precio, y el descompuesto al alcance del agente. Es §7. **Sube
+el esquema a la versión 15.**
+
+- **La fuente del precio, en cada partida** (`core/precioFuente`): de base, adaptada,
+  descompuesto propio, oferta, a mano o sin precio.
+  - Se guarda solo lo que no se deduce (`Partida.precioFuente`: base, adaptada, oferta
+    o a mano, con un texto `de` que dice de dónde). Que el precio salga de su
+    descompuesto se ve en el dato y no se guarda.
+  - **La apunta el store,** no quien llama: de base al copiar; a mano al escribir un
+    precio; adaptada cuando el precio se mueve porque cambió el descompuesto o el
+    precio de un recurso del banco.
+  - **Las partidas de antes** no llevan nada guardado: si vienen de una base
+    (`baseSource`) se dan por de base, aunque después se les cambiara el precio. No
+    hay forma de saberlo. Desde la versión 15, sí.
+- **Operaciones nuevas de `editar`:**
+  - `descompuesto_agregar`: un recurso de una base (lo lee `agente/editar` y lo pega,
+    como la partida de `copiar_de_base`), uno que ya está en la obra o uno nuevo con
+    el precio que ha dado alguien (`de`, obligatorio). Entra delante de los
+    porcentajes del final;
+  - `descompuesto_editar`: el rendimiento de un recurso, o su precio (con `de`). Si
+    el recurso está en más partidas no se elige en silencio: `alcance` es `todas` o
+    `aparte`, que es lo que pregunta la app;
+  - `descompuesto_quitar`;
+  - `precio_descompuesto`: el precio fijado vuelve a salir del descompuesto. Hacía
+    falta: las partidas de CYPE traen el precio aparte y, sin esto, adaptarlas no
+    movía el presupuesto. El recibo de las otras tres lo avisa.
+  - `set_precio` y `crear_partida` llevan `fuente` (oferta o a mano) y `de`.
+- **`buscar_base` con `que: "recursos"`** busca recursos sueltos, con su precio y en
+  cuántas partidas de la base están. **`partida_base`** (orden nueva) da una partida
+  de una base con su descompuesto: de ahí salen los rendimientos que se proponen.
+- **`validar`:**
+  - `precio/sin-fuente`: un precio a mano o de oferta que no dice de dónde sale;
+  - `precio/fuera-de-rango`, con `bases`: un precio a mano, de oferta o adaptado que
+    queda más de un 10 % fuera de lo que valen las partidas parecidas de esas bases
+    (`agente/preciosBases`). Hacen falta tres parecidas con la misma unidad; si no,
+    no se dice nada de esa partida y se cuenta en `sinParecidas`.
+- **`resumen`** da `preciosPorFuente`; `partida`, `fuentePrecio` y lo que suma su
+  descompuesto; `arbol`, la fuente de cada partida.
+- **En la app:**
+  - el distintivo en la fila (BASE, ADAPTADA, OFERTA, A MANO). Un precio a mano que
+    no dice de dónde no lo lleva: el presupuesto de quien teclea todos sus precios
+    no se llena de etiquetas;
+  - al pie de «Justificación del precio», de dónde sale, que se escribe si es a mano
+    o de oferta, y «Sacar el precio del descompuesto»;
+  - en la hoja Resumen, cuánto sale de cada fuente (en pantalla, no en el documento).
+- **La guía** tiene una sección nueva, «Los precios», con el orden de §7.1.
+
+Lo que queda para después:
+
+- **La fuente de cada recurso.** El `de` de un recurso nuevo o de un precio de
+  recurso cambiado va al recibo y al diario, pero no se guarda en la obra.
+- **Los recursos que no están en ninguna partida de la base** no se leen del .bc3
+  (el importador solo guarda los de los descompuestos).
+- **La base de la empresa** (D5) y **las mediciones derivadas** (§7.2).
+- **Líneas de porcentaje** y la descripción o la unidad de un recurso: en la app.
 
 ### B3 hecho (2026-11-27)
 

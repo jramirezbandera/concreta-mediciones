@@ -68,6 +68,10 @@ export function anclar(st: St, op: OperacionAgente): Ancla {
     case 'certificar':
     case 'borrar_partida':
     case 'duplicar_partida':
+    case 'descompuesto_agregar':
+    case 'descompuesto_editar': // el recurso va por su código, que no cambia
+    case 'descompuesto_quitar':
+    case 'precio_descompuesto':
       return { op: { ...op, ref: idPartida(st, op.ref) } };
     case 'plan_fila':
       return { op: op.partida ? { ...op, partida: idPartida(st, op.partida) } : op };

@@ -13,6 +13,7 @@ import { RcdChip } from '../residuos/RcdChip';
 import { PccChip } from '../calidad/PccChip';
 import { necesitaRevision } from '../../core/pcc/reglas';
 import { DetailPanel } from './DetailPanel';
+import { FuenteChip } from './FuentePrecio';
 import { PartidaMenu } from './PartidaMenu';
 import { precioOrigenSignal } from './precioOrigen';
 import { WeightBar } from './WeightBar';
@@ -169,6 +170,7 @@ export const PartidaRow = memo(function PartidaRow({
               />
             </span>
             {p.contradictorio && <ContraChip />}
+            <FuenteChip p={p} />
             {p.ciPct != null && p.ciPct > 0 && <CiChip pct={p.ciPct} />}
             {conEstudio && p.rcd && <RcdChip estado={necesitaRevisionRcd(p.rcd, p) ? 'revisar' : p.rcd.estado} />}
             {conPlan && p.pcc && <PccChip estado={necesitaRevision(p.pcc, p) ? 'revisar' : p.pcc.estado} />}

@@ -22,7 +22,9 @@ import { estaCertToOrigen, prevDataOf } from '../core/certificacion';
 import type { Edificio } from '../core/edificio';
 import { describirConsulta } from '../core/cadConsulta';
 import { prepararLineasCad } from '../core/cadLineas';
-import { fmtEur, fmtNum, round2 } from '../core/money';
+import { fmtEur, fmtNum, round2, toCents } from '../core/money';
+import { descompUnit, precioCuadraDescompuesto } from '../core/banco';
+import { fuenteDePrecio, textoFuente, type FuenteDada, type FuentePrecio } from '../core/precioFuente';
 import { partidaCantidad } from '../core/medicion';
 import {
   findNode,
@@ -34,7 +36,7 @@ import {
   type FoundNode,
   type PartidaHit,
 } from '../core/tree';
-import type { MedLine, Partida, Rates, SubChapter } from '../core/types';
+import type { MedLine, Partida, Rates, Recurso, SubChapter } from '../core/types';
 import type { NewMedLine, ObraState } from '../store';
 import type { CertModo, LineaField, OpLinea, PartidaField } from '../ai/ops';
 import { conIds, rawUuid } from '../core/id';
@@ -182,9 +184,18 @@ export interface DatosPartida {
   titulo: string;
   ud: string;
   precio?: number;
+  /** De dónde sale el `precio` (sin decirlo, a mano). */
+  fuente?: FuenteDada;
+  de?: string;
   descripcion?: string;
   lineas?: OpLinea[];
 }
+
+/** La fuente de un precio que se escribe: una oferta o a mano, y quién lo dio. */
+const fuenteEscrita = (d: { fuente?: FuenteDada; de?: string }): FuentePrecio => ({
+  tipo: d.fuente ?? 'mano',
+  ...(d.de ? { de: d.de } : {}),
+});
 
 /** Crea una partida en `chId`/`subId` y le pone sus datos. `contLabel` nombra el destino. */
 export function crearPartidaEn(
@@ -203,7 +214,7 @@ export function crearPartidaEn(
   store.editPartidaField(chId, id, 'title', d.titulo);
   store.editPartidaField(chId, id, 'ud', d.ud);
   if (d.descripcion) store.editPartidaField(chId, id, 'desc', d.descripcion);
-  if (d.precio !== undefined) store.setPrecio(chId, id, d.precio);
+  if (d.precio !== undefined) store.setPrecio(chId, id, d.precio, fuenteEscrita(d));
   if (d.lineas?.length) store.addMedLines(chId, id, d.lineas.map(toNewMedLine));
 
   const created = findPartidaById(t.getState().partidas, id)?.partida;
@@ -245,11 +256,17 @@ export function editarCampoPartida(
   return omitida(label, `editar ${campo}`, 'no cambió');
 }
 
-export function fijarPrecio(t: Tienda, hit: PartidaHit, valor: number, label: string): Recibo {
-  t.getState().setPrecio(hit.chapterId, hit.partida.id, valor);
+export function fijarPrecio(
+  t: Tienda,
+  hit: PartidaHit,
+  valor: number,
+  label: string,
+  fuente?: FuentePrecio,
+): Recibo {
+  t.getState().setPrecio(hit.chapterId, hit.partida.id, valor, fuente);
   const after = findPartidaById(t.getState().partidas, hit.partida.id)?.partida.precio;
-  if (after === valor) return aplicada(label, `precio → ${fmtEur(valor)}`);
-  return omitida(label, 'fijar precio', 'el precio no era aplicable');
+  if (after !== valor) return omitida(label, 'fijar precio', 'el precio no era aplicable');
+  return aplicada(label, `precio → ${fmtEur(valor)}${fuente ? ` · ${textoFuente(fuente)}` : ''}`);
 }
 
 export function fijarCantidad(t: Tienda, hit: PartidaHit, valor: number, label: string): Recibo {
@@ -549,7 +566,23 @@ function aplicarUna(t: Tienda, op: OperacionAgente): Omit<ReciboLote, 'indice' |
     case 'set_precio': {
       const x = partida(op.ref, 'fijar precio');
       if ('status' in x) return x;
-      return conRef(fijarPrecio(t, x.hit, op.valor, x.label), x.hit.partida);
+      return conRef(fijarPrecio(t, x.hit, op.valor, x.label, fuenteEscrita(op)), x.hit.partida);
+    }
+    case 'descompuesto_agregar':
+    case 'descompuesto_editar':
+    case 'descompuesto_quitar':
+    case 'precio_descompuesto': {
+      const x = partida(op.ref, QUE_DESCOMPUESTO[op.op]);
+      if ('status' in x) return x;
+      const r =
+        op.op === 'descompuesto_agregar'
+          ? descompuestoAgregar(t, x.hit, x.label, op)
+          : op.op === 'descompuesto_editar'
+            ? descompuestoEditar(t, x.hit, x.label, op)
+            : op.op === 'descompuesto_quitar'
+              ? descompuestoQuitar(t, x.hit, x.label, op)
+              : precioDelDescompuesto(t, x.hit, x.label);
+      return conRef(r, x.hit.partida);
     }
     case 'set_cantidad': {
       const x = partida(op.ref, 'fijar cantidad');
@@ -793,6 +826,251 @@ function copiarDeBase(
     ),
     ref: nueva.pos,
   };
+}
+
+/* ---- el descompuesto (B4) ---------------------------------------------------- */
+
+const QUE_DESCOMPUESTO = {
+  descompuesto_agregar: 'añadir un recurso al descompuesto',
+  descompuesto_editar: 'cambiar un recurso del descompuesto',
+  descompuesto_quitar: 'quitar un recurso del descompuesto',
+  precio_descompuesto: 'sacar el precio del descompuesto',
+} as const;
+
+const mismoPrecio = (a: number, b: number) => Math.abs(a - b) < 0.005;
+const mismaUd = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+const rendTxt = (n: number) => fmtNum(n, 3);
+
+/**
+ * Cómo queda el precio de la partida tras tocar su descompuesto. Si está fijado
+ * a mano no se mueve, y se dice: el cambio no llega al presupuesto hasta que el
+ * precio vuelva a salir del descompuesto.
+ */
+function efectoEnPrecio(t: Tienda, antes: Partida): string {
+  const st = t.getState();
+  const p = findPartidaById(st.partidas, antes.id)?.partida;
+  if (!p) return '';
+  const ud = p.ud || 'ud';
+  if (p.items.length && !precioCuadraDescompuesto(p, st.recursos))
+    return `AVISO: el precio de la partida sigue en ${fmtEur(p.precio)}/${ud}: está fijado y no sale del descompuesto, que suma ${fmtEur(descompUnit(p.items, st.recursos))}. Con precio_descompuesto vuelve a salir de él`;
+  const fuente = textoFuente(fuenteDePrecio(p, st.recursos));
+  return toCents(p.precio) === toCents(antes.precio)
+    ? `el precio de la partida no cambia (${fmtEur(p.precio)}/${ud})`
+    : `precio de la partida: ${fmtEur(antes.precio)} → ${fmtEur(p.precio)}/${ud} · ${fuente}`;
+}
+
+/** La línea del descompuesto de `p` con el recurso `codigo`, o por qué no. */
+function lineaDescompuesto(
+  p: Partida,
+  codigo: string,
+  label: string,
+  que: string,
+): { i: number } | Recibo {
+  let is = p.items.flatMap((it, i) => (it.code === codigo ? [i] : []));
+  if (!is.length) {
+    const c = codigo.toLowerCase();
+    is = p.items.flatMap((it, i) => (it.code.toLowerCase() === c ? [i] : []));
+  }
+  if (!is.length)
+    return noEncontrada(
+      label,
+      que,
+      p.items.length
+        ? `el descompuesto de la partida no tiene el recurso «${codigo}» (tiene: ${p.items.map((it) => it.code).join(', ')})`
+        : 'la partida no tiene descompuesto',
+    );
+  if (is.length > 1)
+    return omitida(
+      label,
+      que,
+      `el recurso «${codigo}» está ${is.length} veces en el descompuesto: que el técnico lo arregle en la app`,
+    );
+  return { i: is[0]! };
+}
+
+/**
+ * `descompuesto_agregar`: un recurso más en el descompuesto, con su rendimiento.
+ * De una base (ya leído: `op.leido`), de la propia obra o nuevo. Si ya está en
+ * la obra con otro precio o unidad, no se elige en silencio (como `copiar_de_base`).
+ */
+function descompuestoAgregar(
+  t: Tienda,
+  hit: PartidaHit,
+  label: string,
+  op: Extract<OperacionAgente, { op: 'descompuesto_agregar' }>,
+): Recibo {
+  const que = QUE_DESCOMPUESTO.descompuesto_agregar;
+  const st = t.getState();
+  const p = hit.partida;
+  let code: string;
+  let recurso: Recurso | undefined;
+  let origen: string;
+  if (op.nuevo) {
+    code = op.nuevo.codigo ?? '';
+    recurso = { type: op.nuevo.tipo, desc: op.nuevo.descripcion, ud: op.nuevo.ud, precio: op.nuevo.precio };
+    origen = `precio de ${op.de}`;
+  } else if (op.base) {
+    if (!op.leido) return noEncontrada(label, que, `no se ha leído la base ${op.base}`);
+    code = op.leido.codigo;
+    recurso = op.leido.recurso;
+    origen = `de ${op.leido.fuente}`;
+  } else {
+    const dado = op.recurso ?? '';
+    const c =
+      st.recursos[dado] !== undefined
+        ? dado
+        : Object.keys(st.recursos).find((k) => k.toLowerCase() === dado.toLowerCase());
+    if (c === undefined)
+      return noEncontrada(
+        label,
+        que,
+        `no hay ningún recurso «${dado}» en la obra: si es de una base, da también «base»`,
+      );
+    code = c;
+    origen = 'ya estaba en la obra';
+  }
+  const ya = code ? st.recursos[code] : undefined;
+  const choque =
+    !!recurso && !!ya && (!mismoPrecio(ya.precio, recurso.precio) || !mismaUd(ya.ud, recurso.ud));
+  if (choque && !op.colision)
+    return omitida(
+      label,
+      que,
+      `el recurso ${code} ya está en la obra con otro precio o unidad (en la obra ${fmtEur(ya!.precio)}/${ya!.ud || 'ud'}, aquí ${fmtEur(recurso!.precio)}/${recurso!.ud || 'ud'}). ` +
+        'Pregunta al técnico y repite con colision: "fusionar" (se queda el de la obra) o "aparte" (este, con otro código)',
+    );
+  const aparte = choque && op.colision === 'aparte';
+  if (!aparte && code && p.items.some((it) => it.code === code))
+    return omitida(
+      label,
+      que,
+      `la partida ya tiene el recurso ${code}: cambia su rendimiento con descompuesto_editar`,
+    );
+  const puesto = t
+    .getState()
+    .agregarItem(hit.chapterId, p.id, { code, cantidad: op.rendimiento, recurso, aparte });
+  const r = puesto ? t.getState().recursos[puesto] : undefined;
+  if (!puesto || !r) return omitida(label, que, 'no se añadió');
+  const bits = [
+    `+ ${puesto} ${r.desc}: ${rendTxt(op.rendimiento)} ${r.ud || 'ud'} × ${fmtEur(r.precio)}`,
+    choque && !aparte ? `${origen}, con el precio que ya tenía en la obra` : origen,
+    efectoEnPrecio(t, p),
+  ];
+  return aplicada(label, bits.filter(Boolean).join(' · '));
+}
+
+/**
+ * `descompuesto_editar`: el rendimiento de un recurso en esta partida, o su
+ * precio. El precio es del banco: si el recurso está en más partidas, hay que
+ * decir si cambia en todas o solo aquí (con una copia), como pregunta la app.
+ */
+function descompuestoEditar(
+  t: Tienda,
+  hit: PartidaHit,
+  label: string,
+  op: Extract<OperacionAgente, { op: 'descompuesto_editar' }>,
+): Recibo {
+  const que = QUE_DESCOMPUESTO.descompuesto_editar;
+  const st = t.getState();
+  const p = hit.partida;
+  const l = lineaDescompuesto(p, op.recurso, label, que);
+  if ('status' in l) return l;
+  const it = p.items[l.i]!;
+  const esPct = it.type === '%CI';
+  const bits: string[] = [];
+  let code = it.code;
+  if (op.precio !== undefined) {
+    if (esPct)
+      return omitida(label, que, `${it.code} es un porcentaje: no tiene precio; su «rendimiento» es el tanto por ciento`);
+    const rec = st.recursos[code];
+    if (!rec) return omitida(label, que, `el recurso ${code} no está en el banco de la obra`);
+    if (!mismoPrecio(rec.precio, op.precio)) {
+      const otras = Object.values(st.partidas)
+        .flat()
+        .filter((q) => q.id !== p.id && q.items.some((x) => x.code === code && x.type !== '%CI'));
+      if (otras.length && !op.alcance)
+        return omitida(
+          label,
+          que,
+          `el recurso ${code} está también en ${otras.length} partida(s) más (${otras
+            .slice(0, 5)
+            .map((q) => q.pos)
+            .join(', ')}${otras.length > 5 ? '…' : ''}). Pregunta al técnico y repite con alcance: "todas" (cambia en todas) o "aparte" (una copia del recurso, solo para esta partida)`,
+        );
+      const precios = new Map(otras.map((q) => [q.id, q.precio]));
+      if (otras.length && op.alcance === 'aparte')
+        code = t.getState().forkResource(hit.chapterId, p.id, l.i);
+      t.getState().editRecurso(code, 'precio', op.precio);
+      const tras = t.getState();
+      if (!mismoPrecio(tras.recursos[code]?.precio ?? -1, op.precio))
+        return omitida(label, que, 'el precio del recurso no cambió');
+      const movidas = Object.values(tras.partidas)
+        .flat()
+        .filter((q) => precios.has(q.id) && toCents(q.precio) !== toCents(precios.get(q.id)!));
+      bits.push(
+        `${code}: ${fmtEur(rec.precio)} → ${fmtEur(op.precio)}/${rec.ud || 'ud'} (precio de ${op.de})`,
+        code !== it.code
+          ? `con una copia del recurso (${code}); las otras ${otras.length} partida(s) siguen con ${it.code}`
+          : otras.length
+            ? `cambia también el precio de ${movidas.length} partida(s) más (${movidas
+                .slice(0, 5)
+                .map((q) => q.pos)
+                .join(', ')}${movidas.length > 5 ? '…' : ''})`
+            : '',
+      );
+    }
+  }
+  if (op.rendimiento !== undefined && op.rendimiento !== it.cantidad) {
+    t.getState().editItemCantidad(hit.chapterId, p.id, l.i, op.rendimiento);
+    const tras = findPartidaById(t.getState().partidas, p.id)?.partida.items[l.i];
+    if (tras?.cantidad !== op.rendimiento) return omitida(label, que, 'el rendimiento no cambió');
+    bits.push(
+      esPct
+        ? `${code}: ${fmtNum(it.cantidad)} % → ${fmtNum(op.rendimiento)} %`
+        : `${code}: rendimiento ${rendTxt(it.cantidad)} → ${rendTxt(op.rendimiento)}`,
+    );
+  }
+  if (!bits.length) return omitida(label, que, `el recurso ${code} ya estaba así`);
+  bits.push(efectoEnPrecio(t, p));
+  return aplicada(label, bits.filter(Boolean).join(' · '));
+}
+
+/** `descompuesto_quitar`: fuera un recurso del descompuesto (el banco no se toca). */
+function descompuestoQuitar(
+  t: Tienda,
+  hit: PartidaHit,
+  label: string,
+  op: Extract<OperacionAgente, { op: 'descompuesto_quitar' }>,
+): Recibo {
+  const que = QUE_DESCOMPUESTO.descompuesto_quitar;
+  const p = hit.partida;
+  const l = lineaDescompuesto(p, op.recurso, label, que);
+  if ('status' in l) return l;
+  const it = p.items[l.i]!;
+  t.getState().deleteItem(hit.chapterId, p.id, l.i);
+  const tras = findPartidaById(t.getState().partidas, p.id)?.partida;
+  if (!tras || tras.items.length !== p.items.length - 1) return omitida(label, que, 'no se quitó');
+  const bits = [
+    `− ${it.code} ${t.getState().recursos[it.code]?.desc ?? it.desc ?? ''}`.trim(),
+    tras.items.length ? efectoEnPrecio(t, p) : `la partida se queda sin descompuesto, con su precio (${fmtEur(tras.precio)})`,
+  ];
+  return aplicada(label, bits.filter(Boolean).join(' · '));
+}
+
+/** `precio_descompuesto`: el precio de la partida vuelve a salir de su descompuesto. */
+function precioDelDescompuesto(t: Tienda, hit: PartidaHit, label: string): Recibo {
+  const que = QUE_DESCOMPUESTO.precio_descompuesto;
+  const st = t.getState();
+  const p = hit.partida;
+  if (!p.items.length)
+    return omitida(label, que, 'la partida no tiene descompuesto: móntalo antes con descompuesto_agregar');
+  if (!p.precioManual && precioCuadraDescompuesto(p, st.recursos))
+    return omitida(label, que, `el precio ya sale de su descompuesto (${fmtEur(p.precio)})`);
+  t.getState().seguirDescompuesto(hit.chapterId, p.id);
+  const tras = findPartidaById(t.getState().partidas, p.id)?.partida;
+  if (!tras || tras.precioManual || !precioCuadraDescompuesto(tras, t.getState().recursos))
+    return omitida(label, que, 'no cambió');
+  return aplicada(label, efectoEnPrecio(t, p));
 }
 
 /**

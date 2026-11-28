@@ -121,7 +121,9 @@ describe('validar', () => {
     const v = validarObra(st());
     expect(v.ok).toBe(true);
     expect(v.errores).toEqual([]);
+    // La 1.1.1 tiene un precio a mano que no dice de dónde sale.
     expect(v.avisos.map((a) => [a.codigo, a.ref])).toEqual([
+      ['precio/sin-fuente', '1.1.1'],
       ['partida/sin-precio', '2.1'],
       ['partida/sin-cantidad', '2.1'],
     ]);

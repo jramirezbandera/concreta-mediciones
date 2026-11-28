@@ -30,6 +30,8 @@ export interface RefPartida {
    *  descompuesto, viaja `true` para que el sync de recursos no lo colapse al pegar
    *  (importación de partida CYPE; las bases estáticas no lo usan → undefined). */
   precioManual?: boolean;
+  /** De dónde sale el precio, si la partida lo dice (copiar y pegar en la obra). */
+  precioFuente?: import('./precioFuente').FuentePrecio;
   /** % de costes indirectos del ~K de la fuente (.bc3), para mostrarlo por partida
    *  (no se mezcla en silencio con la convención de la obra destino). 0/undefined = sin CI. */
   ciPct?: number;
@@ -423,6 +425,12 @@ export function partidaToRefCopyItem(p: Partida, recursos: Banco, sourceName: st
       items: p.items.map((it) => hydrateItem(it, recursos)),
       ...(p.rcd ? { rcd: p.rcd } : {}),
       ...(p.pcc ? { pcc: p.pcc } : {}),
+      // Lo copiado dentro de la obra sigue saliendo de donde salía.
+      ...(p.precioFuente
+        ? { precioFuente: { ...p.precioFuente } }
+        : p.baseSource
+          ? { precioFuente: { tipo: 'base' as const, de: p.baseSource } }
+          : {}),
     },
   };
 }

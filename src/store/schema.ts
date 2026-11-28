@@ -101,8 +101,14 @@ import { nextAgenteId } from './base';
  *   `OrigenCad.fila` (con qué fila se midió una línea), los dos opcionales
  *   (docs/plan-medicion-agentica-planos.md §6). Migración: solo sube la
  *   versión, por la regla de v6. Mismo espacio de claves `concreta6.*`.
+ *
+ *   v14 → v15 (2026-11-28, la fuente del precio, B4): `Partida.precioFuente`
+ *   (de una base, adaptada, de una oferta o a mano, con un texto que dice de
+ *   dónde), opcional (docs/plan-medicion-agentica-planos.md §7). Migración:
+ *   solo sube la versión; en las partidas de antes la fuente se deduce
+ *   (`core/precioFuente`). Mismo espacio de claves `concreta6.*`.
  */
-export const SCHEMA_VERSION = 14;
+export const SCHEMA_VERSION = 15;
 
 /** Estado de dominio de la obra (lo que persistiría en F6). Serializable. */
 export interface ObraData {
@@ -324,6 +330,8 @@ const MIGRATIONS: Record<number, (d: ObraData) => ObraData> = {
   12: (d) => ({ ...d, schemaVersion: 13 }),
   // v13 → v14 (plan de medición): `planMedicion` y `OrigenCad.fila` son opcionales.
   13: (d) => ({ ...d, schemaVersion: 14 }),
+  // v14 → v15 (la fuente del precio): `Partida.precioFuente` es opcional.
+  14: (d) => ({ ...d, schemaVersion: 15 }),
 };
 
 /**

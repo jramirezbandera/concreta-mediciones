@@ -27,7 +27,7 @@ import {
 } from '../store';
 import { aplicarLote, type ReciboLote } from './motor';
 import { leerOperaciones, type ErrorForma, type OperacionAgente } from './operaciones';
-import { partidaDeBase } from './bases';
+import { partidaDeBase, recursoDeBase } from './bases';
 import {
   comprobarParaObra,
   medirFilaParaObra,
@@ -187,6 +187,18 @@ export function editarObra(
           mensaje: `la operación ${i + 1} (medir_en_plano) no se pudo preparar: ${m.mensaje}. No se ha aplicado ninguna.`,
         };
       ops.push({ ...op, medida: m.medida });
+      continue;
+    }
+    if (op.op === 'descompuesto_agregar' && op.base) {
+      const r = recursoDeBase(op.base, op.recurso ?? '');
+      if (!r.ok)
+        return {
+          ok: false,
+          fichero,
+          motivo: 'base',
+          mensaje: `la operación ${i + 1} (descompuesto_agregar) no se pudo preparar: ${r.mensaje}. No se ha aplicado ninguna.`,
+        };
+      ops.push({ ...op, leido: r.leido });
       continue;
     }
     if (op.op !== 'copiar_de_base') {

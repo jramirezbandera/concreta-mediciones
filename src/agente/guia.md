@@ -9,7 +9,7 @@ Trabajas sobre **un fichero `<obra>.mediciones.json`** en la carpeta de la obra.
 
 ## Reglas
 
-1. **Los precios no salen de tu memoria.** Un precio lo da el técnico o sale de una base de precios: búscala con `buscar_base` y cópiala con `copiar_de_base`. Si no lo tienes, crea la partida sin precio y dilo al final: `validar` la lista como «sin precio».
+1. **Los precios no salen de tu memoria,** y los rendimientos tampoco. Un precio sale de una base de precios (`buscar_base`, `copiar_de_base`) o lo da alguien: el técnico o una oferta. Cada precio que escribes dice de dónde sale (`fuente` y `de`). Un rendimiento lo propones citando la partida parecida de la base de la que lo sacas, y lo confirma el técnico. Si no tienes el precio, crea la partida sin él y dilo al final: `validar` la lista como «sin precio» (abajo, «Los precios»).
 2. **Las mediciones no se inventan.** Cada línea sale de una cota que te da el técnico o de un documento que has leído, y su `comentario` dice de dónde: «Planta baja · eje A (plano A-02)». Si una cifra no se lee o falta, pregunta. De un plano en DWG o DXF, la cantidad la escribe la operación `medir_en_plano`, no tú (abajo, «Los planos en DWG o DXF»). Medir sobre un PDF calibrado lo hace el técnico en la app.
 3. **Lee justo antes de cambiar.** El técnico puede haber cambiado la obra desde la app: no trabajes de memoria con números de partida o de línea de hace un rato. «Esta partida», «aquí» o «estas líneas» se resuelven con `seleccion`, nunca adivinando.
 4. **El fichero no se toca a mano.** Ni con herramientas de ficheros ni con scripts: solo con `editar`. Tiene datos que dependen unos de otros (la numeración, el precio del descompuesto, lo certificado) y una edición a mano los rompe sin aviso.
@@ -21,10 +21,10 @@ Trabajas sobre **un fichero `<obra>.mediciones.json`** en la carpeta de la obra.
 
 1. **La obra.** `obra` con la carpeta te dice qué fichero es, cómo se llama y qué tiene. Si no hay ninguno, `nueva_obra` lo crea; si hay varios, pregunta cuál.
 2. **Lo que tiene abierto el técnico.** Si habla de «esta partida», «este capítulo» o «estas líneas», `seleccion` te da la partida abierta (su número, su `id`, su título y las líneas que tiene elegidas), el capítulo, la certificación en curso y el plano. Nombra la partida por su `id`: vale aunque la numeración cambie. Si `alDia` es false o trae `avisos`, el técnico tiene cambios que aún no han llegado al fichero; si la partida no está en el fichero (`enElFichero: false`), espera un par de segundos y vuelve a pedirla. Con `abierta: false`, pregúntale a cuál se refiere.
-3. **Lo que hay.** `resumen` (importes y capítulos) y `arbol` (capítulos, subcapítulos y partidas con su cantidad, precio e importe). Para una partida concreta, `partida`, con sus líneas una a una y su descompuesto. `buscar` encuentra partidas por texto o código.
+3. **Lo que hay.** `resumen` (importes, capítulos y de dónde salen los precios) y `arbol` (capítulos, subcapítulos y partidas con su cantidad, precio, importe y fuente del precio). Para una partida concreta, `partida`, con sus líneas una a una y su descompuesto. `buscar` encuentra partidas por texto o código.
 4. **De una base de precios.** `buscar_base` y `copiar_de_base` (abajo, «Las bases de precios»).
 5. **Cambiarlo.** `editar` con una lista de operaciones. Van en orden, todas o ninguna: si una falla, no se guarda nada y el resultado dice cuál y por qué. Corrígela y repite el lote.
-6. **Comprobarlo.** `validar` da los errores (no debería haber ninguno) y los avisos de lo que falta (partidas sin precio, sin medición, sin unidad, capítulos vacíos). Al terminar, cuenta al técnico lo que has hecho y lo que queda.
+6. **Comprobarlo.** `validar` da los errores (no debería haber ninguno) y los avisos de lo que falta (partidas sin precio, sin medición, sin unidad, capítulos vacíos, precios a mano que no dicen de dónde salen). Con `bases`, compara además los precios que no vienen de una base con las partidas parecidas de esas bases. Al terminar, cuenta al técnico lo que has hecho y lo que queda.
 
 ## Las referencias
 
@@ -46,7 +46,7 @@ Trabajas sobre **un fichero `<obra>.mediciones.json`** en la carpeta de la obra.
 { "op": "borrar_linea", "ref": "1.1.1", "indice": 2 }
 { "op": "borrar_lineas", "ref": "1.1.1", "indices": [2, 3] }
 { "op": "editar_partida", "ref": "1.1.1", "campo": "titulo", "valor": "Excavación de zanjas en terreno compacto" }
-{ "op": "set_precio", "ref": "1.1.1", "valor": 19.2 }
+{ "op": "set_precio", "ref": "1.1.1", "valor": 19.2, "fuente": "oferta", "de": "Excavaciones Sur, 3/11/2026" }
 { "op": "set_cantidad", "ref": "2.1", "valor": 1 }
 { "op": "duplicar_partida", "ref": "1.1.1" }
 { "op": "mover_partida", "ref": "1.1.2", "destino": "2" }
@@ -67,6 +67,13 @@ Trabajas sobre **un fichero `<obra>.mediciones.json`** en la carpeta de la obra.
 { "op": "medir_fila", "fila": "f3a91c" }
 { "op": "comprobar", "fila": "f3a91c", "con": { "textos": { "buscar": "E16" } } }
 { "op": "plan_borrar_fila", "fila": "f3a91c" }
+{ "op": "descompuesto_agregar", "ref": "4.2", "base": "D:/Bases/BCCA2023_V02.bc3", "recurso": "TO00900", "rendimiento": 0.22 }
+{ "op": "descompuesto_agregar", "ref": "4.2", "rendimiento": 2.1,
+  "nuevo": { "codigo": "PYL15H", "tipo": "MAT", "descripcion": "Placa de yeso laminado hidrófuga de 15 mm", "ud": "m²", "precio": 6.4 },
+  "de": "Oferta de Pladur SL, 12/11/2026" }
+{ "op": "descompuesto_editar", "ref": "4.2", "recurso": "TO00900", "rendimiento": 0.26 }
+{ "op": "descompuesto_quitar", "ref": "4.2", "recurso": "WW00300" }
+{ "op": "precio_descompuesto", "ref": "4.2" }
 ```
 
 - **Líneas.** `comentario` y las dimensiones `uds`, `largo`, `ancho` y `alto`. Una dimensión que no se da cuenta como 1 (una línea sin ninguna vale 0), y un 0 anula la línea. El parcial es su producto, y la cantidad de la partida, la suma de sus líneas.
@@ -85,6 +92,8 @@ Trabajas sobre **un fichero `<obra>.mediciones.json`** en la carpeta de la obra.
 
 - **`medir_en_plano`** mide sobre un DWG o un DXF y escribe las líneas en la partida `ref` (abajo, «Escribir lo medido»).
 - **`plan_fila`, `medir_fila`, `comprobar` y `plan_borrar_fila`** son las del plan de medición (abajo, «El plan de medición»).
+- **`set_precio`** y el `precio` de **`crear_partida`** llevan `fuente` (`oferta` o `mano`; sin decirlo, `mano`) y `de`, quién lo ha dado.
+- **`descompuesto_agregar`, `descompuesto_editar`, `descompuesto_quitar` y `precio_descompuesto`** cambian el descompuesto de una partida (abajo, «Los precios»).
 
 Sin `codigo`, una partida nueva lleva uno libre (P001, P002…). Si la partida sale de una base de precios, cópiala con `copiar_de_base` en vez de escribirla con `crear_partida`.
 
@@ -101,9 +110,64 @@ Pregúntale al técnico dónde las tiene la primera vez, y no vuelvas a pregunta
 
 1. **Buscar.** `buscar_base` con las `bases` y hasta 4 `consultas` de palabras clave, una por partida buscada: «demolición muro capuchina», «solería gres porcelánico». No hace falta que case con todas: si ninguna partida tiene todas las palabras, da las que fallan en una (y lo dice con `parcial`). Cada resultado trae su `base`, `codigo`, `titulo`, `ud`, `precio`, `ruta` (el capítulo de la base) y el principio de la `descripcion`.
 2. **Elegir.** Si hay varias que valen (manual o mecánica, m² o m³), enséñaselas al técnico con su precio y que elija. No elijas por él una variante que cambia el precio.
-3. **Copiar.** `copiar_de_base` en `editar`, con la `base` y el `codigo` del resultado. La partida llega con su descompuesto, la descripción y el precio de la base, y marcada como de base (BASE). Luego mídela con `agregar_lineas` como cualquier otra.
+3. **Copiar.** `copiar_de_base` en `editar`, con la `base` y el `codigo` del resultado. La partida llega con su descompuesto, la descripción y el precio de la base, y marcada como de base (BASE). Luego mídela con `agregar_lineas` como cualquier otra. Para verla entera antes de copiarla, `partida_base`.
    - Si el resultado trae `id`, la base tiene otra partida distinta con el mismo código: pon el `id` en `partida`.
    - Si un recurso del descompuesto ya está en la obra con otro precio o unidad (el peón de otra base, por ejemplo), la copia se para y dice cuál. Pregúntale al técnico y repite con `colision`: `fusionar` deja el recurso de la obra; `aparte` mete el de la base con otro código (`O01~2`). El precio de la partida es el de la base en los dos casos.
+
+## Los precios
+
+Cada partida dice de dónde sale su precio (`fuentePrecio` en `partida`, `fuente` en `arbol`). El técnico lo ve en la app con un distintivo, y `resumen` da cuánto del presupuesto sale de cada fuente (`preciosPorFuente`). De más fiable a menos, y en este orden se busca un precio:
+
+1. **De una base** (`base`): copiada con `copiar_de_base`, sin tocar. Vale también una obra anterior del técnico.
+2. **Adaptada** (`adaptada`): copiada de una base y con el descompuesto cambiado. Lo apunta la herramienta sola cuando el precio se mueve.
+3. **Descompuesto propio** (`descompuesto`): el precio es la suma de su descompuesto, montado con recursos de la base y con materiales a precio de oferta.
+4. **Oferta** (`oferta`) o **a mano** (`mano`): un precio escrito, con `de` diciendo quién lo dio.
+5. **Sin precio** (`sin-precio`): se deja así y se dice.
+
+### Escribir un precio
+
+`set_precio` (o el `precio` de `crear_partida`) con `fuente` y `de`:
+
+- `"fuente": "oferta", "de": "Pladur SL, 12/11/2026"`, para una oferta de subcontrata o de proveedor;
+- `"de": "el técnico"`, para un precio que te ha dicho él. Sin `fuente`, es a mano.
+- Sin `de`, `validar` avisa: «tiene el precio puesto a mano y no dice de dónde sale».
+- Un precio escrito queda fijado: deja de salir del descompuesto, aunque lo tenga.
+
+### Adaptar una partida de la base
+
+Cuando la base no tiene la partida exacta, copia la más parecida con `copiar_de_base` y cambia lo que difiere:
+
+- **`descompuesto_editar`** cambia un recurso del descompuesto, por su código (`recurso`):
+  - `rendimiento`, su cantidad en esta partida;
+  - `precio`, el precio del recurso, con `de` (quién lo ha dado). El precio es del recurso, no de la partida: si el recurso está en más partidas, la operación se para y lo dice. Pregunta al técnico y repite con `alcance`: `todas` (cambia en todas, y lo dice el recibo) o `aparte` (una copia del recurso solo para esta partida).
+  - En una línea de porcentaje (costes indirectos, medios auxiliares), `rendimiento` es el tanto por ciento.
+- **`descompuesto_quitar`** quita un recurso.
+- **`descompuesto_agregar`** añade uno (abajo).
+- Cambia también el título y la descripción (`editar_partida`) para que digan lo que es ahora.
+- El recibo dice cómo queda el precio de la partida. Si dice que **el precio está fijado** y no sale del descompuesto (pasa con las bases que traen el precio aparte, como CYPE, y con un precio escrito a mano), el cambio no ha llegado al presupuesto: `precio_descompuesto` hace que el precio vuelva a ser la suma del descompuesto. Enséñale antes al técnico las dos cifras.
+
+### Montar un descompuesto propio
+
+Para una partida que no está en ninguna base:
+
+1. **Una partida parecida.** `buscar_base`, y `partida_base` con su `base` y su código: da su descompuesto entero, con el rendimiento de cada recurso. De ahí salen los rendimientos.
+2. **Los recursos.** `buscar_base` con `que: "recursos"` busca recursos sueltos («oficial 1ª montador», «placa yeso laminado»), con su precio y en cuántas partidas de la base están. `tipo` los acota: `MO` (mano de obra), `MQ` (maquinaria) o `MAT` (materiales). Búscalos como los escribe la base: «oficial 1ª», no «oficial primera».
+3. **Proponerlo.** Enséñale al técnico la lista: cada recurso con su rendimiento y de qué partida de la base lo sacas («0,22 h de oficial montador, como en 06DPC80400»), y los materiales que no están en la base, con el precio que te haya dado o el de una oferta. Móntalo cuando lo confirme.
+4. **Montarlo.** `crear_partida` sin precio y un `descompuesto_agregar` por recurso, con su `rendimiento`:
+   - `recurso` y `base`: un recurso de la base, con su precio;
+   - `recurso` solo: uno que ya está en la obra;
+   - `nuevo` y `de`: uno que no está en ninguna base. `nuevo` lleva `tipo` (`MO`, `MQ` o `MAT`), `descripcion`, `ud`, `precio` y `codigo` (corto y legible; sin él sale uno largo); `de` dice quién ha dado el precio.
+   - Si el recurso ya está en la obra con otro precio o unidad, se para y lo dice: `colision`, como en `copiar_de_base`.
+   - El recurso entra delante de los porcentajes del final, que se aplican también sobre él.
+5. El precio de la partida es la suma, y cambia solo cuando cambia un recurso.
+
+Lo que no hay: no se añaden líneas de porcentaje, ni se cambia la descripción o la unidad de un recurso. Eso lo hace el técnico en la app (Justificación del precio).
+
+### Comprobar los precios
+
+- **`resumen`** da `preciosPorFuente`. Lo que pesa mucho y no viene de una base se mira antes.
+- **`validar` con `bases`** compara cada precio a mano, de oferta o adaptado con las partidas parecidas de esas bases (las que da `buscar_base` con su título y tienen su misma unidad), y avisa de los que quedan más de un 10 % fuera de lo que valen. No es un error: una oferta puede ser mejor que cualquier base. Enséñaselo al técnico con las dos cifras.
+  - `precios` dice cuántas ha comparado y cuántas no tienen parecidas bastantes (`sinParecidas`): de esas no se puede decir nada.
 
 ## Los planos en DWG o DXF
 

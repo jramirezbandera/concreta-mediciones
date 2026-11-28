@@ -153,6 +153,12 @@ function applyCopy(
       fromBase: provenance === 'clip' ? undefined : !contra,
       contradictorio: contra || undefined,
       baseSource: provenance === 'clip' ? undefined : it.sourceName,
+      // De dónde sale el precio: de la base, o de donde saliera lo copiado.
+      ...(provenance === 'clip'
+        ? p.precioFuente
+          ? { precioFuente: { ...p.precioFuente } }
+          : {}
+        : { precioFuente: { tipo: 'base' as const, ...(it.sourceName ? { de: it.sourceName } : {}) } }),
     });
   }
   s.expanded[t.chId] = true;

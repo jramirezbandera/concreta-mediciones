@@ -6,8 +6,8 @@
    capítulos/subcapítulos/partidas con su renumeración. Lógica idéntica al store
    monolítico; solo cambia de fichero.
    =========================================================================== */
-import type { Cert, Chapter, MedDim, MedForma, MedLine, Partida, PartidaBaja, SubChapter } from '../../core/types';
-import { round2 } from '../../core/money';
+import type { Banco, Cert, Chapter, MedDim, MedForma, MedLine, Partida, PartidaBaja, SubChapter } from '../../core/types';
+import { round2, toCents } from '../../core/money';
 import { medFormaDe, pesoDesdeComentario } from '../../core/medForma';
 import {
   compatibilidad,
@@ -18,7 +18,8 @@ import {
   ordenTrasMoverBloque,
   sinOrigenAjeno,
 } from '../../core/medPaste';
-import { mainTypeOf, precioSegunModo } from '../../core/banco';
+import { descompUnit, mainTypeOf, precioSegunModo } from '../../core/banco';
+import { fuenteTrasRecalcular, leerFuentePrecio } from '../../core/precioFuente';
 import { findNode, flattenContainers, subtreeIds } from '../../core/tree';
 import { nextPos, renumberChapter } from '../../core/numbering';
 import { rawUuid } from '../../core/id';
@@ -26,6 +27,26 @@ import { ALL, nextFormaId, nextMedLineId, nextPartidaId, nextRecursoCode, subIn 
 import type { MedResult, ObraSlice, ObraState } from '../obraStore';
 import { historyCheckpoint } from '../temporal';
 import { current } from 'immer';
+
+/**
+ * Vuelve a calcular el precio de `p` tras cambiar su descompuesto o el banco, y
+ * su tipo dominante (D-07). Si el precio se mueve, deja de ser el de la base:
+ * pasa a «adaptada» (`core/precioFuente`).
+ */
+function resincronizar(p: Partida, recursos: Banco): void {
+  const antes = p.precio;
+  p.precio = precioSegunModo(p, recursos);
+  p.mainType = mainTypeOf(p.items, recursos);
+  if (toCents(antes) !== toCents(p.precio)) fuenteTrasRecalcular(p);
+}
+
+/** Código libre para meter aparte un recurso que ya está con otro precio (`code~2`). */
+function codigoAparte(recursos: Banco, code: string): string {
+  const base = code.replace(/~\d+$/, '');
+  let i = 2;
+  while (recursos[`${base}~${i}`]) i += 1;
+  return `${base}~${i}`;
+}
 
 /**
  * Siguiente índice libre entre los hijos de un contenedor: max(último segmento
@@ -338,6 +359,9 @@ type EstructuraSlice = Pick<
   | 'editItemType'
   | 'forkResource'
   | 'setCowChoice'
+  | 'setPrecioFuente'
+  | 'seguirDescompuesto'
+  | 'agregarItem'
   | 'addChapter'
   | 'addSubchapter'
   | 'editChapterTitle'
@@ -372,15 +396,46 @@ export const createEstructuraSlice: ObraSlice<EstructuraSlice> = (set, get) => (
       p.fromBase = false; // editar confirma la partida: se va el chip BASE
     }),
 
-  setPrecio: (chapterId, partidaId, value) =>
+  setPrecio: (chapterId, partidaId, value, fuente) =>
     set((s) => {
       // El precio envenena el importe/PEM: ignora NaN/±∞ y negativos.
       if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) return;
       const p = s.partidas[chapterId]?.find((x) => x.id === partidaId);
       if (!p) return;
+      // De dónde sale: lo que se diga; si no, a mano. Volver a escribir el mismo
+      // precio no borra lo que ya decía una oferta o un precio a mano.
+      const antes = leerFuentePrecio(p.precioFuente);
+      const dada = leerFuentePrecio(fuente);
+      const mismo = toCents(p.precio) === toCents(value) && !!p.precioManual;
+      if (dada) p.precioFuente = dada;
+      else if (!(mismo && (antes?.tipo === 'mano' || antes?.tipo === 'oferta')))
+        p.precioFuente = { tipo: 'mano' };
       p.precio = value;
       p.precioManual = true; // override: el precio deja de seguir al descompuesto
       p.fromBase = false;
+    }),
+
+  setPrecioFuente: (chapterId, partidaId, fuente) =>
+    set((s) => {
+      const p = s.partidas[chapterId]?.find((x) => x.id === partidaId);
+      if (!p) return;
+      const f = leerFuentePrecio(fuente);
+      if (f) p.precioFuente = f;
+      else delete p.precioFuente;
+    }),
+
+  seguirDescompuesto: (chapterId, partidaId) =>
+    set((s) => {
+      const p = s.partidas[chapterId]?.find((x) => x.id === partidaId);
+      if (!p || !p.items.length) return;
+      const antes = p.precio;
+      delete p.precioManual;
+      p.precio = descompUnit(p.items, s.recursos);
+      p.fromBase = false;
+      // Aunque ya cuadrara: lo que era a mano o de oferta pasa a salir de su descompuesto.
+      const f = leerFuentePrecio(p.precioFuente);
+      if (toCents(antes) !== toCents(p.precio) || f?.tipo === 'mano' || f?.tipo === 'oferta')
+        fuenteTrasRecalcular(p);
     }),
 
   setCantidad: (chapterId, partidaId, value) =>
@@ -449,10 +504,7 @@ export const createEstructuraSlice: ObraSlice<EstructuraSlice> = (set, get) => (
         // y las sin items; el resto pasan a su descompuesto recalculado.
         // El badge de tipo dominante también depende del precio (D-07).
         for (const ch in s.partidas)
-          for (const p of s.partidas[ch] ?? []) {
-            p.precio = precioSegunModo(p, s.recursos);
-            p.mainType = mainTypeOf(p.items, s.recursos);
-          }
+          for (const p of s.partidas[ch] ?? []) resincronizar(p, s.recursos);
       } else {
         // desc/ud: no alteran el descompuesto → no hay resync.
         if (typeof value !== 'string') return;
@@ -468,8 +520,7 @@ export const createEstructuraSlice: ObraSlice<EstructuraSlice> = (set, get) => (
       if (!p || !it) return;
       it.cantidad = value;
       p.fromBase = false;
-      p.precio = precioSegunModo(p, s.recursos);
-      p.mainType = mainTypeOf(p.items, s.recursos); // D-07: derivado, no fósil
+      resincronizar(p, s.recursos); // D-07: el tipo dominante es derivado, no fósil
     }),
 
   addItem: (chapterId, partidaId) =>
@@ -480,9 +531,36 @@ export const createEstructuraSlice: ObraSlice<EstructuraSlice> = (set, get) => (
       s.recursos[code] = { type: 'MAT', desc: '', ud: 'ud', precio: 0 };
       p.items.push({ code, type: 'MAT', cantidad: 1 });
       p.fromBase = false;
-      p.precio = precioSegunModo(p, s.recursos); // precio 0 → descompuesto sin cambio
-      p.mainType = mainTypeOf(p.items, s.recursos); // D-07
+      resincronizar(p, s.recursos); // precio 0 → descompuesto sin cambio
     }),
+
+  agregarItem: (chapterId, partidaId, a) => {
+    let puesto = '';
+    set((s) => {
+      const p = s.partidas[chapterId]?.find((x) => x.id === partidaId);
+      if (!p || !Number.isFinite(a.cantidad) || a.cantidad < 0) return;
+      let code = a.code.trim();
+      const ya = code ? s.recursos[code] : undefined;
+      if (a.recurso) {
+        const r = a.recurso;
+        if (r.type !== 'MO' && r.type !== 'MQ' && r.type !== 'MAT') return;
+        if (!Number.isFinite(r.precio) || r.precio < 0) return;
+        if (!code) code = nextRecursoCode();
+        else if (ya && a.aparte) code = codigoAparte(s.recursos, code);
+        if (!s.recursos[code])
+          s.recursos[code] = { type: r.type, desc: r.desc, ud: r.ud, precio: r.precio };
+      } else if (!ya) return; // sin datos del recurso, tiene que estar en el banco
+      const rec = s.recursos[code]!;
+      // Delante de los porcentajes del final: así se aplican también sobre él.
+      let i = p.items.length;
+      while (i > 0 && p.items[i - 1]!.type === '%CI') i -= 1;
+      p.items.splice(i, 0, { code, type: rec.type, cantidad: a.cantidad });
+      p.fromBase = false;
+      resincronizar(p, s.recursos);
+      puesto = code;
+    });
+    return puesto;
+  },
 
   deleteItem: (chapterId, partidaId, itemIndex) =>
     set((s) => {
@@ -490,8 +568,7 @@ export const createEstructuraSlice: ObraSlice<EstructuraSlice> = (set, get) => (
       if (!p || itemIndex < 0 || itemIndex >= p.items.length) return;
       p.items.splice(itemIndex, 1);
       p.fromBase = false;
-      p.precio = precioSegunModo(p, s.recursos);
-      p.mainType = mainTypeOf(p.items, s.recursos); // D-07
+      resincronizar(p, s.recursos);
     }),
 
   editItemCode: (chapterId, partidaId, itemIndex, rawCode) =>
@@ -515,8 +592,7 @@ export const createEstructuraSlice: ObraSlice<EstructuraSlice> = (set, get) => (
       }
       it.code = newCode;
       p.fromBase = false;
-      p.precio = precioSegunModo(p, s.recursos);
-      p.mainType = mainTypeOf(p.items, s.recursos); // D-07
+      resincronizar(p, s.recursos);
     }),
 
   editItemType: (chapterId, partidaId, itemIndex, newType) =>
@@ -549,8 +625,7 @@ export const createEstructuraSlice: ObraSlice<EstructuraSlice> = (set, get) => (
         : { type: it.type, desc: it.desc ?? '', ud: it.ud ?? '', precio: it.precio ?? 0 };
       it.code = newCode; // re-apunta SOLO esta línea → las demás quedan intactas
       p.fromBase = false;
-      p.precio = precioSegunModo(p, s.recursos);
-      p.mainType = mainTypeOf(p.items, s.recursos); // D-07
+      resincronizar(p, s.recursos);
     });
     return newCode;
   },

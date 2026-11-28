@@ -1,5 +1,7 @@
 import { Icon } from '../../components';
-import { selectCiPropuesto, selectResumen, useObraStore } from '../../store';
+import { fmtNum, toEur } from '../../core/money';
+import { NOMBRE_FUENTE } from '../../core/precioFuente';
+import { selectCiPropuesto, selectPreciosPorFuente, selectResumen, useObraStore } from '../../store';
 import { ResumenSheet } from './ResumenSheet';
 import styles from './Resumen.module.css';
 
@@ -12,6 +14,7 @@ import styles from './Resumen.module.css';
 export function ResumenView({ compact }: { compact: boolean }) {
   const data = useObraStore(selectResumen);
   const ciPropuesto = useObraStore(selectCiPropuesto);
+  const porFuente = useObraStore(selectPreciosPorFuente);
   const obraName = useObraStore((s) => s.obra.denominacion);
   const notes = useObraStore((s) => s.obra.notes ?? '');
   const setRates = useObraStore((s) => s.setRates);
@@ -47,6 +50,40 @@ export function ResumenView({ compact }: { compact: boolean }) {
         </div>
 
         <ResumenSheet data={data} onRates={setRates} ciPropuesto={ciPropuesto} />
+
+        {/* De dónde salen los precios: lo que pesa mucho y no viene de una base
+            se revisa antes. Solo en pantalla: no va al documento. */}
+        {porFuente.length > 0 && (
+          <div className={styles.notesCard}>
+            <div className="sec-head" style={{ marginBottom: 10 }}>
+              De dónde salen los precios
+            </div>
+            <table className={styles.fuentes}>
+              <thead>
+                <tr>
+                  <th>Fuente</th>
+                  <th className={styles.fuentesNum}>Partidas</th>
+                  <th className={styles.fuentesNum}>Importe (€)</th>
+                  <th className={styles.fuentesNum}>%</th>
+                </tr>
+              </thead>
+              <tbody>
+                {porFuente.map((f) => (
+                  <tr key={f.tipo} data-fuente={f.tipo}>
+                    <td>{NOMBRE_FUENTE[f.tipo]}</td>
+                    <td className={`mono ${styles.fuentesNum}`}>{f.partidas}</td>
+                    <td className={`mono ${styles.fuentesNum}`}>{fmtNum(toEur(f.importe))}</td>
+                    <td className={`mono ${styles.fuentesNum}`}>{fmtNum(f.pct, 1)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className={styles.fuentesNota}>
+              Sobre los costes directos. El distintivo de cada partida dice su fuente; en su
+              justificación de precio se escribe de dónde sale un precio a mano o de una oferta.
+            </p>
+          </div>
+        )}
 
         <div className={styles.notesCard}>
           <div className="sec-head" style={{ marginBottom: 10 }}>

@@ -1257,6 +1257,55 @@
   font-weight: 600;
 }
 
+/* De dónde sale el precio (B4): la fuente y, si es a mano o de oferta, quién lo dio. */
+.jFuente {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px 10px;
+  padding: 9px 14px;
+  border-top: 1px solid var(--border-main);
+  background: var(--bg-elevated);
+  font-size: var(--fs-table);
+}
+.jFuenteTxt {
+  color: var(--text-secondary);
+}
+.jFuenteSel {
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 6px;
+  border: 1px solid var(--border-main);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font: inherit;
+}
+.jFuenteBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  padding: 4px 9px;
+  border-radius: 6px;
+  border: 1px solid var(--border-main);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font: inherit;
+  cursor: pointer;
+}
+.jFuenteBtn:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.jFuenteCard {
+  border-radius: 9px;
+  border: 1px solid var(--border-main);
+  overflow: hidden;
+}
+.jFuenteCard .jFuente {
+  border-top: 0;
+}
+
 /* ===========================================================================
    F2.4 — menú ⋮ de partida, filas "Añadir partida" y alta en estados vacíos.
    =========================================================================== */

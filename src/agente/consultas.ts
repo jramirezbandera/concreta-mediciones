@@ -14,8 +14,10 @@ import { lineParcial, partidaCantidad, partidaImporte } from '../core/medicion';
 import { origenCadLegible, origenLegible } from '../core/planoDatos';
 import { lineaRetocada } from '../core/planoMedida';
 import { toEur } from '../core/money';
+import { descompUnit } from '../core/banco';
+import { NOMBRE_FUENTE, fuenteDePrecio, repartoPorFuente, textoFuente } from '../core/precioFuente';
 import { findNode, resolveContainerRef, resolvePartidaRef, subtreeIds } from '../core/tree';
-import type { Chapter, MedLine, Partida, SubChapter } from '../core/types';
+import type { Banco, Chapter, MedLine, Partida, SubChapter } from '../core/types';
 import { selectCounts, selectResumen, type ObraState } from '../store';
 
 const pct = (fraccion: number) => Math.round(fraccion * 10000) / 100;
@@ -65,6 +67,16 @@ export function resumenObra(st: ObraState) {
       iva: toEur(r.iva),
       total: toEur(r.total),
     },
+    // De dónde salen los precios: lo que pesa mucho y no viene de una base se mira antes.
+    preciosPorFuente: repartoPorFuente(st.chapters, st.partidas, st.recursos, st.rates.coefK).map(
+      (f) => ({
+        fuente: f.tipo,
+        nombre: NOMBRE_FUENTE[f.tipo],
+        partidas: f.partidas,
+        importe: toEur(f.importe),
+        pct: f.pct,
+      }),
+    ),
     certificaciones: st.certs.map((cert, i) => ({
       num: cert.num,
       periodo: cert.period || undefined,
@@ -85,7 +97,7 @@ export interface OpcionesArbol {
   partidas?: boolean;
 }
 
-function filaPartida(p: Partida, coefK: number) {
+function filaPartida(p: Partida, coefK: number, banco: Banco) {
   return {
     pos: p.pos,
     id: p.id,
@@ -95,6 +107,7 @@ function filaPartida(p: Partida, coefK: number) {
     cantidad: partidaCantidad(p),
     precio: p.precio,
     importe: toEur(partidaImporte(p, coefK)),
+    fuente: fuenteDePrecio(p, banco).tipo,
     lineas: p.med.length,
   };
 }
@@ -132,7 +145,7 @@ function nodo(
     importe: toEur(enSubarbol.reduce((s, p) => s + partidaImporte(p, st.rates.coefK), 0)),
   };
   if (o.partidas !== false && directas.length)
-    out.partidas = directas.map((p) => filaPartida(p, st.rates.coefK));
+    out.partidas = directas.map((p) => filaPartida(p, st.rates.coefK, st.recursos));
   if (n.children?.length && (o.profundidad === undefined || nivel < o.profundidad)) {
     out.hijos = n.children.map((c) => nodo(st, ch, c, nivel + 1, o));
   }
@@ -205,6 +218,8 @@ function detalle(st: ObraState, p: Partida, chapterId: string) {
     capitulo: cont ? { codigo: cont.code, titulo: cont.title } : undefined,
     precio: p.precio,
     precioManual: !!p.precioManual,
+    fuentePrecio: { ...fuenteDePrecio(p, st.recursos), texto: textoFuente(fuenteDePrecio(p, st.recursos)) },
+    ...(p.items.length ? { precioDescompuesto: descompUnit(p.items, st.recursos) } : {}),
     cantidad: partidaCantidad(p),
     ...(p.med.length === 0 ? { cantidadFija: p.cantidad ?? 0 } : {}),
     importe: toEur(partidaImporte(p, st.rates.coefK)),

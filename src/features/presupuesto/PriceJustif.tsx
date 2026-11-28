@@ -4,6 +4,7 @@ import { fmtNum } from '../../core/money';
 import type { Partida } from '../../core/types';
 import { useGridNav } from '../../hooks/useGridNav';
 import { selectRecursoUsage, useObraStore } from '../../store';
+import { FuentePrecioPie } from './FuentePrecio';
 import { useCowGuard } from './useCowGuard';
 import styles from './Presupuesto.module.css';
 
@@ -198,6 +199,7 @@ export function PriceJustif({ p, chapterId }: { p: Partida; chapterId: string })
           </span>
         </div>
       )}
+      <FuentePrecioPie p={p} chapterId={chapterId} />
     </div>
     {dialogEl}
     </>

@@ -23,7 +23,8 @@ import {
   type RefPartida,
   type RefSource,
 } from '../core/refdata';
-import type { Chapter, Banco, PartidasMap } from '../core/types';
+import { recursoUsage } from '../core/banco';
+import type { Chapter, Banco, PartidasMap, Recurso, ResourceType } from '../core/types';
 import {
   ACIERTOS_POR_CONSULTA,
   buscarEnIndices,
@@ -50,6 +51,12 @@ interface BaseLeida {
   /** Partidas por id y por código (el código puede repetirse en una obra). */
   porId: Map<string, RefPartida>;
   porCodigo: Map<string, RefPartida[]>;
+  /** Sus recursos (mano de obra, maquinaria y materiales), por código. */
+  recursos: Banco;
+  /** El índice de texto de los recursos y en cuántas partidas está cada uno:
+   *  se montan la primera vez que se buscan recursos. */
+  deRecursos?: { indice: IndiceRef; usos: Record<string, number> };
+  partidas: PartidasMap;
 }
 
 export type LecturaBase = { ok: true; base: BaseLeida } | { ok: false; mensaje: string };
@@ -119,7 +126,45 @@ function leerDeDisco(fichero: string, firma: string): BaseLeida {
       if (l) l.push(p);
       else porCodigo.set(p.code, [p]);
     }
-  return { fichero, fuente, src, indice: indexarFuente(fuente, src), porId, porCodigo };
+  return {
+    fichero,
+    fuente,
+    src,
+    indice: indexarFuente(fuente, src),
+    porId,
+    porCodigo,
+    recursos: datos.recursos,
+    partidas: datos.partidas,
+  };
+}
+
+const NOMBRE_TIPO: Record<ResourceType, string> = {
+  MO: 'Mano de obra',
+  MQ: 'Maquinaria',
+  MAT: 'Materiales',
+  '%CI': 'Porcentaje',
+};
+
+/** El índice de los recursos de una base: el mismo de las partidas, con el
+ *  código y la descripción de cada recurso (así se buscan igual). */
+function indiceDeRecursos(b: BaseLeida): NonNullable<BaseLeida['deRecursos']> {
+  if (!b.deRecursos) {
+    const entradas = Object.entries(b.recursos)
+      .filter(([, r]) => r.type !== '%CI')
+      .map(([code, r]) => ({
+        pid: code,
+        code,
+        title: r.desc,
+        ud: r.ud,
+        precio: r.precio,
+        ruta: NOMBRE_TIPO[r.type] ?? r.type,
+        desc: '',
+        t: normalizar(`${code} ${r.desc}`),
+        d: '',
+      }));
+    b.deRecursos = { indice: { fuente: b.fuente, entradas }, usos: recursoUsage(b.partidas) };
+  }
+  return b.deRecursos;
 }
 
 /** Lee una base del disco (o de la caché, si el fichero no ha cambiado). */
@@ -260,6 +305,118 @@ export function buscarEnBases(
     });
   }
   return out;
+}
+
+/** Un recurso de `buscar_base`, listo para `descompuesto_agregar` (base + recurso). */
+export interface RecursoEncontrado {
+  base: string;
+  fuente: string;
+  codigo: string;
+  tipo: ResourceType;
+  descripcion: string;
+  ud: string;
+  precio: number;
+  /** En cuántas partidas de la base está. */
+  partidas: number;
+}
+
+export interface BusquedaRecursos {
+  fuentes: { base: string; nombre: string; recursos: number }[];
+  fallidas: { base: string; mensaje: string }[];
+  consultas: { consulta: string; parcial: boolean; resultados: RecursoEncontrado[] }[];
+}
+
+/** Los tipos de recurso que se buscan. */
+export const TIPOS_RECURSO = ['MO', 'MQ', 'MAT'] as const;
+export type TipoRecurso = (typeof TIPOS_RECURSO)[number];
+
+/** Busca recursos sueltos (un oficial, una placa de yeso) en las bases. */
+export function buscarRecursosEnBases(
+  rutas: readonly string[],
+  consultas: readonly string[],
+  opciones: { tipo?: TipoRecurso; tope?: number } = {},
+): BusquedaRecursos {
+  const { ficheros, fallidas } = ficherosDeBases(rutas);
+  const out: BusquedaRecursos = { fuentes: [], fallidas, consultas: [] };
+  const bases: BaseLeida[] = [];
+  for (const f of ficheros) {
+    const l = leerBase(f);
+    if (!l.ok) {
+      out.fallidas.push({ base: f, mensaje: l.mensaje });
+      continue;
+    }
+    bases.push(l.base);
+    out.fuentes.push({
+      base: f,
+      nombre: l.base.fuente.name,
+      recursos: indiceDeRecursos(l.base).indice.entradas.length,
+    });
+  }
+  const porFuente = new Map(bases.map((b) => [b.fuente.id, b]));
+  const indices = bases.map((b) => {
+    const ix = indiceDeRecursos(b).indice;
+    return opciones.tipo
+      ? { ...ix, entradas: ix.entradas.filter((e) => b.recursos[e.code]?.type === opciones.tipo) }
+      : ix;
+  });
+  for (const consulta of consultas) {
+    const aciertos = buscarEnIndices(indices, consulta, opciones.tope ?? ACIERTOS_POR_CONSULTA);
+    out.consultas.push({
+      consulta,
+      parcial: aciertos.length > 0 && aciertos[0]!.casan < aciertos[0]!.de,
+      resultados: aciertos.map((a) => {
+        const b = porFuente.get(a.fuente.id)!;
+        const r = b.recursos[a.entrada.code]!;
+        return {
+          base: b.fichero,
+          fuente: b.fuente.name,
+          codigo: a.entrada.code,
+          tipo: r.type,
+          descripcion: r.desc,
+          ud: r.ud,
+          precio: r.precio,
+          partidas: indiceDeRecursos(b).usos[a.entrada.code] ?? 0,
+        };
+      }),
+    });
+  }
+  return out;
+}
+
+/** Un recurso leído de una base, para meterlo en un descompuesto. */
+export interface RecursoLeido {
+  codigo: string;
+  recurso: Recurso;
+  /** El nombre de la base. */
+  fuente: string;
+}
+
+export type RecursoDeBase = { ok: true; leido: RecursoLeido } | { ok: false; mensaje: string };
+
+/** El recurso `codigo` de una base. */
+export function recursoDeBase(ruta: string, codigo: string): RecursoDeBase {
+  const l = leerBase(ruta);
+  if (!l.ok) return l;
+  const b = l.base;
+  const c = codigo.trim();
+  const code =
+    b.recursos[c] !== undefined
+      ? c
+      : Object.keys(b.recursos).find((k) => k.toLowerCase() === c.toLowerCase());
+  const r = code === undefined ? undefined : b.recursos[code];
+  if (!r || r.type === '%CI')
+    return {
+      ok: false,
+      mensaje: `no hay ningún recurso «${c}» en ${b.fuente.name} (${basename(b.fichero)}): búscalo con buscar_base y que: "recursos"`,
+    };
+  return {
+    ok: true,
+    leido: {
+      codigo: code!,
+      recurso: { type: r.type, desc: r.desc, ud: r.ud, precio: r.precio },
+      fuente: b.fuente.name,
+    },
+  };
 }
 
 export type PartidaDeBase = { ok: true; copia: RefCopyItem } | { ok: false; mensaje: string };

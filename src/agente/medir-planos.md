@@ -104,6 +104,7 @@ Antes de dar nada por terminado:
 - **Ratios:** enchufes y puntos de luz por m² de vivienda, metros de tabique por m² de planta, rodapié frente al perímetro de los solados, alicatado frente al perímetro de los baños.
 - **El 80/20:** las partidas que más pesan en el PEM (`resumen`) se miran dos veces.
 - **Lo que falta:** `validar` lista las filas sin aprobar, sin medir, sin comprobar y las que no cuadran, y las partidas sin precio o sin medición.
+- **Los precios:** `resumen` dice cuánto del presupuesto sale de cada fuente (`preciosPorFuente`). Lo que pesa mucho y no viene de una base se mira primero; `validar` con `bases` lo compara con las partidas parecidas.
 
 ### 8. El informe para el técnico
 
