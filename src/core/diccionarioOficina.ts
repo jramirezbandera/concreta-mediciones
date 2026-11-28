@@ -96,6 +96,11 @@ export function loDeLaOficina(c: Consulta): Consulta | null {
   else if (c.contenedores?.length) m.contenedores = [...c.contenedores];
   if (c.areaMin !== undefined) m.areaMin = c.areaMin;
   if (c.areaMax !== undefined) m.areaMax = c.areaMax;
+  // Cómo agrupa la oficina (dos bases juntas, una doble) también es suyo.
+  if (c.grupo !== undefined && c.agrupar !== undefined) {
+    m.agrupar = c.agrupar;
+    m.grupo = c.grupo;
+  }
   return m;
 }
 
@@ -108,6 +113,8 @@ export function claveEntrada(m: Consulta): string {
     m.contenedores === 'todos' ? '*' : ordenados(m.contenedores ?? []),
     m.areaMin ?? null,
     m.areaMax ?? null,
+    // Solo si agrupa: las claves de las entradas de antes no cambian.
+    ...(m.grupo !== undefined ? [m.grupo, m.agrupar ?? null] : []),
   ]);
 }
 

@@ -456,6 +456,38 @@ Lo que cambia:
 4. **B4 · Los precios. Hecho el 2026-11-28** (abajo, «B4 hecho»): la fuente del
    precio, las operaciones de descompuesto y `buscar_base` para recursos.
 
+### Contar grupos, hecho (2026-11-28)
+
+Lo que más faltaba en la prueba de punta a punta: una base doble o triple son dos o
+tres bases dibujadas juntas. Sin cambiar el esquema.
+
+- **En la consulta, `agrupar` (metros) y `grupo` (cuántos):** cuenta solo los grupos
+  de exactamente ese tamaño, cada uno como 1. `grupo: 1` son las sueltas. Van juntos y
+  solo en un recuento (`core/cadConsulta.problemaGrupo`); `agrupar` solo sigue siendo
+  de la orden `medir`, que da el reparto por tamaños.
+- **Cada grupo es un elemento,** en el centro de sus bloques, con los ids de todos
+  (`ItemMedido.miembros`). Así todo lo demás sirve sin tocarlo: el desglose por zona,
+  por hoja o por elemento, las líneas, el plan, `comprobar`, `remedir`, el marcado del
+  visor y `plano_vista`, que pone un anillo en cada base y cuenta grupos.
+- **Se lee:** «Recuento · bloque ENCH16 · en grupos de 2 (a menos de 0,3 m)».
+- **El diccionario de la oficina** se queda con cómo agrupa, que es suyo.
+- **Una consulta antigua** no lleva estos campos y mide igual; una app sin ellos
+  conserva la línea como «procedencia ilegible», sin tocar los números.
+
+En la obra del cambio de uso, a 0,3 m (y igual hasta 0,6 m):
+
+| | 1A | 1B | El presupuesto real |
+|---|---|---|---|
+| Sueltas | 5 | 6 | 3 · 3 |
+| Dobles | 3 | 4 | 4 · 5 |
+| Triples | 1 | 1 | 1 · 1 |
+
+Las 31 bases salen una vez cada una. Las triples cuadran; el técnico presupuestó como
+dobles cuatro de las que en el plano están solas, que es criterio suyo.
+
+Lo que queda: los puntos conmutados no se agrupan por cercanía (son dos conmutadores
+en puertas distintas), y en el visor no hay todavía «contar grupos» en Iguales.
+
 ### La prueba de punta a punta (2026-11-28)
 
 La obra del cambio de uso de `ej mediciones/` (un DWG con 14 hojas y dos viviendas, y
@@ -505,9 +537,8 @@ Lo que salió y se corrigió:
 
 Lo que no sale del plano, y queda para después:
 
-- **Contar grupos:** una base doble, una triple o un punto conmutado son símbolos
-  juntos. `agrupar` cuenta los grupos, pero una fila no puede medir «los grupos de
-  dos». Es lo que más falta en electricidad.
+- **Contar grupos:** una base doble o triple son símbolos juntos. **Hecho** (arriba,
+  «Contar grupos»).
 - **Los símbolos sin nombre y sin leyenda:** la leyenda de electricidad no trae sus
   textos, así que las tomas de TV, RJ45 y USB (bloques `A$C…`) no se pueden nombrar
   sin el técnico.

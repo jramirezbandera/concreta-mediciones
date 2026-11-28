@@ -55,7 +55,14 @@ export interface ItemMedido {
   noCuadra?: boolean;
   /** Recuento: los atributos del bloque. */
   atributos?: Record<string, string>;
+  /** Recuento con `grupo`: el item es un grupo (está en su centro) y estos son
+   *  los ids de los bloques que lo forman; `id` es el del primero. */
+  miembros?: string[];
 }
+
+/** Los ids de los elementos del dibujo que hay detrás de unos items (los de cada grupo). */
+export const idsDeItems = (items: readonly ItemMedido[]): string[] =>
+  items.flatMap((i) => i.miembros ?? [i.id]);
 
 export interface Reparto {
   nombre: string;
@@ -106,11 +113,8 @@ function rotulo(d: DibujoCad, e: ElementoCad): { nombre?: string; escrito?: numb
   };
 }
 
-/** Grupos de puntos a menos de `dist` (encadenados): cuántos hay de cada tamaño. */
-function agrupar(
-  ps: readonly { x: number; y: number }[],
-  dist: number,
-): { de: number; grupos: number }[] {
+/** Grupos de puntos a menos de `dist` (encadenados): los índices de cada uno. */
+function agrupar(ps: readonly { x: number; y: number }[], dist: number): number[][] {
   const padre = ps.map((_, i) => i);
   const raiz = (i: number): number => {
     while (padre[i] !== i) {
@@ -122,11 +126,19 @@ function agrupar(
   for (let i = 0; i < ps.length; i++)
     for (let j = i + 1; j < ps.length; j++)
       if (Math.hypot(ps[i]!.x - ps[j]!.x, ps[i]!.y - ps[j]!.y) <= dist) padre[raiz(i)] = raiz(j);
-  const tam = new Map<number, number>();
-  for (let i = 0; i < ps.length; i++) tam.set(raiz(i), (tam.get(raiz(i)) ?? 0) + 1);
+  const por = new Map<number, number[]>();
+  for (let i = 0; i < ps.length; i++) {
+    const r = raiz(i);
+    por.set(r, [...(por.get(r) ?? []), i]);
+  }
+  return [...por.values()];
+}
+
+/** Cuántos grupos hay de cada tamaño. */
+function porTamano(grupos: readonly number[][]): { de: number; grupos: number }[] {
   const porTam = new Map<number, number>();
-  for (const n of tam.values()) porTam.set(n, (porTam.get(n) ?? 0) + 1);
-  return [...porTam.entries()].sort((a, b) => a[0] - b[0]).map(([de, grupos]) => ({ de, grupos }));
+  for (const g of grupos) porTam.set(g.length, (porTam.get(g.length) ?? 0) + 1);
+  return [...porTam.entries()].sort((a, b) => a[0] - b[0]).map(([de, n]) => ({ de, grupos: n }));
 }
 
 const TOPE_AGRUPAR = 5000;
@@ -155,7 +167,7 @@ export function medir(d: DibujoCad, q: Consulta): Medida {
     return e.area === undefined ? null : e.area * k * k;
   };
 
-  const contados: { e: ElementoCad; v: number }[] = [];
+  const sueltos: { e: ElementoCad; v: number }[] = [];
   const aparte = new Map<string, Reparto>();
   for (const e of d.elementos) {
     const bruto = valor(e);
@@ -179,10 +191,42 @@ export function medir(d: DibujoCad, q: Consulta): Medida {
       aparte.set(e.contenedor, a);
       continue;
     }
-    contados.push({ e, v });
+    sueltos.push({ e, v });
   }
 
-  const repartir = (clave: (e: ElementoCad) => string): Reparto[] => {
+  // Agrupar, antes de repartir: con `grupo`, cada grupo de ese tamaño es UN
+  // elemento, en su centro, que vale 1 (dos bases juntas, una base doble).
+  let grupos: Medida['grupos'];
+  let contados = sueltos;
+  const miembros = new Map<string, string[]>();
+  if (q.que === 'recuento' && q.agrupar !== undefined && q.agrupar > 0) {
+    if (sueltos.length > TOPE_AGRUPAR) {
+      avisos.push(
+        `Son ${sueltos.length} elementos: no se agrupan (el tope es ${TOPE_AGRUPAR}). Pide una hoja o una zona.`,
+      );
+      // Sin agrupar, contar los grupos de N sería contarlos todos: no se cuenta nada.
+      if (q.grupo !== undefined) contados = [];
+    } else {
+      const gs = agrupar(
+        sueltos.map((c) => c.e),
+        q.agrupar / k,
+      );
+      grupos = porTamano(gs);
+      if (q.grupo !== undefined)
+        contados = gs
+          .filter((g) => g.length === q.grupo)
+          .map((g) => {
+            const es = g.map((i) => sueltos[i]!.e);
+            const e0 = es[0]!;
+            miembros.set(e0.id, es.map((e) => e.id));
+            const x = es.reduce((s, e) => s + e.x, 0) / es.length;
+            const y = es.reduce((s, e) => s + e.y, 0) / es.length;
+            return { e: { ...e0, x, y }, v: 1 };
+          });
+    }
+  }
+
+  const repartir =(clave: (e: ElementoCad) => string): Reparto[] => {
     const m = new Map<string, Reparto>();
     for (const { e, v } of contados) {
       const n = clave(e);
@@ -222,23 +266,12 @@ export function medir(d: DibujoCad, q: Consulta): Medida {
       valor: v,
       ...(e.bloque ? { bloque: e.bloque } : {}),
       ...(e.atributos ? { atributos: e.atributos } : {}),
+      ...(miembros.has(e.id) ? { miembros: miembros.get(e.id)! } : {}),
       ...rot,
       ...(noCuadra ? { noCuadra: true } : {}),
     };
   });
 
-  let grupos: Medida['grupos'];
-  if (q.que === 'recuento' && q.agrupar !== undefined && q.agrupar > 0) {
-    if (contados.length > TOPE_AGRUPAR)
-      avisos.push(
-        `Son ${contados.length} elementos: no se agrupan (el tope es ${TOPE_AGRUPAR}). Pide una hoja o una zona.`,
-      );
-    else
-      grupos = agrupar(
-        contados.map((c) => c.e),
-        q.agrupar / k,
-      );
-  }
   const enBloques = [...aparte.values()].sort((a, b) => b.cantidad - a.cantidad);
   if (enBloques.length)
     avisos.push(

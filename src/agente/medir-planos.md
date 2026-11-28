@@ -41,7 +41,7 @@ Pregunta todo lo que no dice el plano, con tu propuesta en cada punto para que e
 - cómo se miden los encuentros, y si los tabiques van a cinta corrida;
 - las alturas (de los tabiques, de los alicatados) y los espesores, que no están en la planta;
 - qué va por unidades y qué por metros;
-- cómo se presupuestan los símbolos que van juntos (una base doble, un conmutado).
+- cómo se presupuestan los símbolos que van juntos (una base doble, un conmutado) y, si se agrupan, a qué distancia (lo que da `agrupar` a 0,3 m, para que lo vea).
 
 ### 3. El plan
 
@@ -145,5 +145,5 @@ Se comprueban siempre:
 - **Medir sobre un PDF.** Lo hace el técnico en la app, con sus herramientas.
 - **Sombreados, espacio papel y bloques dinámicos sin nombre:** no se leen.
 - **Superficies sin polilínea de estancia:** si la oficina no las dibuja, no hay de dónde sacarlas. Las mide el técnico en la app.
-- **Lo que el técnico agrupa:** una base doble o triple son dos o tres bases juntas, y un punto conmutado, dos conmutadores. `medir` con `agrupar` dice cuántos grupos de cada tamaño hay, pero una fila no puede medir «los grupos de dos»: díselo al técnico con esas cifras y que lo decida él.
+- **Los puntos conmutados:** son dos conmutadores en puertas distintas, lejos uno de otro, y no se agrupan por cercanía. Las bases dobles y triples sí: guía general, «Lo que el presupuesto agrupa».
 - **Contar etiquetas:** si la carpintería solo está como rótulos («P2», «V1») y no como bloques, no hay qué contar. Las etiquetas sirven para comprobar (`textos`), no para medir.

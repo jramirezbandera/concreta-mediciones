@@ -318,24 +318,27 @@ export const NOMBRE_FUERA = 'Fuera de las zonas';
  * primera.
  */
 export function partesPorZona(m: Medida, zonas: readonly Zona[]): ParteMedida[] {
-  const por = new Map<string, { cantidad: number; ids: string[] }>();
-  const fuera = { cantidad: 0, ids: [] as string[] };
+  type Grupo = { cantidad: number; elementos: number; ids: string[] };
+  const por = new Map<string, Grupo>();
+  const fuera: Grupo = { cantidad: 0, elementos: 0, ids: [] };
   for (const it of m.items) {
     const z = zonaEn(zonas, it.hoja, it.x, it.y);
-    const g = z ? (por.get(z.id) ?? por.set(z.id, { cantidad: 0, ids: [] }).get(z.id)!) : fuera;
+    const g = z ? (por.get(z.id) ?? por.set(z.id, { cantidad: 0, elementos: 0, ids: [] }).get(z.id)!) : fuera;
     g.cantidad += it.valor;
-    g.ids.push(it.id);
+    g.elementos++;
+    // Un grupo (`grupo`) marca todos sus bloques.
+    g.ids.push(...(it.miembros ?? [it.id]));
   }
   const r2 = (x: number) => Math.round(x * 100) / 100;
   const parte = (
     zona: string,
     nombre: string,
-    g: { cantidad: number; ids: string[] },
+    g: Grupo,
   ): ParteMedida => ({
     parte: { por: 'zona', zona },
     nombre,
     cantidad: r2(g.cantidad),
-    elementos: g.ids.length,
+    elementos: g.elementos,
     ...(g.ids.length <= TOPES_CAD.idsPorLinea ? { ids: g.ids } : {}),
   });
   const conAlgo = zonas.filter((z) => por.has(z.id));
@@ -344,6 +347,6 @@ export function partesPorZona(m: Medida, zonas: readonly Zona[]): ParteMedida[] 
   const out = conAlgo.map((z) =>
     parte(z.id, repetido(z) ? `${z.nombre} (hoja ${z.hoja})` : z.nombre, por.get(z.id)!),
   );
-  if (fuera.ids.length) out.push(parte('', NOMBRE_FUERA, fuera));
+  if (fuera.elementos) out.push(parte('', NOMBRE_FUERA, fuera));
   return out;
 }

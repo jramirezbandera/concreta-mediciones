@@ -44,6 +44,9 @@ export interface Consulta {
   contenedores?: string[] | 'todos';
   /** Recuento: los que estén a menos de esta distancia (m) cuentan como un grupo. */
   agrupar?: number;
+  /** Recuento, con `agrupar`: solo los grupos de exactamente tantos, y cada grupo
+   *  cuenta 1 (dos bases juntas son una base doble). Sin él, `agrupar` solo informa. */
+  grupo?: number;
   /** Área: solo los recintos entre estos m². */
   areaMin?: number;
   areaMax?: number;
@@ -65,7 +68,15 @@ export function patron(p: string): (nombre: string) => boolean {
     re.test(nombre) || (nombre.includes('|') && re.test(nombre.slice(nombre.lastIndexOf('|') + 1)));
 }
 /** Topes de una consulta escrita por otro (un agente, un diario, un .json importado). */
-export const TOPES_CONSULTA = { patrones: 50, largoPatron: 120, hojas: 500, cajas: 50 } as const;
+export const TOPES_CONSULTA = {
+  patrones: 50,
+  largoPatron: 120,
+  hojas: 500,
+  cajas: 50,
+  /** Metros: más lejos ya no son «juntos». */
+  agrupar: 5,
+  grupo: 20,
+} as const;
 
 const CAMPOS = [
   'que',
@@ -76,6 +87,8 @@ const CAMPOS = [
   'zona',
   'fuera',
   'contenedores',
+  'agrupar',
+  'grupo',
   'areaMin',
   'areaMax',
 ] as const;
@@ -123,9 +136,33 @@ function positivo(o: Obj, k: string): number | undefined {
 export type LecturaConsulta = { ok: true; consulta: Consulta } | { ok: false; mensaje: string };
 
 /**
+ * `agrupar` y `grupo` de una consulta que se guarda (la de una línea o una
+ * fila): van juntos y solo en un recuento. `agrupar` solo, que da el reparto
+ * por tamaños, es de la orden `medir`, que lo mira; aquí no mediría nada.
+ * Devuelve el problema, los dos, o `null` si no hay ninguno.
+ */
+export function problemaGrupo(
+  raw: Record<string, unknown>,
+): string | { agrupar: number; grupo: number } | null {
+  const a = raw.agrupar;
+  const g = raw.grupo;
+  if ((a === undefined || a === null) && (g === undefined || g === null)) return null;
+  if (g === undefined || g === null)
+    return '«agrupar» solo no mide nada: con «grupo» cuenta los grupos de ese tamaño (2 = las bases dobles). Para ver cuántos hay de cada tamaño, mira antes con medir y agrupar';
+  if (!Number.isInteger(g) || (g as number) < 1 || (g as number) > TOPES_CONSULTA.grupo)
+    return `«grupo» es cuántos van juntos: un número entero de 1 a ${TOPES_CONSULTA.grupo}`;
+  if (raw.que !== 'recuento') return '«grupo» solo vale para el recuento';
+  if (a === undefined || a === null)
+    return '«grupo» necesita «agrupar»: a cuántos metros como mucho están los del mismo grupo (0,3 para unas bases juntas)';
+  if (!finito(a) || a <= 0 || a > TOPES_CONSULTA.agrupar)
+    return `«agrupar» es una distancia en metros, mayor que 0 y de ${TOPES_CONSULTA.agrupar} como mucho`;
+  return { agrupar: a, grupo: g as number };
+}
+
+/**
  * Lee una consulta con validación estricta: un campo que no existe o mal
- * escrito es un error, no se calla. `agrupar` y `max` no entran: son de la
- * orden `medir` (cuántos se listan), no de lo que se mide.
+ * escrito es un error, no se calla. `max` no entra (es de la orden `medir`:
+ * cuántos se listan), y `agrupar` solo entra con `grupo` (`problemaGrupo`).
  */
 export function leerConsulta(raw: unknown): LecturaConsulta {
   try {
@@ -171,6 +208,12 @@ export function leerConsulta(raw: unknown): LecturaConsulta {
       const cont = patrones(raw, 'contenedores');
       if (cont) c.contenedores = cont.includes('*') ? 'todos' : cont;
     }
+    const g = problemaGrupo(raw);
+    if (typeof g === 'string') throw new Mal(g);
+    if (g) {
+      c.agrupar = g.agrupar;
+      c.grupo = g.grupo;
+    }
     const min = positivo(raw, 'areaMin');
     const max = positivo(raw, 'areaMax');
     if (min !== undefined) c.areaMin = min;
@@ -193,6 +236,12 @@ const NOMBRE_QUE: Record<QueMedir, string> = {
 export function describirConsulta(c: Consulta): string {
   const bits: string[] = [NOMBRE_QUE[c.que]];
   if (c.bloque?.length) bits.push(`bloque ${c.bloque.join(', ')}`);
+  if (c.grupo !== undefined && c.agrupar !== undefined)
+    bits.push(
+      c.grupo === 1
+        ? `sueltos (sin otro a menos de ${String(c.agrupar).replace('.', ',')} m)`
+        : `en grupos de ${c.grupo} (a menos de ${String(c.agrupar).replace('.', ',')} m)`,
+    );
   if (c.capa?.length) bits.push(`capa ${c.capa.join(', ')}`);
   if (c.hoja?.length) bits.push(`hoja ${c.hoja.join(', ')}`);
   if (c.zona) bits.push(`en «${c.zona}»`);

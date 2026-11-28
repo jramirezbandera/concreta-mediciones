@@ -24,7 +24,7 @@ import {
   type QueMedir,
   type UnidadDibujo,
 } from './cadConsulta';
-import type { Medida } from './cadMedir';
+import { idsDeItems, type Medida } from './cadMedir';
 import { evalEsExpr } from './expresion';
 import { MED_SLOTS, medFormaDe, medFormaDef } from './medForma';
 import { TOPES_CAD } from './planoDatos';
@@ -86,7 +86,7 @@ export function partesDe(m: Medida, desglose: Desglose): ParteMedida[] {
         nombre: '',
         cantidad: m.cantidad,
         elementos: m.elementos,
-        ...idsDe(m.items.map((i) => i.id)),
+        ...idsDe(idsDeItems(m.items)),
       },
     ];
   if (desglose === 'hoja')
@@ -95,7 +95,7 @@ export function partesDe(m: Medida, desglose: Desglose): ParteMedida[] {
       nombre: h.hoja === 0 ? 'Fuera de las hojas' : h.titulo || `Hoja ${h.hoja}`,
       cantidad: h.cantidad,
       elementos: h.elementos,
-      ...idsDe(m.items.filter((i) => i.hoja === h.hoja).map((i) => i.id)),
+      ...idsDe(idsDeItems(m.items.filter((i) => i.hoja === h.hoja))),
     }));
   return m.items.map((i) => ({
     parte: { por: 'elemento', id: i.id },
@@ -103,7 +103,7 @@ export function partesDe(m: Medida, desglose: Desglose): ParteMedida[] {
     nombre: i.nombre ?? i.bloque ?? `${i.capa} (sin nombre)`,
     cantidad: i.valor,
     elementos: 1,
-    ids: [i.id],
+    ids: i.miembros ?? [i.id],
   }));
 }
 

@@ -33,7 +33,7 @@ import { leerPlanoCad, leerPlanoConGeometria, planosEnCarpeta } from './planosCa
 import { ficheroDeFila, remedirObra } from './medirEnPlano';
 import { ANCHO_VISTA, vistaDePlano } from './planoVista';
 import { cuentaPlan, resumenFila } from '../core/planMedicion';
-import { A_METROS, UNIDADES_DIBUJO, type UnidadDibujo } from '../core/cadConsulta';
+import { A_METROS, UNIDADES_DIBUJO, problemaGrupo, type UnidadDibujo } from '../core/cadConsulta';
 import { QUE_MEDIR, buscarTextos, inventario, medir, type Consulta, type QueMedir } from '../core/cadMedir';
 import type { Caja } from '../core/cadDibujo';
 import { aprenderDeObra, olvidarEntradas } from '../core/diccionarioOficina';
@@ -305,6 +305,21 @@ function abrirNavegador(url: string): void {
 }
 
 const RESUMEN_OPS = TODAS_LAS_OPS.join(', ');
+
+const AGRUPAR: Esquema = {
+  type: 'number',
+  exclusiveMinimum: 0,
+  maximum: 5,
+  description:
+    'Recuento: los bloques a menos de esta distancia (m) forman un grupo. Solo, da cuántos grupos hay de 1, de 2, de 3… (bases dobles y triples); con «grupo», cuenta los de ese tamaño.',
+};
+const GRUPO: Esquema = {
+  type: 'integer',
+  minimum: 1,
+  maximum: 20,
+  description:
+    'Recuento, con «agrupar»: cuenta solo los grupos de exactamente tantos bloques juntos, cada grupo como 1 (2 = las bases dobles, 1 = las sueltas). Vale también en la consulta de medir_en_plano y plan_fila.',
+};
 
 const DICCIONARIO: Esquema = {
   type: 'string',
@@ -863,12 +878,8 @@ export const ORDENES: Orden[] = [
           description: 'Menos lo que cae en estos rectángulos (la leyenda, el cajetín).',
         },
         contenedores: PATRONES('Bloques cuyo interior también cuenta («*» = todos)'),
-        agrupar: {
-          type: 'number',
-          exclusiveMinimum: 0,
-          description:
-            'Recuento: los bloques a menos de esta distancia (m) forman un grupo; da cuántos grupos hay de 1, de 2, de 3… (bases dobles y triples).',
-        },
+        agrupar: AGRUPAR,
+        grupo: GRUPO,
         areaMin: { type: 'number', minimum: 0, description: 'Área: solo los recintos de al menos estos m².' },
         areaMax: { type: 'number', minimum: 0, description: 'Área: solo los recintos de hasta estos m².' },
         unidades: UNIDADES,
@@ -897,10 +908,16 @@ export const ORDENES: Orden[] = [
         fuera: a.fuera === undefined || a.fuera === null ? undefined : cajas(a, 'fuera'),
         contenedores: cont?.includes('*') ? 'todos' : cont,
         agrupar: numero(a, 'agrupar'),
+        grupo: entero(a, 'grupo'),
         areaMin: numero(a, 'areaMin'),
         areaMax: numero(a, 'areaMax'),
         max: entero(a, 'max'),
       };
+      // `agrupar` solo informa del reparto por tamaños; con `grupo`, mide.
+      if (consulta.grupo !== undefined) {
+        const g = problemaGrupo(consulta as unknown as Record<string, unknown>);
+        if (typeof g === 'string') throw new Fallo('argumentos', g);
+      }
       const z = conZona(a, consulta, l);
       // La consulta, sin lo que no se dijo: es lo que se cita en el comentario de la línea.
       const dicha = Object.fromEntries(Object.entries(z.consulta).filter(([, v]) => v !== undefined));
@@ -1067,6 +1084,8 @@ export const ORDENES: Orden[] = [
         description: 'Menos lo que cae en estos rectángulos.',
       },
       contenedores: PATRONES('Bloques cuyo interior también cuenta («*» = todos)'),
+      agrupar: AGRUPAR,
+      grupo: GRUPO,
       areaMin: { type: 'number', minimum: 0, description: 'Área: solo los recintos de al menos estos m².' },
       areaMax: { type: 'number', minimum: 0, description: 'Área: solo los recintos de hasta estos m².' },
       unidades: UNIDADES,
@@ -1121,10 +1140,16 @@ export const ORDENES: Orden[] = [
               zona: textoArg(a, 'zona', true),
               fuera: a.fuera === undefined || a.fuera === null ? undefined : cajas(a, 'fuera'),
               contenedores: cont?.includes('*') ? 'todos' : cont,
+              agrupar: numero(a, 'agrupar'),
+              grupo: entero(a, 'grupo'),
               areaMin: numero(a, 'areaMin'),
               areaMax: numero(a, 'areaMax'),
             }).filter(([, v]) => v !== undefined),
           ) as unknown as Consulta;
+          if (consulta.grupo !== undefined || consulta.agrupar !== undefined) {
+            const g = problemaGrupo(consulta as unknown as Record<string, unknown>);
+            if (typeof g === 'string') throw new Fallo('argumentos', g);
+          }
         }
       }
       const guardar = a.guardar === undefined || a.guardar === null ? undefined : ruta(a, 'guardar');

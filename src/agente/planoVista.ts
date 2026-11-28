@@ -19,7 +19,7 @@
    =========================================================================== */
 import { describirConsulta, type Caja, type Consulta } from '../core/cadConsulta';
 import type { DibujoCad, ElementoCad } from '../core/cadDibujo';
-import { medir } from '../core/cadMedir';
+import { idsDeItems, medir } from '../core/cadMedir';
 import { fmtNum } from '../core/money';
 import { UNIDAD_QUE } from '../core/planMedicion';
 import type { DibujoDxf } from '../vendor/cad/dxf/aplanar';
@@ -91,7 +91,7 @@ export function vistaDePlano(dibujo: DibujoCad, plano: DibujoDxf, o: OpcionesVis
   let medida: ReturnType<typeof medir> | null = null;
   if (o.consulta) {
     medida = medir(dibujo, { ...o.consulta, max: Number.MAX_SAFE_INTEGER });
-    const ids = new Set(medida.items.map((i) => i.id));
+    const ids = new Set(idsDeItems(medida.items));
     marcados = dibujo.elementos.filter((e) => ids.has(e.id));
     avisos.push(...medida.avisos);
   }
@@ -221,11 +221,11 @@ export function vistaDePlano(dibujo: DibujoCad, plano: DibujoDxf, o: OpcionesVis
   }
 
   // Lo medido.
-  let enLaVista = 0;
+  const vistos = new Set<string>();
   const que = o.consulta?.que;
   for (const e of marcados) {
     if (!tocan(e.caja, caja)) continue;
-    enLaVista++;
+    vistos.add(e.id);
     if (e.clase === 'INSERT' || !e.trazo || e.trazo.length < 4) {
       const r = Math.max(
         7,
@@ -246,13 +246,15 @@ export function vistaDePlano(dibujo: DibujoCad, plano: DibujoDxf, o: OpcionesVis
   let medido: Extract<Vista, { ok: true }>['medido'];
   if (o.consulta && medida) {
     const unidad = UNIDAD_QUE[medida.que];
+    // Por elementos medidos: un grupo (`grupo`) es uno aunque marque varios bloques.
+    const enLaVista = medida.items.filter((i) => (i.miembros ?? [i.id]).some((id) => vistos.has(id))).length;
     medido = {
       mide: describirConsulta(o.consulta),
       cantidad: medida.cantidad,
       unidad,
       elementos: medida.elementos,
       enLaVista,
-      fueraDeLaVista: marcados.length - enLaVista,
+      fueraDeLaVista: medida.items.length - enLaVista,
     };
     const cifra = medida.que === 'recuento' ? String(medida.cantidad) : fmtNum(medida.cantidad);
     const texto = `${medido.mide} = ${cifra} ${unidad}${
