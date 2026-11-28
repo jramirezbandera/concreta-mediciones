@@ -41,6 +41,7 @@ import {
   NOMBRE_FUERA,
   partesPorZona,
   resolverZona,
+  enHojas,
   solapes,
   zonasDelDibujo,
   type Zona,
@@ -209,10 +210,11 @@ const ordenarCaja = (c: number[]): number[] => [
   Math.max(c[1]!, c[3]!),
 ];
 
-/** Una lista opcional de números: de `n`, o de los que sean. */
+/** Una lista opcional de números: de `n`, o de los que sean (un número suelto vale por una lista de uno). */
 function numeros(a: Args, k: string, n?: number): number[] | undefined {
-  const v = a[k];
-  if (v === undefined || v === null) return undefined;
+  const crudo = a[k];
+  if (crudo === undefined || crudo === null) return undefined;
+  const v = n === undefined && typeof crudo === 'number' ? [crudo] : crudo;
   if (
     !Array.isArray(v) ||
     v.some((x) => typeof x !== 'number' || !Number.isFinite(x)) ||
@@ -909,22 +911,28 @@ export const ORDENES: Orden[] = [
             unidades: { unidad: u, aMetros: A_METROS[u], motivo: 'dadas por el técnico', seguro: true },
           }
         : l.dibujo;
+      const porZona = () => {
+        const todo = medir(dibujo, { ...z.consulta, max: Number.MAX_SAFE_INTEGER });
+        const hojas = z.consulta.hoja ?? todo.porHoja.map((h) => h.hoja);
+        return {
+          porZona: partesPorZona(todo, z.delDibujo).map((p) => ({
+            zona: p.nombre,
+            cantidad: p.cantidad,
+            elementos: p.elementos,
+          })),
+          // Solo si se pisan en las hojas que se miden.
+          ...(solapes(enHojas(z.delDibujo, hojas)).length
+            ? { avisoZonas: `hay zonas que se pisan: lo que cae en dos va a la primera (y no a «${NOMBRE_FUERA}»)` }
+            : {}),
+        };
+      };
       return {
         ok: true,
         plano: l.fichero,
         unidades: dibujo.unidades.unidad,
         consulta: dicha,
         ...medir(dibujo, z.consulta),
-        ...(z.delDibujo.length
-          ? {
-              porZona: partesPorZona(medir(dibujo, { ...z.consulta, max: Number.MAX_SAFE_INTEGER }), z.delDibujo).map(
-                (p) => ({ zona: p.nombre, cantidad: p.cantidad, elementos: p.elementos }),
-              ),
-              ...(solapes(z.delDibujo).length
-                ? { avisoZonas: `hay zonas que se pisan: lo que cae en dos va a la primera (y no a «${NOMBRE_FUERA}»)` }
-                : {}),
-            }
-          : {}),
+        ...(z.delDibujo.length ? porZona() : {}),
       };
     },
   },

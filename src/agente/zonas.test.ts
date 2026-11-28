@@ -121,6 +121,41 @@ describe('marcar zonas', () => {
     expect(editarObra(fichero, [{ op: 'zona_borrar', zona: 'No existe' }]).ok).toBe(false);
   });
 
+  it('el mismo nombre en otra hoja (la planta copiada en la hoja de cada oficio)', () => {
+    marcar();
+    editar([{ op: 'zona', nombre: 'Vivienda A', plano, caja: [52, 1, 68, 20] }]);
+    expect(zonas().map((z) => [z.nombre, z.hoja])).toEqual([
+      ['Vivienda A', 1],
+      ['Vivienda B', 1],
+      ['Vivienda A', 2],
+    ]);
+    // Con hoja, la de esa hoja; sin ella, no se elige.
+    const m2 = ejecutar('medir', {
+      plano,
+      obra: fichero,
+      que: 'recuento',
+      bloque: ['ENCH16'],
+      zona: 'Vivienda A',
+      hoja: [2],
+    }) as unknown as { cantidad: number };
+    expect(m2.cantidad).toBe(1);
+    const sin = ejecutar('medir', {
+      plano,
+      obra: fichero,
+      que: 'recuento',
+      bloque: ['ENCH16'],
+      zona: 'Vivienda A',
+    }) as unknown as { ok: boolean; mensaje: string };
+    expect(sin.ok).toBe(false);
+    expect(sin.mensaje).toContain('está en las hojas 1, 2: di cuál con «hoja»');
+    // Por el nombre y la hoja se cambia la suya; por el nombre solo, no se quita.
+    editar([{ op: 'zona', zona: 'Vivienda A', hoja: 2, nombre: 'Vivienda A', plano, caja: [52, 1, 70, 20] }]);
+    expect(zonas()[2]!.caja).toEqual([52, 1, 70, 20]);
+    const quitar = editarObra(fichero, [{ op: 'zona_borrar', zona: 'Vivienda A' }]);
+    expect(!quitar.ok && quitar.mensaje).toContain('quítala por su id');
+    expect(zonas()).toHaveLength(3);
+  });
+
   it('la orden zonas las lista y avisa de las que se pisan', () => {
     marcar();
     editar([{ op: 'zona', nombre: 'Salón', plano, caja: [10, 2, 22, 8] }]);
@@ -351,9 +386,12 @@ describe('core/zonas', () => {
       zona: zs[0],
       consulta: { que: 'recuento', zona: 'A', dentro: [0, 0, 10, 10], hoja: [3] },
     });
-    // La hoja que diga la consulta manda.
+    // Una zona de otra hoja no vale: lo dice y dónde está.
     const r = resolverZona({ que: 'recuento', zona: 'A', hoja: [1] }, zs);
-    expect(r.ok && r.consulta.hoja).toEqual([1]);
+    expect(!r.ok && r.mensaje).toBe('no hay zona «A» en la hoja 1: está en la hoja 3');
+    // Una de hoja 0 vale en cualquiera, y la consulta conserva su hoja.
+    const r0 = resolverZona({ que: 'recuento', zona: 'C', hoja: [1] }, [z('C', [0, 0, 1, 1], 0)]);
+    expect(r0.ok && r0.consulta.hoja).toEqual([1]);
     const ya = {
       que: 'recuento' as const,
       zona: 'Borrada',
@@ -377,5 +415,8 @@ describe('core/zonas', () => {
       ['B', 1, ['2']],
       ['Fuera de las zonas', 1, ['3']],
     ]);
+    // El mismo nombre en dos hojas medidas a la vez: cada línea dice su hoja.
+    const dos = partesPorZona(m, [z('A', [0, 0, 10, 10]), { ...z('A', [0, 0, 10, 10], 2), id: 'A2' }]);
+    expect(dos.map((p) => p.nombre)).toEqual(['A (hoja 1)', 'A (hoja 2)', 'Fuera de las zonas']);
   });
 });

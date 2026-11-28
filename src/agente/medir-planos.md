@@ -29,6 +29,9 @@ Si `unidades.seguro` es false, pregunta las unidades al técnico antes de seguir
 
 **Las zonas.** Si una hoja tiene varias viviendas o naves, o el técnico certifica por zonas, márcalas antes del plan con la operación `zona` (guía general, «Las zonas»): las filas nombran la zona y las líneas salen una por zona con `desglose: "zona"`. Si no sabes dónde acaba cada una, pregúntalo en la ronda de criterios.
 
+- Márcalas en cada hoja donde vayas a medir (distribución, falsos techos, electricidad…), con el mismo nombre.
+- Compruébalas antes del plan: el reparto por zona de `medir` (`porZona`) tiene que dar algo razonable en cada vivienda. Que todo caiga en una, o «Fuera de las zonas», es que la zona está mal puesta en esa hoja: míralo con `plano_vista`.
+
 ### 2. Los criterios, en una sola ronda
 
 Pregunta todo lo que no dice el plano, con tu propuesta en cada punto para que el técnico conteste «sí» o corrija:
@@ -142,3 +145,5 @@ Se comprueban siempre:
 - **Medir sobre un PDF.** Lo hace el técnico en la app, con sus herramientas.
 - **Sombreados, espacio papel y bloques dinámicos sin nombre:** no se leen.
 - **Superficies sin polilínea de estancia:** si la oficina no las dibuja, no hay de dónde sacarlas. Las mide el técnico en la app.
+- **Lo que el técnico agrupa:** una base doble o triple son dos o tres bases juntas, y un punto conmutado, dos conmutadores. `medir` con `agrupar` dice cuántos grupos de cada tamaño hay, pero una fila no puede medir «los grupos de dos»: díselo al técnico con esas cifras y que lo decida él.
+- **Contar etiquetas:** si la carpintería solo está como rótulos («P2», «V1») y no como bloques, no hay qué contar. Las etiquetas sirven para comprobar (`textos`), no para medir.

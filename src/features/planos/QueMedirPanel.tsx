@@ -38,6 +38,12 @@ const TEXTO_ESTADO = {
   medida: 'medida',
 } as const;
 
+const TEXTO_DESGLOSE = {
+  hoja: 'una línea por hoja',
+  elemento: 'una línea por elemento',
+  zona: 'una línea por zona',
+} as const;
+
 const cifra = (r: ResumenFila, v: number) => `${r.unidad === 'ud' ? v : fmtNum(v)} ${r.unidad}`;
 
 /** Una fila del plan de medición: lo del plano que mide la partida, y cómo está. */
@@ -65,12 +71,15 @@ function FilaDelPlan({ r, soloVer }: { r: ResumenFila; soloVer: boolean }) {
         <span className={styles.qmPlanQue}>{f.que || r.consulta}</span>
         <span className={styles.qmPlanMide}>
           {r.consulta}
+          {f.desglose && f.desglose !== 'total' ? ` · ${TEXTO_DESGLOSE[f.desglose]}` : ''}
           {r.lineas
             ? ` · ${cifra(r, r.medido)}`
             : f.aprox !== undefined
               ? ` · unas ${cifra(r, f.aprox)}`
               : ''}
         </span>
+        {/* Lo que decidió el técnico, a la vista: es lo que aprueba. */}
+        {f.criterio && <span className={styles.qmPlanCriterio}>{f.criterio}</span>}
       </span>
       {r.estado === 'sin-aprobar' ? (
         <button

@@ -103,7 +103,7 @@ describe('las zonas en el visor', () => {
     marcarZona(lienzo, 'Vivienda A');
     marcarZona(lienzo, 'vivienda a');
     expect(screen.getByRole('alert')).toHaveTextContent(
-      'Ya hay una zona «Vivienda A» en este plano',
+      'Ya hay una zona «Vivienda A» en esta página',
     );
     expect(st().zonas).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));

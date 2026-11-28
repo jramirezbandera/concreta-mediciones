@@ -37,7 +37,7 @@ import {
 } from './medirEnPlano';
 import { origenCadLegible } from '../core/planoDatos';
 import type { FilaPlan } from '../core/planMedicion';
-import { resolverZona, zonaPorNombre, zonasDelDibujo, type Zona } from '../core/zonas';
+import { resolverZona, zonasDelDibujo, type Zona } from '../core/zonas';
 import type { OrigenCad } from '../core/types';
 import { escribirDiario, escribirObra, leerObra } from './fichero';
 import { compararObras } from './cambios';
@@ -169,7 +169,8 @@ export function editarObra(
     }
     if (op.op === 'zona_borrar') {
       const actuales: Zona[] = zonas!;
-      const quitada = actuales.find((x) => x.id === op.zona) ?? zonaPorNombre(actuales, op.zona);
+      const porNombre = actuales.filter((x) => x.nombre.trim().toLowerCase() === op.zona.trim().toLowerCase());
+      const quitada = actuales.find((x) => x.id === op.zona) ?? (porNombre.length === 1 ? porNombre[0] : undefined);
       if (quitada) zonas = actuales.filter((x) => x.id !== quitada.id);
       ops.push(op);
       continue;

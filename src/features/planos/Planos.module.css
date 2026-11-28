@@ -1463,7 +1463,9 @@ button.chip {
   filter: brightness(1.1);
 }
 .queMedir {
-  flex: 0 0 clamp(210px, 32%, 280px);
+  flex: 0 0 clamp(240px, 40%, 380px);
+  /* Sin esto, una consulta larga (nowrap) lo ensancha y se come el visor. */
+  min-width: 0;
   min-height: 0;
   display: flex;
   flex-direction: column;
@@ -1657,16 +1659,23 @@ button.qmPorRevisar {
   font-size: var(--fs-caption);
 }
 .qmPlanQue {
+  /* Entero, aunque ocupe dos líneas: «Solado · Vivienda 1A» y «… 1B» se distinguen por el final. */
   color: var(--text-primary);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .qmPlanMide {
   color: var(--text-secondary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* El criterio de la fila: lo que el técnico aprueba, entero (puede ocupar dos líneas). */
+.qmPlanCriterio {
+  color: var(--text-secondary);
+  font-style: italic;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .qmAprobar {
   cursor: pointer;

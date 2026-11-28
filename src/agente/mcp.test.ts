@@ -165,6 +165,12 @@ describe('la CLI', () => {
       todo: true,
     });
     expect(() => argumentosCli(['suelto'])).toThrow('argumento suelto');
+    // Una referencia es texto: 3.10 no es 3.1.
+    expect(argumentosCli(['--ref', '3.10', '--capitulo', '2', '--hoja', '8'])).toEqual({
+      ref: '3.10',
+      capitulo: '2',
+      hoja: 8,
+    });
   });
 
   it('la misma orden que el MCP, con código de salida', () => {

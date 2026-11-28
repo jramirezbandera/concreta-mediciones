@@ -247,8 +247,10 @@ Una zona es un rectángulo del dibujo con nombre, guardado en la obra: «Viviend
 { "op": "zona_borrar", "zona": "Vivienda 1A" }
 ```
 
-- **`zona`** marca una zona en un dibujo: `nombre`, `plano` y `caja` (un rectángulo en coordenadas del dibujo, las de `plano_inventario` y `medir`) o `hoja` sola (la hoja entera). La hoja, si no la dices, es la que contiene la zona. Con `zona` (su id o su nombre) la cambia.
-- **El nombre no se repite** en el mismo dibujo. Una revisión del dibujo con el mismo nombre de fichero conserva sus zonas.
+- **`zona`** marca una zona en un dibujo: `nombre`, `plano` y `caja` (un rectángulo en coordenadas del dibujo, las de `plano_inventario` y `medir`) o `hoja` sola (la hoja entera). La hoja, si no la dices, es la que contiene la zona. Con `zona` (su id o su nombre, y `hoja` si el nombre está en varias) la cambia.
+- **El nombre no se repite en la misma hoja.** Sí en otras: un DWG suele copiar la misma planta en la hoja de cada oficio (distribución, electricidad, fontanería), y «Vivienda 1A» se marca en cada una. Una consulta con `hoja` toma la zona de esa hoja; sin `hoja`, si el nombre está en varias, se pide. Una revisión del dibujo con el mismo nombre de fichero conserva sus zonas.
+- **Míralas antes de medir con ellas:** `plano_vista` con `obra` y la hoja. Las hojas de un oficio no siempre repiten la planta en el mismo sitio, y algunas llevan dos plantas (saneamiento y fontanería, una al lado de otra).
+- **Una vivienda que no es un rectángulo** (en L, o con un entrante de la otra) se marca con dos rectángulos que se pisan: lo que cae en los dos va a la zona marcada antes. Marca primero la que entra en la otra.
 - **De dónde sacar el rectángulo:** el marco de una hoja (`plano_inventario`), un recinto que la contiene (`medir` con `area`), o los rótulos de la planta (`plano_textos`). Si no está claro dónde acaba una vivienda, pregúntale al técnico: también las puede marcar él en el visor, con dos clics.
 - **Medir en una zona:** `"zona": "Vivienda A"` en la consulta (de `medir`, con `obra`; de `medir_en_plano`, `plan_fila` y `plano_vista`). La línea guarda el rectángulo y el nombre: si la zona cambia después, la medida no se mueve.
 - **Repartir por zonas:** `"desglose": "zona"` escribe una línea por zona del dibujo y otra con lo que no cae en ninguna («Fuera de las zonas»). Ese resto suele ser la leyenda o una copia de la planta: míralo. Si dos zonas se pisan, lo que cae en las dos va a la primera, y se avisa.

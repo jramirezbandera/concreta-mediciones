@@ -615,7 +615,7 @@ function aplicarUna(t: Tienda, op: OperacionAgente): Omit<ReciboLote, 'indice' |
         return omitida(
           `Zona «${op.zona}»`,
           'quitar la zona',
-          `hay ${porNombre.length} zonas con ese nombre, en planos distintos: quítala por su id (${porNombre.map((z) => `${z.id} en ${z.plano.nombre}`).join(', ')})`,
+          `hay ${porNombre.length} zonas con ese nombre: quítala por su id (${porNombre.map((z) => `${z.id} en ${z.plano.nombre}${z.hoja ? `, hoja ${z.hoja}` : ''}`).join('; ')})`,
         );
       const z = porId ?? porNombre[0];
       if (!z) return noEncontrada(`Zona «${op.zona}»`, 'quitar la zona', 'no hay ninguna zona con ese id o ese nombre (míralas con zonas)');

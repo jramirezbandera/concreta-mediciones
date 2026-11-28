@@ -79,7 +79,7 @@ describe('leerConsulta', () => {
         fuera: [[0, 0, 1, 1]],
         areaMin: 2,
       }),
-    ).toBe('Superficie · capa SUTIL · hoja 4 · menos una zona · desde 2 m²');
+    ).toBe('Superficie · capa SUTIL · hoja 4 · menos un rectángulo · desde 2 m²');
     expect(nombreConsulta({ que: 'recuento', bloque: ['LUM-*'], capa: ['E-ALUM'] })).toBe(
       'LUM-, E-ALUM',
     );

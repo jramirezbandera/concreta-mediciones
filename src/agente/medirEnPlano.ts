@@ -26,8 +26,9 @@ import {
   cajaOrdenada,
   esDelDibujo,
   partesPorZona,
+  buscarZona,
+  enHojas,
   problemaNombre,
-  zonaPorNombre,
   resolverZona,
   solapes,
   zonasDelDibujo,
@@ -107,8 +108,14 @@ export function medirParaObra(ficheroObra: string, p: PeticionMedida): Resultado
         ok: false,
         mensaje: `${basename(l.fichero)} no tiene zonas: márcalas antes con la operación zona, o desglosa por hoja`,
       };
-    for (const [a, b] of solapes(delDibujo))
-      avisos.push(`Las zonas «${a.nombre}» y «${b.nombre}» se pisan: lo que cae en las dos va a «${a.nombre}».`);
+    // Solo las de las hojas medidas, y cada aviso una vez (la misma pareja en varias hojas).
+    const hojas = consulta.hoja ?? m.porHoja.map((h) => h.hoja);
+    const dichos = new Set(
+      solapes(enHojas(delDibujo, hojas)).map(
+        ([a, b]) => `Las zonas «${a.nombre}» y «${b.nombre}» se pisan: lo que cae en las dos va a «${a.nombre}».`,
+      ),
+    );
+    avisos.push(...dichos);
   }
   const partes = desglose === 'zona' ? partesPorZona(m, delDibujo) : partesDe(m, desglose);
   if (desglose === 'zona' && partes.length > TOPES_CAD.lineasPorMedicion)
@@ -371,7 +378,7 @@ export function medirFilaParaObra(
  * Una zona nueva (o cambiada) de un dibujo: lee el dibujo para su nombre y su
  * huella, y, si no se da el rectángulo, toma el de la hoja. La hoja, si no se
  * dice, es la que contiene el centro del rectángulo. El nombre no puede
- * repetirse en el mismo dibujo.
+ * repetirse en la misma hoja del dibujo.
  */
 export function prepararZona(
   ficheroObra: string,
@@ -384,8 +391,12 @@ export function prepararZona(
   const delDibujo = zonasDelDibujo(zonas, ref);
   let antes: Zona | undefined;
   if (op.zona) {
-    antes = delDibujo.find((z) => z.id === op.zona) ?? zonaPorNombre(delDibujo, op.zona);
-    if (!antes) return { ok: false, mensaje: `no hay ninguna zona «${op.zona}» en ${ref.nombre}` };
+    antes = delDibujo.find((z) => z.id === op.zona);
+    if (!antes) {
+      const r = buscarZona(delDibujo, op.zona, op.hoja !== undefined ? [op.hoja] : undefined);
+      if (!r.ok) return { ok: false, mensaje: `${r.mensaje} (en ${ref.nombre})` };
+      antes = r.zona;
+    }
   }
   const hojas = l.dibujo.hojas;
   if (op.hoja !== undefined && op.hoja > 0 && !hojas.some((h) => h.n === op.hoja))
@@ -397,7 +408,7 @@ export function prepararZona(
   const cy = (caja[1] + caja[3]) / 2;
   const hoja =
     op.hoja ?? hojas.find((h) => cx >= h.caja[0] && cx <= h.caja[2] && cy >= h.caja[1] && cy <= h.caja[3])?.n ?? 0;
-  const problema = problemaNombre(op.nombre, delDibujo, antes?.id);
+  const problema = problemaNombre(op.nombre, delDibujo, antes?.id, hoja);
   if (problema) return { ok: false, mensaje: problema };
   const ruta = rutaDesdeObra(ficheroObra, l.fichero);
   return {

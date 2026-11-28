@@ -12,6 +12,12 @@
 import { readFileSync } from 'node:fs';
 import { ORDENES, autorDeEstaSesion, ejecutar, sinImagen } from './ordenes';
 
+/**
+ * Las claves que son siempre texto: «--ref 3.10» es la partida 3.10, no el
+ * número 3.1 (otra partida), ni un número que la orden rechace.
+ */
+const SIEMPRE_TEXTO = new Set(['ref', 'capitulo', 'padre', 'texto', 'buscar', 'partida', 'fila', 'zona', 'sello']);
+
 /** Lee los argumentos de la CLI. */
 export function argumentosCli(argv: string[]): Record<string, unknown> {
   const out: Record<string, unknown> = {};
@@ -28,6 +34,10 @@ export function argumentosCli(argv: string[]): Record<string, unknown> {
     i++;
     if (v.startsWith('@')) {
       out[clave] = JSON.parse(readFileSync(v.slice(1), 'utf8'));
+      continue;
+    }
+    if (SIEMPRE_TEXTO.has(clave)) {
+      out[clave] = v;
       continue;
     }
     try {

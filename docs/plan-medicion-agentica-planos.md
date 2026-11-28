@@ -456,6 +456,75 @@ Lo que cambia:
 4. **B4 · Los precios. Hecho el 2026-11-28** (abajo, «B4 hecho»): la fuente del
    precio, las operaciones de descompuesto y `buscar_base` para recursos.
 
+### La prueba de punta a punta (2026-11-28)
+
+La obra del cambio de uso de `ej mediciones/` (un DWG con 14 hojas y dos viviendas, y
+su medición real en RTF), medida entera con el MCP empaquetado y la skill
+«medir-planos», como lo haría Claude. La aprobación y la revisión, en la app (obra en
+carpeta, el DWG adjunto en el visor).
+
+1. Esqueleto: las 25 partidas del presupuesto real que salen de los planos, sin medir.
+2. Inventario, zonas «Vivienda 1A» y «Vivienda 1B» en cinco hojas, plan de 11 filas.
+3. El técnico las aprueba en «Qué medir».
+4. Se miden; 3 se comprueban por la superficie escrita.
+5. El técnico revisa las 26 líneas con «N por revisar» y las da por buenas.
+
+| Partida | El plano | La medición real |
+|---|---|---|
+| Solado de gres | 137,13 m² (1A 61,56 · 1B 75,57) | 137,07 m² (61,55 · 75,52) |
+| Solado del patio | 14,30 m² | 14,30 m² |
+| Solado de la terraza | 2,90 m² | 2,90 m² |
+| Falso techo continuo | 9,83 m² (8,30 · 1,53) | 9,83 m² (8,30 · 1,53) |
+| Falso techo registrable | 4,39 m² | 9,04 m²: el baño de 1A solo está sombreado |
+| Cuadros de vivienda | 2 (1 · 1) | 2 |
+| Bases 2×20 A | 2 (1 · 1) | 2 |
+| Puntos de luz simples | 10 (4 · 6) | 10 (4 · 6) |
+| Unidades interiores de split | 7 (3 · 4) | 7 (3 · 4) |
+
+Lo medido suma 5.432,28 € frente a 5.487,67 € de esas partidas en el presupuesto real;
+la diferencia es el baño sombreado. Las bases de 16 A no se midieron: son 31 sueltas
+(11 solas, 7 parejas y 2 tríos, con `agrupar`) y el técnico presupuesta 6 simples, 9
+dobles y 2 triples.
+
+Lo que salió y se corrigió:
+
+- **El nombre de una zona era único en el dibujo,** pero la misma vivienda está en la
+  hoja de cada oficio. Ahora es único en cada hoja (`core/zonas.buscarZona`): una
+  consulta con `hoja` toma la de esa hoja, y sin ella, si está en varias, se pide.
+- **El aviso de zonas que se pisan** salía una vez por cada hoja con zonas, aunque la
+  fila midiera en una. Ahora, solo las de las hojas medidas y una vez.
+- **«Qué medir» no enseñaba el criterio** de la fila (solo al pasar el ratón), que es
+  lo que el técnico aprueba, ni el desglose. Y el panel crecía con el texto más largo
+  hasta comerse el visor (le faltaba `min-width: 0`): ahora mide de 240 a 380 px y el
+  nombre de la fila ocupa dos líneas si hace falta.
+- **`hoja` como número suelto** (`"hoja": 12`) se rechazaba: ahora vale por `[12]`.
+- **La CLI leía `--ref 3.10` como el número 3,1,** que es otra partida: las
+  referencias son siempre texto.
+- **«En una zona»** describía un rectángulo `dentro`, que ahora se confunde con las
+  zonas con nombre: dice «dentro de un rectángulo».
+
+Lo que no sale del plano, y queda para después:
+
+- **Contar grupos:** una base doble, una triple o un punto conmutado son símbolos
+  juntos. `agrupar` cuenta los grupos, pero una fila no puede medir «los grupos de
+  dos». Es lo que más falta en electricidad.
+- **Los símbolos sin nombre y sin leyenda:** la leyenda de electricidad no trae sus
+  textos, así que las tomas de TV, RJ45 y USB (bloques `A$C…`) no se pueden nombrar
+  sin el técnico.
+- **Las superficies solo sombreadas** (el falso techo de un baño).
+- **La carpintería solo como rótulos** («P2» ×6, «P2A» ×2): no hay bloques que contar,
+  y contar etiquetas no es una medida, solo una comprobación.
+- **Los tabiques:** no hay capa de tabiques nuevos.
+- **Un recinto partido en dos** (el salón-cocina de 1A) impide comprobar la vivienda
+  por la superficie escrita.
+- **Marcar las mismas zonas en cinco hojas** es repetirlas a mano con otro
+  desplazamiento: falta «copiar las zonas a otra hoja». Y la hoja de fontanería lleva
+  dos plantas, una al lado de otra.
+- **Una vivienda que no es un rectángulo** se resolvió con dos zonas que se pisan (la
+  primera gana). Vale, pero no es evidente.
+- **Una vez el panel de Planos se cerró** al llegar un cambio de Claude. No se ha
+  podido repetir.
+
 ### Las zonas con nombre, hechas (2026-11-28)
 
 §3.4, punto 3: el «para después» que más etapas pedían (B1, B2, B3, C1 y C2).
@@ -464,8 +533,8 @@ Lo que cambia:
 - **El dato** (`core/zonas`): `ObraData.zonas`, cada una con su nombre, su plano
   (nombre del fichero y huella, como las líneas medidas), su tipo (CAD o PDF), su
   hoja o página y su rectángulo (del dibujo en un CAD, de la página en un PDF). El
-  nombre es único en su plano. Una revisión con el mismo nombre de fichero conserva
-  las zonas.
+  nombre es único en cada hoja de su plano (la misma vivienda puede estar en la hoja
+  de cada oficio). Una revisión con el mismo nombre de fichero conserva las zonas.
 - **En la consulta:** `zona: "Vivienda A"` en vez de `dentro`. Quien mide pone el
   rectángulo (y su hoja) en la consulta, que guarda las dos cosas: la línea se repite
   igual aunque la zona cambie después, y se lee por su nombre (`describirConsulta`).

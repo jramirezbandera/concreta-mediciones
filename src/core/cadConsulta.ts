@@ -145,7 +145,7 @@ export function leerConsulta(raw: unknown): LecturaConsulta {
       c.bloque = bloque;
     }
     if (raw.hoja !== undefined && raw.hoja !== null) {
-      const h = raw.hoja;
+      const h = typeof raw.hoja === 'number' ? [raw.hoja] : raw.hoja; // «hoja: 8» vale por [8]
       if (
         !Array.isArray(h) ||
         h.length === 0 ||
@@ -196,9 +196,9 @@ export function describirConsulta(c: Consulta): string {
   if (c.capa?.length) bits.push(`capa ${c.capa.join(', ')}`);
   if (c.hoja?.length) bits.push(`hoja ${c.hoja.join(', ')}`);
   if (c.zona) bits.push(`en «${c.zona}»`);
-  else if (c.dentro) bits.push('en una zona');
+  else if (c.dentro) bits.push('dentro de un rectángulo');
   if (c.fuera?.length)
-    bits.push(c.fuera.length === 1 ? 'menos una zona' : `menos ${c.fuera.length} zonas`);
+    bits.push(c.fuera.length === 1 ? 'menos un rectángulo' : `menos ${c.fuera.length} rectángulos`);
   if (c.contenedores === 'todos') bits.push('con lo de dentro de los bloques');
   else if (c.contenedores?.length) bits.push(`con lo de dentro de ${c.contenedores.join(', ')}`);
   if (c.areaMin !== undefined && c.areaMax !== undefined)

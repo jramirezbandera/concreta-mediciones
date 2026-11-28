@@ -171,22 +171,60 @@ export const zonasDelDibujo = (
   d: { nombre: string; huella: string },
 ) => (zonas ?? []).filter((z) => esDelDibujo(z, d));
 
-/** La zona de ese nombre (sin distinguir mayúsculas). */
-export const zonaPorNombre = (zonas: readonly Zona[], nombre: string) =>
-  zonas.find((z) => igualNombre(z.nombre, nombre));
+/** ¿Valen en la misma hoja? Una zona de hoja 0 vale en todas. */
+const mismaHoja = (a: number, b: number) => a === b || a === 0 || b === 0;
 
-/** Por qué no vale este nombre en estas zonas (las del mismo plano), o `null`. */
+/**
+ * La zona de ese nombre (sin distinguir mayúsculas). El mismo nombre puede
+ * estar en varias hojas (la misma planta copiada en la hoja de cada oficio):
+ * con `hojas` se busca en esas; si quedan varias, no se elige.
+ */
+export function buscarZona(
+  zonas: readonly Zona[],
+  nombre: string,
+  hojas?: readonly number[],
+): { ok: true; zona: Zona } | { ok: false; mensaje: string } {
+  const todas = zonas.filter((z) => igualNombre(z.nombre, nombre));
+  if (!todas.length) return { ok: false, mensaje: `no hay ninguna zona «${nombre}»: ${lista(zonas)}` };
+  const enHojas = hojas?.length
+    ? todas.filter((z) => hojas.some((h) => mismaHoja(z.hoja, h)))
+    : todas;
+  const dondeEstan = `está en ${todas.length > 1 ? 'las hojas' : 'la hoja'} ${todas.map((z) => z.hoja).join(', ')}`;
+  if (!enHojas.length)
+    return { ok: false, mensaje: `no hay zona «${nombre}» en la hoja ${hojas!.join(', ')}: ${dondeEstan}` };
+  if (enHojas.length > 1)
+    return { ok: false, mensaje: `la zona «${nombre}» ${dondeEstan}: di cuál con «hoja»` };
+  return { ok: true, zona: enHojas[0]! };
+}
+
+/** La zona de ese nombre, si es una sola (sin distinguir mayúsculas). */
+export const zonaPorNombre = (zonas: readonly Zona[], nombre: string, hojas?: readonly number[]) => {
+  const r = buscarZona(zonas, nombre, hojas);
+  return r.ok ? r.zona : undefined;
+};
+
+/**
+ * Por qué no vale este nombre en estas zonas (las del mismo plano), o `null`.
+ * El nombre es único en cada hoja: la misma vivienda puede tener su zona en la
+ * hoja de distribución y en la de electricidad.
+ */
 export function problemaNombre(
   nombre: string,
   delPlano: readonly Zona[],
-  id?: string,
+  id: string | undefined,
+  hoja: number,
 ): string | null {
   const n = nombre.trim();
   if (!n) return 'la zona necesita un nombre';
   if (n.length > TOPES_ZONAS.nombre)
     return `el nombre de una zona tiene ${TOPES_ZONAS.nombre} caracteres como mucho`;
-  const otra = delPlano.find((z) => z.id !== id && igualNombre(z.nombre, n));
-  return otra ? `ya hay una zona «${otra.nombre}» en este plano` : null;
+  const otra = delPlano.find(
+    (z) => z.id !== id && igualNombre(z.nombre, n) && mismaHoja(z.hoja, hoja),
+  );
+  if (!otra) return null;
+  return otra.hoja && hoja
+    ? `ya hay una zona «${otra.nombre}» en esta ${otra.tipo === 'pdf' ? 'página' : 'hoja'}`
+    : `ya hay una zona «${otra.nombre}» en este plano`;
 }
 
 /* ---- geometría -------------------------------------------------------------- */
@@ -210,6 +248,10 @@ export function centroDe(puntos: readonly (readonly [number, number])[]): [numbe
   }
   return [x / puntos.length, y / puntos.length];
 }
+
+/** Las zonas que valen en alguna de esas hojas (las de hoja 0, en todas). */
+export const enHojas = (zonas: readonly Zona[], hojas: readonly number[]) =>
+  zonas.filter((z) => hojas.some((h) => mismaHoja(z.hoja, h)));
 
 /** ¿Se pisan dos zonas de la misma hoja? Lo que cae en las dos se cuenta en la primera. */
 export function solapes(zonas: readonly Zona[]): [Zona, Zona][] {
@@ -248,12 +290,13 @@ const lista = (zs: readonly Zona[]) =>
  */
 export function resolverZona(c: Consulta, delDibujo: readonly Zona[]): ConsultaConZona {
   if (!c.zona) return { ok: true, consulta: c };
-  const z = zonaPorNombre(delDibujo, c.zona);
+  const r = buscarZona(delDibujo, c.zona, c.hoja);
   if (c.dentro) {
     // Ya resuelta (el diario, una fila del plan): vale tal cual.
-    return { ok: true, consulta: c, ...(z ? { zona: z } : {}) };
+    return { ok: true, consulta: c, ...(r.ok ? { zona: r.zona } : {}) };
   }
-  if (!z) return { ok: false, mensaje: `no hay ninguna zona «${c.zona}»: ${lista(delDibujo)}` };
+  if (!r.ok) return r;
+  const z = r.zona;
   return {
     ok: true,
     zona: z,
@@ -295,10 +338,12 @@ export function partesPorZona(m: Medida, zonas: readonly Zona[]): ParteMedida[] 
     elementos: g.ids.length,
     ...(g.ids.length <= TOPES_CAD.idsPorLinea ? { ids: g.ids } : {}),
   });
-  const out = zonas.flatMap((z) => {
-    const g = por.get(z.id);
-    return g ? [parte(z.id, z.nombre, g)] : [];
-  });
+  const conAlgo = zonas.filter((z) => por.has(z.id));
+  // El mismo nombre en dos hojas medidas a la vez: cada línea dice la suya.
+  const repetido = (z: Zona) => conAlgo.some((o) => o !== z && igualNombre(o.nombre, z.nombre));
+  const out = conAlgo.map((z) =>
+    parte(z.id, repetido(z) ? `${z.nombre} (hoja ${z.hoja})` : z.nombre, por.get(z.id)!),
+  );
   if (fuera.ids.length) out.push(parte('', NOMBRE_FUERA, fuera));
   return out;
 }

@@ -5,7 +5,7 @@
    · Cada acción es UN paso de Deshacer (`structural`): `zonas` es clave de
      dominio. Ninguna toca el presupuesto: las medidas hechas con una zona
      guardan su rectángulo, así que cambiarla o quitarla no las mueve.
-   · El nombre es único en su plano (`core/zonas.problemaNombre`): lo guarda
+   · El nombre es único en cada hoja de su plano (`core/zonas.problemaNombre`): lo guarda
      aquí, que es por donde pasan la app y el agente.
    =========================================================================== */
 import { leerZona, mismoPlano, problemaNombre, type Zona } from '../../core/zonas';
@@ -22,7 +22,7 @@ export const createZonasSlice: ObraSlice<ZonasActions> = (set, get) => ({
   ponerZona: (raw) => {
     const z = leerZona(raw);
     if (!z) return { ok: false, mensaje: 'la zona no está bien escrita' };
-    const problema = problemaNombre(z.nombre, delMismoPlano(get().zonas ?? [], z), z.id);
+    const problema = problemaNombre(z.nombre, delMismoPlano(get().zonas ?? [], z), z.id, z.hoja);
     if (problema) return { ok: false, mensaje: problema };
     structural(() =>
       set((s) => {
