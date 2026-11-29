@@ -32,6 +32,10 @@ export interface Consulta {
   capa?: string[];
   /** Bloques (patrones). Solo para el recuento. */
   bloque?: string[];
+  /** Recuento de rótulos: los textos que son esto (patrones, el texto entero:
+   *  «P2», «V1*»), en vez de bloques. Para lo que el plano solo nombra con su
+   *  etiqueta: la carpintería («P2» en cada puerta de ese tipo). */
+  texto?: string[];
   /** Hojas, por su número. */
   hoja?: number[];
   /** Solo lo que cae en este rectángulo, en coordenadas del dibujo. */
@@ -53,6 +57,9 @@ export interface Consulta {
    *  ellos (una superficie que solo está sombreada); 'tambien': ellos y los
    *  recintos, sin contar dos veces el sombreado que rellena un recinto. */
   sombreados?: Sombreados;
+  /** Con `sombreados`: solo los sombreados de estos patrones (patrones con «*»):
+   *  «AR-HBONE», «ANSI3*». Los recintos no tienen patrón: este filtro no los toca. */
+  patron?: string[];
   /** Área: solo los recintos entre estos m². */
   areaMin?: number;
   areaMax?: number;
@@ -88,6 +95,7 @@ const CAMPOS = [
   'que',
   'capa',
   'bloque',
+  'texto',
   'hoja',
   'dentro',
   'zona',
@@ -98,6 +106,7 @@ const CAMPOS = [
   'areaMin',
   'areaMax',
   'sombreados',
+  'patron',
 ] as const;
 
 type Obj = Record<string, unknown>;
@@ -188,6 +197,12 @@ export function leerConsulta(raw: unknown): LecturaConsulta {
       if (que !== 'recuento') throw new Mal('«bloque» solo vale para el recuento');
       c.bloque = bloque;
     }
+    const texto = patrones(raw, 'texto');
+    if (texto) {
+      if (que !== 'recuento') throw new Mal('«texto» solo vale para el recuento (de rótulos)');
+      if (bloque) throw new Mal('«texto» cuenta rótulos y «bloque» cuenta bloques: uno de los dos');
+      c.texto = texto;
+    }
     if (raw.hoja !== undefined && raw.hoja !== null) {
       const h = typeof raw.hoja === 'number' ? [raw.hoja] : raw.hoja; // «hoja: 8» vale por [8]
       if (
@@ -234,6 +249,11 @@ export function leerConsulta(raw: unknown): LecturaConsulta {
         throw new Mal('«sombreados» solo vale para el área y el perímetro');
       c.sombreados = raw.sombreados as Sombreados;
     }
+    const pat = patrones(raw, 'patron');
+    if (pat) {
+      if (!c.sombreados) throw new Mal('«patron» es el de los sombreados: va con «sombreados»');
+      c.patron = pat;
+    }
     return { ok: true, consulta: c };
   } catch (e) {
     if (e instanceof Mal) return { ok: false, mensaje: e.message };
@@ -252,6 +272,7 @@ const NOMBRE_QUE: Record<QueMedir, string> = {
 export function describirConsulta(c: Consulta): string {
   const bits: string[] = [NOMBRE_QUE[c.que]];
   if (c.bloque?.length) bits.push(`bloque ${c.bloque.join(', ')}`);
+  if (c.texto?.length) bits.push(`rótulo ${c.texto.join(', ')}`);
   if (c.grupo !== undefined && c.agrupar !== undefined)
     bits.push(
       c.grupo === 1
@@ -259,8 +280,9 @@ export function describirConsulta(c: Consulta): string {
         : `en grupos de ${c.grupo} (a menos de ${String(c.agrupar).replace('.', ',')} m)`,
     );
   if (c.capa?.length) bits.push(`capa ${c.capa.join(', ')}`);
-  if (c.sombreados === 'solo') bits.push('sombreados');
-  else if (c.sombreados === 'tambien') bits.push('con los sombreados');
+  const pat = c.patron?.length ? ` ${c.patron.join(', ')}` : '';
+  if (c.sombreados === 'solo') bits.push(`sombreados${pat}`);
+  else if (c.sombreados === 'tambien') bits.push(`con los sombreados${pat}`);
   if (c.hoja?.length) bits.push(`hoja ${c.hoja.join(', ')}`);
   if (c.zona) bits.push(`en «${c.zona}»`);
   else if (c.dentro) bits.push('dentro de un rectángulo');
@@ -277,7 +299,7 @@ export function describirConsulta(c: Consulta): string {
 
 /** Lo que nombra la consulta, para el comentario de una línea: «ENCH16», «SUTIL». */
 export function nombreConsulta(c: Consulta): string {
-  const n = [...(c.bloque ?? []), ...(c.capa ?? [])]
+  const n = [...(c.bloque ?? []), ...(c.texto ?? []), ...(c.capa ?? [])]
     .map((p) => p.replace(/\*/g, ''))
     .filter(Boolean);
   return n.length ? n.join(', ') : NOMBRE_QUE[c.que];

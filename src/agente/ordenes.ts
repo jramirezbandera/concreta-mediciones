@@ -874,7 +874,7 @@ export const ORDENES: Orden[] = [
   {
     nombre: 'medir',
     descripcion:
-      'Cuenta o mide sobre un plano DWG o DXF, sin escribir nada en la obra. «que» es recuento (bloques), longitud (líneas, arcos y polilíneas), area o perimetro (polilíneas cerradas y círculos; los sombreados, con «sombreados»). Se acota por capa, bloque, hoja y zona. ' +
+      'Cuenta o mide sobre un plano DWG o DXF, sin escribir nada en la obra. «que» es recuento (bloques, o rótulos con «texto»), longitud (líneas, arcos y polilíneas), area o perimetro (polilíneas cerradas y círculos; los sombreados, con «sombreados»). Se acota por capa, bloque, hoja y zona. ' +
       'Da la cantidad (ud, m o m²), su reparto por hoja y por capa o bloque, y cada elemento con su posición; en las áreas, el nombre y la superficie escritos dentro del recinto. ' +
       'Lo que está dentro de otros bloques (la leyenda, una planta pegada como bloque) NO se cuenta: sale aparte en «enBloques», y entra con «contenedores». ' +
       'Sirve para mirar antes de escribir: las líneas las escribe la operación medir_en_plano de editar, con la misma consulta. ' +
@@ -891,6 +891,7 @@ export const ORDENES: Orden[] = [
         que: { type: 'string', enum: [...QUE_MEDIR], description: 'Qué se mide.' },
         capa: PATRONES('Capas'),
         bloque: PATRONES('Bloques (solo para el recuento)'),
+        texto: PATRONES('Recuento de rótulos: los textos que son esto («P2», «V1*»), en vez de bloques. Para la carpintería, que el plano nombra con su etiqueta'),
         hoja: HOJAS,
         dentro: CAJA('Solo lo que cae en este rectángulo (una planta, una vivienda, una zona).'),
         fuera: {
@@ -904,6 +905,7 @@ export const ORDENES: Orden[] = [
         areaMin: { type: 'number', minimum: 0, description: 'Área: solo los recintos de al menos estos m².' },
         areaMax: { type: 'number', minimum: 0, description: 'Área: solo los recintos de hasta estos m².' },
         sombreados: SOMBREADOS_ARG,
+        patron: PATRONES('Con «sombreados»: solo los de estos patrones de sombreado («AR-HBONE», «ANSI3*»); plano_inventario los da por capa'),
         unidades: UNIDADES,
         max: {
           type: 'integer',
@@ -924,6 +926,7 @@ export const ORDENES: Orden[] = [
         que,
         capa: patrones(a, 'capa'),
         bloque: patrones(a, 'bloque'),
+        texto: patrones(a, 'texto'),
         hoja: enteros(a, 'hoja'),
         dentro: numeros(a, 'dentro', 4) as Caja | undefined,
         zona: textoArg(a, 'zona', true),
@@ -934,6 +937,7 @@ export const ORDENES: Orden[] = [
         areaMin: numero(a, 'areaMin'),
         areaMax: numero(a, 'areaMax'),
         sombreados: sombreadosArg(a),
+        patron: patrones(a, 'patron'),
         max: entero(a, 'max'),
       };
       // `agrupar` solo informa del reparto por tamaños; con `grupo`, mide.
@@ -1099,6 +1103,7 @@ export const ORDENES: Orden[] = [
       que: { type: 'string', enum: [...QUE_MEDIR], description: 'Qué se marca. Sin él (y sin fila), solo el dibujo.' },
       capa: PATRONES('Capas'),
       bloque: PATRONES('Bloques (solo para el recuento)'),
+      texto: PATRONES('Recuento de rótulos: los textos que son esto («P2», «V1*»), en vez de bloques'),
       hoja: HOJAS,
       dentro: CAJA('Solo lo que cae en este rectángulo.'),
       fuera: {
@@ -1112,6 +1117,7 @@ export const ORDENES: Orden[] = [
       areaMin: { type: 'number', minimum: 0, description: 'Área: solo los recintos de al menos estos m².' },
       areaMax: { type: 'number', minimum: 0, description: 'Área: solo los recintos de hasta estos m².' },
         sombreados: SOMBREADOS_ARG,
+        patron: PATRONES('Con «sombreados»: solo los de estos patrones de sombreado («AR-HBONE», «ANSI3*»); plano_inventario los da por capa'),
       unidades: UNIDADES,
       verHoja: { type: 'integer', minimum: 1, description: 'Encuadrar esta hoja.' },
       verZona: CAJA('Encuadrar este rectángulo (para acercarse a un detalle).'),
@@ -1159,6 +1165,7 @@ export const ORDENES: Orden[] = [
               que,
               capa: patrones(a, 'capa'),
               bloque: patrones(a, 'bloque'),
+        texto: patrones(a, 'texto'),
               hoja: enteros(a, 'hoja'),
               dentro: numeros(a, 'dentro', 4) as Caja | undefined,
               zona: textoArg(a, 'zona', true),
@@ -1169,6 +1176,7 @@ export const ORDENES: Orden[] = [
               areaMin: numero(a, 'areaMin'),
               areaMax: numero(a, 'areaMax'),
         sombreados: sombreadosArg(a),
+        patron: patrones(a, 'patron'),
             }).filter(([, v]) => v !== undefined),
           ) as unknown as Consulta;
           if (consulta.grupo !== undefined || consulta.agrupar !== undefined) {

@@ -317,11 +317,40 @@ function dentro(ps: readonly Pt[], x: number, y: number): boolean {
   return d;
 }
 
+/** La caja de un contorno. */
+function cajaDe(ps: readonly Pt[]): [number, number, number, number] {
+  let c: [number, number, number, number] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const [x, y] of ps)
+    c = [Math.min(c[0], x), Math.min(c[1], y), Math.max(c[2], x), Math.max(c[3], y)];
+  return c;
+}
+
+/**
+ * Sin los contornos repetidos: AutoCAD guarda a veces una isla dos veces (con
+ * el punto de cierre o sin él), y el par e impar la restaría dos veces.
+ */
+function sinRepetir(contornos: readonly Pt[][]): Pt[][] {
+  const vistos: { caja: [number, number, number, number]; area: number }[] = [];
+  return contornos.filter((ps) => {
+    const caja = cajaDe(ps);
+    const { area } = areaPerimetro(ps);
+    const t = 1e-6 * Math.max(caja[2] - caja[0], caja[3] - caja[1], 1e-9);
+    const igual = vistos.some(
+      (v) =>
+        v.caja.every((x, i) => Math.abs(x - caja[i]!) <= t) &&
+        Math.abs(v.area - area) <= 1e-6 * Math.max(area, 1e-12),
+    );
+    if (!igual) vistos.push({ caja, area });
+    return !igual;
+  });
+}
+
 /**
  * El área sombreada de unos contornos (ya en el dibujo) con su estilo: cada
  * contorno suma o resta según en cuántos otros está.
  */
-export function areaSombreada(contornos: readonly Pt[][], estilo: number): number {
+export function areaSombreada(todos: readonly Pt[][], estilo: number): number {
+  const contornos = sinRepetir(todos);
   const medidas = contornos.map(areaPerimetro);
   let total = 0;
   contornos.forEach((ps, i) => {

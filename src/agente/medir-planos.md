@@ -131,6 +131,9 @@ Cuando el técnico dé las mediciones por buenas, ofrécele apuntar la obra en e
 
 Se comprueban siempre:
 
+- **La carpintería** suele estar solo como rótulos («P2», «V1»): se cuenta con `"texto"` en la hoja de la memoria de carpintería, una sola (las demás repiten la planta).
+- **Los solados exteriores** pueden ser sombreados de una misma capa con un patrón cada uno: mídelos con `"sombreados": "solo"` y `"patron"`.
+- **El técnico puede medir por circuito o por tipo** (las bases por circuito: C2, C5…; los puntos de luz por sencillo, conmutado o cruce). Si el plano no lo da, dilo en la ronda de criterios: no lo deduzcas.
 - **Una superficie que solo está sombreada** (el falso techo de un baño) no tiene polilínea: no sale sin `"sombreados"`. Si una capa de superficies trae sombreados en el inventario, mide la fila con `"sombreados": "tambien"`.
 - **La leyenda y el cajetín** traen un símbolo de cada tipo y una muestra de cada superficie. Se dejan fuera con `fuera` o acotando con `dentro`.
 - **`enBloques`** es lo que casa con la consulta pero está dentro de otro bloque, y no está contado. Mira qué bloque es: la leyenda, o una planta pegada como bloque. Si es de la obra, repite con `contenedores`.

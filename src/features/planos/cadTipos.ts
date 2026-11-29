@@ -35,6 +35,8 @@ export interface ElegidoCad {
   cerrada: boolean;
   /** Es un sombreado (un HATCH): solo tiene superficie y contorno. */
   sombreado?: boolean;
+  /** De un sombreado, su patrón. */
+  patron?: string;
   /** En su capa hay sombreados en esta página. */
   capaConSombreados?: boolean;
   /** El bloque que lo contiene ('' = está suelto en el dibujo). */

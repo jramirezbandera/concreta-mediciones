@@ -212,7 +212,13 @@ describe('lo que hay bajo un clic', () => {
     const e0 = elegir(igualesInicial(true), el, 'sup');
     expect(e0.op).toMatchObject({ que: 'area', sombreados: true });
     const l = leerConsulta(consultaDe(el, e0.op, 1, null));
-    expect(l.ok && l.consulta).toEqual({ que: 'area', capa: ['FT'], sombreados: 'tambien', hoja: [1] });
+    expect(l.ok && l.consulta).toEqual({
+      que: 'area',
+      capa: ['FT'],
+      sombreados: 'tambien',
+      patron: ['SOLID'],
+      hoja: [1],
+    });
     const med = t.medir((l as { consulta: Parameters<typeof t.medir>[0] }).consulta, 'total');
     expect(med).toMatchObject({ cantidad: 16, elementos: 2 });
     // Pinchado el recinto, también cuentan (su capa tiene sombreados); sin la casilla, no.
@@ -224,6 +230,18 @@ describe('lo que hay bajo un clic', () => {
     // Lo pinchado, si es un sombreado, cuenta siempre.
     const siempre = leerConsulta(consultaDe(el, { ...e0.op, sombreados: false }, 1, null));
     expect(siempre.ok && siempre.consulta.sombreados).toBe('tambien');
+  });
+
+  it('lo contado por rótulo sale marcado en su punto', () => {
+    const t = doc([texto('CARP', 4, 6, 0.2, 'P2'), texto('CARP', 8, 6, 0.2, 'P2'), texto('CARP', 8, 9, 0.2, 'P3')]);
+    const med = t.medir({ que: 'recuento', texto: ['P2'], hoja: [1] }, 'total');
+    expect(med).toMatchObject({ cantidad: 2, elementos: 2 });
+    const [marca] = t.marcas(med.ids);
+    expect(marca!.pagina).toBe(1);
+    expect(marca!.puntos.map(m).map(([x, y]) => [Math.round(x), Math.round(y)])).toEqual([
+      [4, 6],
+      [8, 6],
+    ]);
   });
 
   it('lo de una capa oculta no se pincha', () => {

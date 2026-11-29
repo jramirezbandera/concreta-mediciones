@@ -59,6 +59,8 @@ export interface ElementoCad {
   /** POLILINEA cerrada: sus vértices (los arcos, en tramos), x0 y0 x1 y1…
    *  SOMBREADO: los de su contorno mayor. */
   pts?: number[];
+  /** SOMBREADO: el nombre de su patrón («SOLID», «ANSI31», «AR-HBONE»). */
+  patron?: string;
   /** POLILINEA cerrada: es un rectángulo recto. */
   rect?: boolean;
   /** Su dibujo, x0 y0 x1 y1… (los arcos, en tramos). Solo si se pide
@@ -558,7 +560,8 @@ function recorrer(
         );
         const area = areaSombreada(contornos, cs.estilo);
         if (!(area > 0)) {
-          out.noLeido.HATCH = (out.noLeido.HATCH ?? 0) + 1;
+          // Se lee, pero sus islas tapan todo su contorno (o se pisan entre ellas).
+          out.noLeido['HATCH (sin área)'] = (out.noLeido['HATCH (sin área)'] ?? 0) + 1;
           break;
         }
         const medidas = contornos.map(areaPerimetro);
@@ -566,6 +569,7 @@ function recorrer(
         const pts = mayor.flat();
         poner({
           clase: 'SOMBREADO',
+          patron: texto(e, 2) || 'SOLID',
           longitud: medidas.reduce((s2, x) => s2 + x.perimetro, 0),
           cerrada: true,
           area,

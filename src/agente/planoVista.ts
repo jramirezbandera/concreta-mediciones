@@ -19,7 +19,7 @@
    =========================================================================== */
 import { describirConsulta, type Caja, type Consulta } from '../core/cadConsulta';
 import type { DibujoCad, ElementoCad } from '../core/cadDibujo';
-import { idsDeItems, medir } from '../core/cadMedir';
+import { elementosDeIds, idsDeItems, medir } from '../core/cadMedir';
 import { fmtNum } from '../core/money';
 import { UNIDAD_QUE } from '../core/planMedicion';
 import type { DibujoDxf } from '../vendor/cad/dxf/aplanar';
@@ -92,7 +92,7 @@ export function vistaDePlano(dibujo: DibujoCad, plano: DibujoDxf, o: OpcionesVis
   if (o.consulta) {
     medida = medir(dibujo, { ...o.consulta, max: Number.MAX_SAFE_INTEGER });
     const ids = new Set(idsDeItems(medida.items));
-    marcados = dibujo.elementos.filter((e) => ids.has(e.id));
+    marcados = elementosDeIds(dibujo, ids);
     avisos.push(...medida.avisos);
   }
 

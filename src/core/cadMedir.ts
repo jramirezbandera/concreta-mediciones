@@ -143,6 +143,46 @@ function porTamano(grupos: readonly number[][]): { de: number; grupos: number }[
 
 const TOPE_AGRUPAR = 5000;
 
+/* ---- los rótulos contados ------------------------------------------------ */
+
+/** El id de un rótulo contado: su posición, que no cambia aunque falte una
+ *  referencia externa (el orden de los textos sí). */
+export const idRotulo = (x: number, y: number) => `texto:${x.toFixed(3)},${y.toFixed(3)}`;
+
+/** Un rótulo contado, como un elemento más (un punto). */
+function elementoDeRotulo(x: number, y: number, hoja: number, capa: string, texto: string): ElementoCad {
+  return {
+    id: idRotulo(x, y),
+    clase: 'INSERT',
+    capa,
+    x,
+    y,
+    caja: [x, y, x, y],
+    nivel: 0,
+    contenedor: '',
+    hoja,
+    bloque: texto,
+  };
+}
+
+/** Dónde está el rótulo de un id de rótulo, o `null` si no lo es. */
+export function posicionRotulo(id: string): [number, number] | null {
+  const m = /^texto:(-?[\d.]+),(-?[\d.]+)$/.exec(id);
+  return m ? [Number(m[1]), Number(m[2])] : null;
+}
+
+/** Los elementos de unos ids: los del dibujo y los rótulos contados (con su texto, si sigue ahí). */
+export function elementosDeIds(d: DibujoCad, ids: ReadonlySet<string>): ElementoCad[] {
+  const out = d.elementos.filter((e) => ids.has(e.id));
+  for (const id of ids) {
+    const p = posicionRotulo(id);
+    if (!p) continue;
+    const t = d.textos.find((x) => Math.abs(x.x - p[0]) < 5e-4 && Math.abs(x.y - p[1]) < 5e-4);
+    out.push(elementoDeRotulo(p[0], p[1], t?.hoja ?? 0, t?.capa ?? '', t?.texto.trim() ?? ''));
+  }
+  return out;
+}
+
 export function medir(d: DibujoCad, q: Consulta): Medida {
   const k = d.unidades.aMetros;
   const enCapa = alguno(q.capa);
@@ -160,6 +200,7 @@ export function medir(d: DibujoCad, q: Consulta): Medida {
 
   // Los sombreados solo cuentan si se piden, y solo como superficie.
   const conSombreados = !!q.sombreados && (q.que === 'area' || q.que === 'perimetro');
+  const dePatron = alguno(q.patron);
   if (q.sombreados && !conSombreados)
     avisos.push('«sombreados» solo vale para el área y el perímetro: no se ha usado.');
   const valor = (e: ElementoCad): number | null => {
@@ -173,13 +214,22 @@ export function medir(d: DibujoCad, q: Consulta): Medida {
     return e.area === undefined ? null : e.area * k * k;
   };
 
+  // Recuento de rótulos: cada texto que casa es un elemento más, con su texto
+  // por nombre (como un bloque) y un id que no es de ningún elemento del dibujo.
+  const esTexto = q.que === 'recuento' && q.texto?.length ? alguno(q.texto) : null;
+  const fuente: readonly ElementoCad[] = esTexto
+    ? d.textos.flatMap((t) =>
+        esTexto(t.texto.trim()) ? [elementoDeRotulo(t.x, t.y, t.hoja, t.capa, t.texto.trim())] : [],
+      )
+    : d.elementos;
   const sueltos: { e: ElementoCad; v: number }[] = [];
   const aparte = new Map<string, Reparto>();
-  for (const e of d.elementos) {
+  for (const e of fuente) {
     const bruto = valor(e);
     if (bruto === null) continue;
     if (enCapa && !enCapa(e.capa)) continue;
     if (q.que === 'recuento' && esBloque && !esBloque(e.bloque ?? '')) continue;
+    if (dePatron && e.clase === 'SOMBREADO' && !dePatron(e.patron ?? '')) continue;
     if (q.hoja?.length && !q.hoja.includes(e.hoja)) continue;
     if (q.dentro && !dentroDeCaja(q.dentro, e.x, e.y)) continue;
     if (q.fuera?.some((c) => dentroDeCaja(c, e.x, e.y))) continue;
@@ -347,6 +397,8 @@ export interface CapaInventario {
    *  `trazos`: se miden con `sombreados` en la consulta. */
   sombreados: number;
   areaSombreada: number;
+  /** Los sombreados por patrón, con su superficie (m²), de más a menos. */
+  patrones?: { patron: string; sombreados: number; area: number }[];
   inserciones: number;
   textos: number;
 }
@@ -412,6 +464,7 @@ export function inventario(d: DibujoCad, o: { hoja?: number; max?: number } = {}
     return c;
   };
   const bloques = new Map<string, BloqueInventario & { caps: Set<string>; atr: Set<string> }>();
+  const patronesDe = new Map<string, Map<string, { patron: string; sombreados: number; area: number }>>();
   for (const e of d.elementos) {
     if (!enHoja(e.hoja)) continue;
     if (e.clase === 'INSERT') {
@@ -448,6 +501,11 @@ export function inventario(d: DibujoCad, o: { hoja?: number; max?: number } = {}
     if (e.clase === 'SOMBREADO') {
       c.sombreados++;
       c.areaSombreada += (e.area ?? 0) * k * k;
+      const ps = (patronesDe.get(e.capa) ?? patronesDe.set(e.capa, new Map()).get(e.capa)!);
+      const p = ps.get(e.patron ?? '') ?? { patron: e.patron ?? '', sombreados: 0, area: 0 };
+      p.sombreados++;
+      p.area += (e.area ?? 0) * k * k;
+      ps.set(p.patron, p);
       continue;
     }
     c.trazos++;
@@ -469,6 +527,13 @@ export function inventario(d: DibujoCad, o: { hoja?: number; max?: number } = {}
       longitud: r2(c.longitud),
       area: r2(c.area),
       areaSombreada: r2(c.areaSombreada),
+      ...(patronesDe.has(c.capa)
+        ? {
+            patrones: [...patronesDe.get(c.capa)!.values()]
+              .map((p) => ({ ...p, area: r2(p.area) }))
+              .sort((a, b) => b.area - a.area),
+          }
+        : {}),
     }))
     .sort(
       (a, b) =>

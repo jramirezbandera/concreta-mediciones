@@ -117,7 +117,11 @@ export function consultaDe(
     ...(el.clase === 'bloque' ? { bloque: [el.bloque ?? ''] } : {}),
     ...(el.clase === 'trazo' || op.soloCapa ? { capa: [el.capa] } : {}),
     ...((op.que === 'area' || op.que === 'perimetro') && (op.sombreados || el.sombreado)
-      ? { sombreados: 'tambien' as const }
+      ? {
+          sombreados: 'tambien' as const,
+          // Pinchado un sombreado, los de su patrón: en una misma capa, cada solado tiene el suyo.
+          ...(el.sombreado && el.patron ? { patron: [el.patron] } : {}),
+        }
       : {}),
     ...(op.ambito === 'hoja' && hoja !== null ? { hoja: [hoja] } : {}),
     ...(op.ambito === 'zona' && dentro ? { dentro } : {}),

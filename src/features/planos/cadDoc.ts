@@ -15,6 +15,7 @@
    =========================================================================== */
 import { A_METROS, UNIDADES_DIBUJO } from '../../core/cadConsulta';
 import {
+  dentroDeCaja,
   dentroDePoligono,
   fundirXrefs,
   leerDibujo,
@@ -22,7 +23,7 @@ import {
   type ElementoCad,
 } from '../../core/cadDibujo';
 import { partesDe } from '../../core/cadLineas';
-import { medir } from '../../core/cadMedir';
+import { medir, posicionRotulo } from '../../core/cadMedir';
 import { aDibujo, aPagina, mPorPunto, paginasCad, type PaginaCad } from '../../core/cadPagina';
 import { TOPES_CAD } from '../../core/planoDatos';
 import type { Caja } from '../../core/planoGeom';
@@ -265,7 +266,21 @@ export function abrirCad(datos: ArrayBuffer): DocCad {
     marcas(ids): MarcaCad[] {
       const por = new Map<number, MarcaCad>();
       for (const id of ids) {
-        const e = elemento(id);
+        // Un rótulo contado: su punto, en la hoja que lo contiene.
+        const r = posicionRotulo(id);
+        const e: ElementoCad | undefined = r
+          ? {
+              id,
+              clase: 'INSERT',
+              capa: '',
+              x: r[0],
+              y: r[1],
+              caja: [r[0], r[1], r[0], r[1]],
+              nivel: 0,
+              contenedor: '',
+              hoja: dibujo.hojas.find((h) => dentroDeCaja(h.caja, r[0], r[1]))?.n ?? 0,
+            }
+          : elemento(id);
         if (!e) continue;
         // Sin hojas hay una sola página; lo que cae fuera de todas va a la primera.
         const p = paginas[Math.max(0, (dibujo.hojas.length ? e.hoja : 1) - 1)] ?? paginas[0]!;
@@ -384,7 +399,7 @@ export function abrirCad(datos: ArrayBuffer): DocCad {
       return {
         id: hit.id,
         clase: hit.clase === 'INSERT' ? 'bloque' : 'trazo',
-        ...(hit.clase === 'SOMBREADO' ? { sombreado: true } : {}),
+        ...(hit.clase === 'SOMBREADO' ? { sombreado: true, ...(hit.patron ? { patron: hit.patron } : {}) } : {}),
         ...(conSombreados ? { capaConSombreados: true } : {}),
         ...(hit.bloque !== undefined ? { bloque: hit.bloque } : {}),
         capa: hit.capa,

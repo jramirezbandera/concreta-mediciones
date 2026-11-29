@@ -591,6 +591,70 @@ Lo que queda para después:
 - **Certificar por zonas:** las líneas llevan su zona, pero la certificación no
   las agrupa.
 
+### La segunda prueba de punta a punta: Camelias (2026-11-29)
+
+Una vivienda unifamiliar de obra nueva (`ej mediciones/`), con la medición del proyecto
+en la memoria (apartado 7.1: 141 partidas, PEM 285.259,66 €). A diferencia de la
+primera, los planos vienen en **ocho DWG** (albañilería, estructura y uno por
+instalación) que cuelgan de una referencia externa con la planta.
+
+1. Inventario: se leen los ocho, en metros, con sus hojas y la referencia cargada.
+2. Esqueleto: 10 partidas que salen de los planos, con el precio del proyecto.
+3. Plan de 10 filas, aprobado por el store (como la app) y medido con `medir_fila`.
+
+| Partida | El plano | La medición real |
+|---|---|---|
+| Arqueta sifónica | 10 | 8 (y 2 de PP en otra partida: 10) |
+| Solado de gres rústico | 266,72 m² (sombreado en espiga) | 269,70 m² |
+| Hormigón impreso | 31,19 m² (sombreado ASPHALT) | 31,25 m² |
+| Puertas de paso P2 y P3 | 8 (por su rótulo) | 8 |
+| Puerta vidriera P4 | 1 | 1 |
+| Bases de 16 A | 63 | 73 |
+| Bases de 20 A | 2 | 4 |
+| Bases de 25 A | 2 | 1 |
+| Bases estancas | 5 | 5 |
+| Apliques | 18 | 16 |
+
+Lo medido suma 13.332,82 € frente a 13.408,25 € de esas partidas (−0,6 %). Las
+diferencias de las bases y los apliques son del plano frente al presupuesto: el
+técnico mide las bases por circuito (C2 16, C4 13, C5 17, C6 13…), y el plano,
+repartido por la etiqueta de circuito que lleva cada símbolo al lado, da C2 17,
+C4 15, C5 17 y C6 14.
+
+Lo que salió y se corrigió:
+
+- **Los solados exteriores son sombreados de una misma capa, uno por patrón.** La
+  consulta no podía separarlos. Ahora `patron` (con `sombreados`) coge los de unos
+  patrones; el inventario da los sombreados de cada capa por patrón, y en Iguales,
+  pinchado un sombreado, se cogen los de su patrón.
+- **La carpintería solo está como rótulos** («P2» ×5, «P3» ×3, «P4» ×1 en cada hoja
+  de la memoria de carpintería), y es justo lo que mide el técnico. En la primera
+  prueba quedó como comprobación; aquí es la medida: `texto` en un recuento cuenta los
+  textos que son eso. Su id es su posición, para marcarlos en el visor y en
+  `plano_vista` aunque falte una referencia externa.
+- **Dos sombreados de estructura traían cada isla dos veces,** y el par e impar las
+  restaba dos veces: área cero. Ahora los contornos repetidos se quitan. Los que aun
+  así no tienen área (islas que se pisan) se cuentan aparte, como «sin área», no como
+  «sin contorno legible».
+
+Lo que no sale del plano, y queda para después:
+
+- **Contar por la etiqueta que lleva cada símbolo** (el circuito: «C5»), para escribir
+  una línea por circuito como el técnico. El reparto sale bien a mano; falta el
+  desglose.
+- **Los puntos de luz por tipo** (sencillo, conmutado, cruce): el total cuadra (37 en
+  el plano, 37 en el presupuesto), pero el tipo depende de qué interruptor enciende qué
+  luz, y eso solo lo dicen las líneas del esquema.
+- **Los tabiques de varios tipos en una capa** (tabicón, medio pie, trasdosados): la
+  longitud de la capa no los separa. Haría falta medir cada tabique por su eje y
+  agruparlos por su espesor, y la altura de cada planta.
+- **Los pavimentos interiores:** no hay una polilínea por estancia ni sombreados por
+  solado; solo el cuadro de superficies.
+- **El césped artificial** (63 m²) no es el sombreado de arena (18,55 m²).
+- **La aprobación y la revisión, en la app:** esta vez se aprobó por el store. Las
+  marcas de lo contado por rótulo están probadas en el visor con un dibujo de prueba,
+  no con esta obra abierta en la app.
+
 ### Los sombreados (2026-11-29)
 
 La única diferencia con la medición real en la prueba de punta a punta: el falso techo

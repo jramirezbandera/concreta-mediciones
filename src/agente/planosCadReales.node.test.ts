@@ -120,4 +120,37 @@ describe.skipIf(!existsSync(CARPETA))('planos CAD reales (ej mediciones/)', () =
     expect(medir(d, { ...q, sombreados: 'tambien' }).cantidad).toBe(9.04);
     expect(medir(d, { ...q, sombreados: 'solo' }).cantidad).toBe(9.04);
   });
+
+  it('ningún sombreado se queda sin contorno (y las islas repetidas no lo dejan sin área)', () => {
+    for (const l of leidos) if (l.ok) expect(l.dibujo.noLeido.HATCH ?? 0).toBe(0);
+  });
+
+  it('los solados de la urbanización, cada uno por su patrón, dan los de la medición real', () => {
+    // El dibujo con los solados exteriores sombreados en una capa, uno por patrón.
+    const d = leidos.find(
+      (l) =>
+        l.ok &&
+        l.dibujo.elementos.some((e) => e.patron === 'AR-HBONE' && e.capa === '-1 PLANTA SOTANO'),
+    );
+    expect(d).toBeDefined();
+    if (!d?.ok) return;
+    const hoja = d.dibujo.elementos.find((e) => e.patron === 'AR-HBONE' && e.capa === '-1 PLANTA SOTANO')!.hoja;
+    const de = (patron: string) =>
+      medir(d.dibujo, { que: 'area', capa: ['-1 PLANTA SOTANO'], sombreados: 'solo', patron: [patron], hoja: [hoja] })
+        .cantidad;
+    // Gres rústico: 269,70 m² en la medición real; hormigón impreso: 31,25.
+    expect(Math.abs(de('AR-HBONE') - 269.7) / 269.7).toBeLessThan(0.015);
+    expect(Math.abs(de('ASPHALT') - 31.25) / 31.25).toBeLessThan(0.005);
+  });
+
+  it('la carpintería por su rótulo da las puertas de la medición real', () => {
+    // El dibujo con la memoria de carpintería: cada hoja trae la planta con sus rótulos.
+    const d = leidos.find((l) => l.ok && l.dibujo.textos.some((t) => /MEMORIA DE CARPINTERIA \(1\)/.test(t.texto)));
+    expect(d).toBeDefined();
+    if (!d?.ok) return;
+    const hoja = d.dibujo.textos.find((t) => /MEMORIA DE CARPINTERIA \(1\)/.test(t.texto))!.hoja;
+    const cuenta = (texto: string[]) => medir(d.dibujo, { que: 'recuento', texto, hoja: [hoja] }).cantidad;
+    expect(cuenta(['P2', 'P3'])).toBe(8);
+    expect(cuenta(['P4'])).toBe(1);
+  });
 });

@@ -5,7 +5,7 @@ import { leerDxf } from '../vendor/cad/dxf/lector';
 import { dxf, rectangulo, sombreado, texto, type EntidadPrueba } from '../test/dxfPrueba';
 import { leerConsulta, describirConsulta } from './cadConsulta';
 import { dibujoCad } from './cadDibujo';
-import { inventario, medir } from './cadMedir';
+import { elementosDeIds, inventario, medir } from './cadMedir';
 import { areaSombreada, contornosSombreado, type Pt } from './cadSombreado';
 
 const leer = (ents: EntidadPrueba[]) => dibujoCad(leerDxf(dxf(ents)));
@@ -93,6 +93,15 @@ describe('el área de un sombreado', () => {
       ],
     ];
     expect(areaSombreada(dos, 0)).toBeCloseTo(5, 9);
+    // Una isla repetida (con el punto de cierre y sin él) es un solo hueco.
+    const isla: Pt[] = [
+      [2, 2],
+      [4, 2],
+      [4, 4],
+      [2, 4],
+    ];
+    const conRepetida: Pt[][] = [cuadrado(0, 0, 10) as Pt[], isla, [...isla, [2, 2]]];
+    expect(areaSombreada(conRepetida, 1)).toBeCloseTo(96, 9);
   });
 
   it('lo que no se entiende queda como no leído', () => {
@@ -154,6 +163,28 @@ describe('medir los sombreados', () => {
     );
   });
 
+  it('en una misma capa, cada solado por su patrón', () => {
+    const P = leer([
+      sombreado('SOLADOS', [{ poli: cuadrado(0, 0, 10) }], 0, 'AR-HBONE'),
+      sombreado('SOLADOS', [{ poli: cuadrado(20, 0, 2) }], 0, 'ASPHALT'),
+      sombreado('SOLADOS', [{ poli: cuadrado(30, 0, 1) }], 0, 'AR-HBONE'),
+    ]);
+    const de = (patron: string[]) =>
+      medir(P, { que: 'area', capa: ['SOLADOS'], sombreados: 'solo', patron }).cantidad;
+    expect(de(['AR-HBONE'])).toBe(101);
+    expect(de(['asphalt'])).toBe(4);
+    expect(de(['AR-*'])).toBe(101);
+    expect(inventario(P).capas[0]!.patrones).toEqual([
+      { patron: 'AR-HBONE', sombreados: 2, area: 101 },
+      { patron: 'ASPHALT', sombreados: 1, area: 4 },
+    ]);
+    const l = leerConsulta({ que: 'area', sombreados: 'solo', patron: 'AR-HBONE' });
+    expect(l.ok && l.consulta.patron).toEqual(['AR-HBONE']);
+    if (l.ok) expect(describirConsulta(l.consulta)).toBe('Superficie · sombreados AR-HBONE');
+    const sin = leerConsulta({ que: 'area', patron: ['AR-HBONE'] });
+    expect(!sin.ok && sin.mensaje).toContain('va con «sombreados»');
+  });
+
   it('el inventario los cuenta aparte, por capa', () => {
     const inv = inventario(D);
     expect(inv.capas.find((c) => c.capa === 'FT')).toMatchObject({
@@ -180,5 +211,44 @@ describe('medir los sombreados', () => {
     expect(!mal.ok && mal.mensaje).toContain('"solo"');
     const recuento = leerConsulta({ que: 'recuento', sombreados: 'solo' });
     expect(!recuento.ok && recuento.mensaje).toContain('solo vale para el área y el perímetro');
+  });
+});
+
+describe('el recuento de rótulos', () => {
+  // La carpintería: cada puerta lleva su tipo escrito; la leyenda no cuenta si se deja fuera.
+  const D = leer([
+    rectangulo('formato', 0, 0, 38.5, 28.3),
+    ...[2, 5, 8, 11, 14].map((x) => texto('CARP', x, 5, 0.2, 'P2')),
+    ...[2, 5, 8].map((x) => texto('CARP', x, 9, 0.2, ' P3 ')),
+    texto('CARP', 30, 20, 0.2, 'P2'),
+    texto('TXT', 20, 5, 0.2, 'P2 y P3'),
+  ]);
+
+  it('cuenta los textos que son eso, enteros', () => {
+    const m = medir(D, { que: 'recuento', texto: ['P2'], fuera: [[29, 19, 31, 21]] });
+    expect(m.cantidad).toBe(5);
+    expect(m.reparto).toEqual([{ nombre: 'P2', cantidad: 5, elementos: 5 }]);
+    // Su id es su posición: sigue valiendo aunque cambie el orden de los textos.
+    expect(m.items.map((i) => i.id)).toContain('texto:2.000,5.000');
+    const marcados = elementosDeIds(D, new Set(['texto:2.000,5.000', 'texto:99.000,99.000']));
+    expect(marcados.map((e) => [e.x, e.y, e.hoja, e.bloque])).toEqual([
+      [2, 5, 1, 'P2'],
+      [99, 99, 0, ''],
+    ]);
+    const todos = medir(D, { que: 'recuento', texto: ['P?'], fuera: [[29, 19, 31, 21]] });
+    expect(todos.reparto).toEqual([
+      { nombre: 'P2', cantidad: 5, elementos: 5 },
+      { nombre: 'P3', cantidad: 3, elementos: 3 },
+    ]);
+  });
+
+  it('la consulta lo valida y lo dice', () => {
+    const l = leerConsulta({ que: 'recuento', texto: 'P2', hoja: 1 });
+    expect(l.ok && l.consulta).toEqual({ que: 'recuento', texto: ['P2'], hoja: [1] });
+    if (l.ok) expect(describirConsulta(l.consulta)).toBe('Recuento · rótulo P2 · hoja 1');
+    const area = leerConsulta({ que: 'area', texto: ['P2'] });
+    expect(!area.ok && area.mensaje).toContain('solo vale para el recuento');
+    const dos = leerConsulta({ que: 'recuento', texto: ['P2'], bloque: ['PUERTA'] });
+    expect(!dos.ok && dos.mensaje).toContain('uno de los dos');
   });
 });
