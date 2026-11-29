@@ -158,9 +158,15 @@ export function medir(d: DibujoCad, q: Consulta): Medida {
       `Las unidades del dibujo (${d.unidades.unidad}) son ${d.unidades.motivo}: confírmalas con el técnico.`,
     );
 
+  // Los sombreados solo cuentan si se piden, y solo como superficie.
+  const conSombreados = !!q.sombreados && (q.que === 'area' || q.que === 'perimetro');
+  if (q.sombreados && !conSombreados)
+    avisos.push('«sombreados» solo vale para el área y el perímetro: no se ha usado.');
   const valor = (e: ElementoCad): number | null => {
     if (q.que === 'recuento') return e.clase === 'INSERT' ? 1 : null;
     if (e.clase === 'INSERT') return null;
+    if (e.clase === 'SOMBREADO' ? !conSombreados : conSombreados && q.sombreados === 'solo')
+      return null;
     if (q.que === 'longitud') return e.longitud === undefined ? null : e.longitud * k;
     if (!e.cerrada) return null;
     if (q.que === 'perimetro') return e.longitud === undefined ? null : e.longitud * k;
@@ -193,6 +199,31 @@ export function medir(d: DibujoCad, q: Consulta): Medida {
     }
     sueltos.push({ e, v });
   }
+
+  // Con los sombreados y lo demás, el sombreado que rellena un recinto que ya
+  // cuenta (el mismo contorno) no se cuenta otra vez.
+  let repetidos = 0;
+  if (conSombreados && q.sombreados === 'tambien') {
+    const recintos = sueltos.filter((s) => s.e.clase !== 'SOMBREADO');
+    const igual = (a: ElementoCad, b: ElementoCad) => {
+      const t = 1e-3 * Math.max(a.caja[2] - a.caja[0], a.caja[3] - a.caja[1]);
+      return (
+        a.caja.every((v, i) => Math.abs(v - b.caja[i]!) <= t) &&
+        Math.abs((a.area ?? 0) - (b.area ?? 0)) <= 0.01 * Math.max(a.area ?? 0, b.area ?? 0)
+      );
+    };
+    for (let i = sueltos.length - 1; i >= 0; i--) {
+      const s = sueltos[i]!;
+      if (s.e.clase === 'SOMBREADO' && recintos.some((r) => igual(r.e, s.e))) {
+        sueltos.splice(i, 1);
+        repetidos++;
+      }
+    }
+  }
+  if (repetidos)
+    avisos.push(
+      `${repetidos} sombreados rellenan un recinto que ya cuenta: no se han contado otra vez.`,
+    );
 
   // Agrupar, antes de repartir: con `grupo`, cada grupo de ese tamaño es UN
   // elemento, en su centro, que vale 1 (dos bases juntas, una base doble).
@@ -312,6 +343,10 @@ export interface CapaInventario {
   /** Polilíneas cerradas y círculos, y su área total, m². */
   cerradas: number;
   area: number;
+  /** Sombreados (HATCH) y su área sombreada, m². No cuentan en `cerradas` ni en
+   *  `trazos`: se miden con `sombreados` en la consulta. */
+  sombreados: number;
+  areaSombreada: number;
   inserciones: number;
   textos: number;
 }
@@ -362,7 +397,17 @@ export function inventario(d: DibujoCad, o: { hoja?: number; max?: number } = {}
     if (!c)
       capas.set(
         n,
-        (c = { capa: n, trazos: 0, longitud: 0, cerradas: 0, area: 0, inserciones: 0, textos: 0 }),
+        (c = {
+          capa: n,
+          trazos: 0,
+          longitud: 0,
+          cerradas: 0,
+          area: 0,
+          sombreados: 0,
+          areaSombreada: 0,
+          inserciones: 0,
+          textos: 0,
+        }),
       );
     return c;
   };
@@ -400,6 +445,11 @@ export function inventario(d: DibujoCad, o: { hoja?: number; max?: number } = {}
     // Lo de dentro de los bloques (el dibujo de cada símbolo) no es del inventario de capas.
     if (e.contenedor) continue;
     const c = capa(e.capa);
+    if (e.clase === 'SOMBREADO') {
+      c.sombreados++;
+      c.areaSombreada += (e.area ?? 0) * k * k;
+      continue;
+    }
     c.trazos++;
     c.longitud += (e.longitud ?? 0) * k;
     if (e.cerrada) {
@@ -414,8 +464,17 @@ export function inventario(d: DibujoCad, o: { hoja?: number; max?: number } = {}
       capa(t.capa).textos++;
     }
   const listaCapas = [...capas.values()]
-    .map((c) => ({ ...c, longitud: r2(c.longitud), area: r2(c.area) }))
-    .sort((a, b) => b.trazos + b.inserciones + b.textos - (a.trazos + a.inserciones + a.textos));
+    .map((c) => ({
+      ...c,
+      longitud: r2(c.longitud),
+      area: r2(c.area),
+      areaSombreada: r2(c.areaSombreada),
+    }))
+    .sort(
+      (a, b) =>
+        b.trazos + b.inserciones + b.textos + b.sombreados -
+        (a.trazos + a.inserciones + a.textos + a.sombreados),
+    );
   const listaBloques = [...bloques.values()]
     .map(({ caps, atr, ...b }) => ({
       ...b,

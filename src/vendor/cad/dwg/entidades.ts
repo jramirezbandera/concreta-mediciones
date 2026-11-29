@@ -541,9 +541,154 @@ export function traducir(v: Version, e: Entidad): Traducida {
       return r;
     }
 
+    case TIPO.HATCH:
+      sombreado(v, e, r);
+      return r;
+
     default:
       return r;
   }
+}
+
+/**
+ * HATCH: sus contornos, con los pares del DXF (91, 92, 93, 72…, 97, 75), hasta el estilo; el patrón
+ * y las semillas no se leen. Portado de ACadSharp (`readHatch`). Un contorno de aristas lleva
+ * siempre su 97 de puntos de ajuste en las splines (0 antes de 2010) y su 97 de objetos, para que
+ * el DXF y el DWG se lean igual.
+ */
+function sombreado(v: Version, e: Entidad, r: Pares): void {
+  const { d } = e.f;
+  const tv = () => e.f.tv();
+  if (v.r2004) {
+    d.BL(); // es degradado
+    d.BL(); // reservado
+    d.BD(); // ángulo del degradado
+    d.BD(); // desplazamiento
+    d.BL(); // de un color
+    d.BD(); // tinte
+    const nColores = d.cuenta(d.BL(), 8);
+    for (let i = 0; i < nColores; i++) {
+      d.BD(); // valor
+      // El color (CMC): índice, RGB, byte y, según el byte, su nombre y su libro.
+      d.BS();
+      d.BL();
+      const id = d.RC();
+      if (id & 1) tv();
+      if (id & 2) tv();
+    }
+    tv(); // nombre del degradado
+  }
+  const z = d.BD();
+  const normal = d.BD3();
+  const nombre = tv();
+  const solido = d.B();
+  const asociativo = d.B();
+  r.pt(10, [0, 0, z]);
+  r.extrusion(normal);
+  r.p(2, nombre);
+  r.p(70, solido);
+  r.p(71, asociativo);
+  const nCaminos = d.cuenta(d.BL(), 8);
+  r.p(91, nCaminos);
+  for (let i = 0; i < nCaminos; i++) {
+    const banderas = d.BL();
+    r.p(92, banderas);
+    if (!(banderas & 2)) {
+      const nAristas = d.cuenta(d.BL(), 8);
+      r.p(93, nAristas);
+      for (let j = 0; j < nAristas; j++) {
+        const tipo = d.RC();
+        r.p(72, tipo);
+        switch (tipo) {
+          case 1: {
+            const a = d.RD2();
+            const b = d.RD2();
+            r.p(10, a[0]);
+            r.p(20, a[1]);
+            r.p(11, b[0]);
+            r.p(21, b[1]);
+            break;
+          }
+          case 2: {
+            const c = d.RD2();
+            r.p(10, c[0]);
+            r.p(20, c[1]);
+            r.p(40, d.BD());
+            r.p(50, d.BD() * GRADOS);
+            r.p(51, d.BD() * GRADOS);
+            r.p(73, d.B());
+            break;
+          }
+          case 3: {
+            const c = d.RD2();
+            const eje = d.RD2();
+            r.p(10, c[0]);
+            r.p(20, c[1]);
+            r.p(11, eje[0]);
+            r.p(21, eje[1]);
+            r.p(40, d.BD());
+            r.p(50, d.BD() * GRADOS);
+            r.p(51, d.BD() * GRADOS);
+            r.p(73, d.B());
+            break;
+          }
+          case 4: {
+            r.p(94, d.BL());
+            const racional = d.B();
+            r.p(73, racional);
+            r.p(74, d.B());
+            const nNudos = d.cuenta(d.BL(), 2);
+            const nCtrl = d.cuenta(d.BL(), 4);
+            r.p(95, nNudos);
+            r.p(96, nCtrl);
+            for (let k = 0; k < nNudos; k++) r.p(40, d.BD());
+            for (let k = 0; k < nCtrl; k++) {
+              const p = d.RD2();
+              r.p(10, p[0]);
+              r.p(20, p[1]);
+              if (racional) r.p(42, d.BD());
+            }
+            let nAjuste = 0;
+            if (v.r2010) nAjuste = d.cuenta(d.BL(), 4);
+            r.p(97, nAjuste);
+            if (nAjuste > 0) {
+              for (let k = 0; k < nAjuste; k++) {
+                const p = d.RD2();
+                r.p(11, p[0]);
+                r.p(21, p[1]);
+              }
+              const t0 = d.RD2();
+              const t1 = d.RD2();
+              r.p(12, t0[0]);
+              r.p(22, t0[1]);
+              r.p(13, t1[0]);
+              r.p(23, t1[1]);
+            }
+            break;
+          }
+          default:
+            throw new ErrorDxf(`Un HATCH con una arista de tipo ${tipo}.`);
+        }
+      }
+    } else {
+      const conBulge = d.B();
+      const cerrada = d.B();
+      const nVertices = d.cuenta(d.BL(), 4);
+      r.p(72, conBulge);
+      r.p(73, cerrada);
+      r.p(93, nVertices);
+      for (let k = 0; k < nVertices; k++) {
+        const p = d.RD2();
+        r.p(10, p[0]);
+        r.p(20, p[1]);
+        if (conBulge) r.p(42, d.BD());
+      }
+    }
+    // Los objetos del contorno (sus handles van en el flujo de handles: no se leen).
+    r.p(97, d.BL());
+  }
+  r.p(75, d.BS());
+  r.p(76, d.BS());
 }
 
 /** TEXT y ATTRIB: lo común de los textos de una línea (DXF 10, 11, 40, 1, 50, 41, 51, 71, 72, 73 o 74). */

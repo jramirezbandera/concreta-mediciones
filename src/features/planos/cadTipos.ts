@@ -33,6 +33,10 @@ export interface ElegidoCad {
   capa: string;
   /** Un trazo que cierra: se puede medir su superficie. */
   cerrada: boolean;
+  /** Es un sombreado (un HATCH): solo tiene superficie y contorno. */
+  sombreado?: boolean;
+  /** En su capa hay sombreados en esta página. */
+  capaConSombreados?: boolean;
   /** El bloque que lo contiene ('' = está suelto en el dibujo). */
   contenedor: string;
 }

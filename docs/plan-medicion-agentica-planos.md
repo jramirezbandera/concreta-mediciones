@@ -542,7 +542,8 @@ Lo que no sale del plano, y queda para después:
 - **Los símbolos sin nombre y sin leyenda:** la leyenda de electricidad no trae sus
   textos, así que las tomas de TV, RJ45 y USB (bloques `A$C…`) no se pueden nombrar
   sin el técnico.
-- **Las superficies solo sombreadas** (el falso techo de un baño).
+- **Las superficies solo sombreadas** (el falso techo de un baño). **Hecho** (abajo,
+  «Los sombreados»).
 - **La carpintería solo como rótulos** («P2» ×6, «P2A» ×2): no hay bloques que contar,
   y contar etiquetas no es una medida, solo una comprobación.
 - **Los tabiques:** no hay capa de tabiques nuevos.
@@ -589,6 +590,38 @@ Lo que queda para después:
   cada vivienda): hoy las propone el agente o las marca el técnico.
 - **Certificar por zonas:** las líneas llevan su zona, pero la certificación no
   las agrupa.
+
+### Los sombreados (2026-11-29)
+
+La única diferencia con la medición real en la prueba de punta a punta: el falso techo
+registrable salía con 4,39 m² y el técnico midió 9,04, porque el baño de 1A solo está
+sombreado. El DWG trae 454 sombreados y no se leía ninguno. **No cambia el esquema.**
+
+- **El DWG** (`vendor/cad/dwg/entidades.ts`): el `HATCH` se traduce con sus contornos,
+  con los pares del DXF (portado de `readHatch` de ACadSharp). Es una divergencia del
+  vendor: está apuntada en `VENDOR.md` para llevarla a Concreta FEM.
+- **Los contornos** (`core/cadSombreado`): de polilínea (con arcos) o de aristas
+  (líneas, arcos, arcos de elipse y splines, encadenados por sus extremos). El área
+  sigue el estilo del sombreado: un contorno dentro de otro es un hueco, y uno dentro
+  del hueco vuelve a contar. Cada sombreado es un elemento más (`SOMBREADO`), con su
+  área y el perímetro de sus contornos.
+- **No cuentan si no se piden:** `sombreados: "solo" | "tambien"` en la consulta, solo
+  en el área y el perímetro. Así lo medido antes, y lo que repite `remedir`, no
+  cambia. Con `"tambien"`, el sombreado que rellena un recinto que ya cuenta (la misma
+  caja y la misma área) no se cuenta otra vez, y se avisa.
+- **El inventario** da por capa cuántos sombreados hay y su superficie, aparte de las
+  polilíneas cerradas.
+- **En el visor:** en Iguales se pincha por dentro de un sombreado, y si en la capa de
+  lo pinchado hay sombreados, «Con los sombreados» va marcado.
+- **En el DWG de la prueba:** se leen los 108 (454 contando los de los bloques), y la
+  capa `FALSO TECHO 2.7` de la hoja de falsos techos da 9,04 m² con `"tambien"`, lo
+  mismo que la medición real (4,39 sin ellos).
+
+Lo que queda para después:
+
+- **Pintarlos en el visor y en `plano_vista`:** se marcan cuando se miden, pero el
+  relleno no se dibuja.
+- **Llevar la lectura del DWG a Concreta FEM** y probarla con sus oráculos.
 
 ### Copiar las zonas a otra hoja (2026-11-28)
 

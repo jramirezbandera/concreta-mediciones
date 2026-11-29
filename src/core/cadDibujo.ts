@@ -21,13 +21,15 @@
    =========================================================================== */
 import type { Caja } from './cadConsulta';
 import { aplanarDxf, type DibujoDxf } from '../vendor/cad/dxf/aplanar';
+import { areaPerimetro, areaSombreada, contornosSombreado } from './cadSombreado';
 import { num, texto, tiene, type Bloque, type Dxf, type Entidad } from '../vendor/cad/dxf/lector';
 
 /* ---- tipos -------------------------------------------------------------- */
 
 export type { Caja };
 
-export type ClaseCad = 'INSERT' | 'LINE' | 'ARC' | 'CIRCLE' | 'POLILINEA';
+/** SOMBREADO: un HATCH. Solo se mide si la consulta lo pide (`sombreados`). */
+export type ClaseCad = 'INSERT' | 'LINE' | 'ARC' | 'CIRCLE' | 'POLILINEA' | 'SOMBREADO';
 
 export interface ElementoCad {
   /** Los handles de los INSERT que lo contienen y el suyo: «A96A0/1B3». */
@@ -49,11 +51,13 @@ export interface ElementoCad {
   /** INSERT: el nombre del bloque y sus atributos. */
   bloque?: string;
   atributos?: Record<string, string>;
-  /** Trazos: longitud y, si cierra, área. En unidades de dibujo. */
+  /** Trazos: longitud y, si cierra, área. En unidades de dibujo. Un sombreado:
+   *  el perímetro de sus contornos y su área sombreada (sin los huecos). */
   longitud?: number;
   cerrada?: boolean;
   area?: number;
-  /** POLILINEA cerrada: sus vértices (los arcos, en tramos), x0 y0 x1 y1… */
+  /** POLILINEA cerrada: sus vértices (los arcos, en tramos), x0 y0 x1 y1…
+   *  SOMBREADO: los de su contorno mayor. */
   pts?: number[];
   /** POLILINEA cerrada: es un rectángulo recto. */
   rect?: boolean;
@@ -539,6 +543,37 @@ function recorrer(
         });
         break;
       }
+      case 'HATCH': {
+        const cs = contornosSombreado(e);
+        if (!cs || !cs.contornos.length) {
+          out.noLeido.HATCH = (out.noLeido.HATCH ?? 0) + 1;
+          break;
+        }
+        const contornos = cs.contornos.map((c) =>
+          c.map(([x, y]) => {
+            const p = ap(ml, x, y);
+            verPunto(caja, p[0], p[1]);
+            return p;
+          }),
+        );
+        const area = areaSombreada(contornos, cs.estilo);
+        if (!(area > 0)) {
+          out.noLeido.HATCH = (out.noLeido.HATCH ?? 0) + 1;
+          break;
+        }
+        const medidas = contornos.map(areaPerimetro);
+        const mayor = contornos[medidas.reduce((m, x, i) => (x.area > medidas[m]!.area ? i : m), 0)]!;
+        const pts = mayor.flat();
+        poner({
+          clase: 'SOMBREADO',
+          longitud: medidas.reduce((s2, x) => s2 + x.perimetro, 0),
+          cerrada: true,
+          area,
+          pts,
+          ...(out.trazos ? { trazo: [...pts, pts[0]!, pts[1]!] } : {}),
+        });
+        break;
+      }
       case 'INSERT': {
         const nombre = texto(e, 2);
         const b: Bloque | undefined = dxf.bloques.get(nombre);
@@ -878,7 +913,7 @@ export function leerDibujo(
     );
   if (out.noLeido.HATCH)
     avisos.push(
-      `${out.noLeido.HATCH} sombreados sin leer: una superficie que solo esté sombreada no se mide.`,
+      `${out.noLeido.HATCH} sombreados sin contorno legible: si alguno es una superficie que solo está sombreada, no se mide.`,
     );
   if (!hojas.length)
     avisos.push('No se han encontrado los marcos de las hojas: di la zona con «dentro».');

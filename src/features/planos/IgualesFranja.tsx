@@ -147,6 +147,24 @@ export function IgualesFranja({
             Una línea por recinto
           </label>
         )}
+        {(op.que === 'area' || op.que === 'perimetro') && el.capaConSombreados && (
+          <label
+            className={styles.igualesCasilla}
+            title={
+              el.sombreado
+                ? 'Lo pinchado es un sombreado: cuenta siempre'
+                : 'Las superficies que solo están sombreadas en esta capa. El sombreado que rellena un recinto no se cuenta dos veces'
+            }
+          >
+            <input
+              type="checkbox"
+              checked={op.sombreados || !!el.sombreado}
+              disabled={!!el.sombreado}
+              onChange={(e) => onOp({ sombreados: e.target.checked })}
+            />
+            Con los sombreados
+          </label>
+        )}
         {aviso && <span className={`${styles.previa} ${styles.previaMotivo}`}>{aviso}</span>}
       </div>
       <div className={styles.igualesFila}>

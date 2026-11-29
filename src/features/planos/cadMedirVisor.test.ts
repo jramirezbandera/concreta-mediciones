@@ -10,6 +10,7 @@ import {
   inserto,
   linea,
   rectangulo,
+  sombreado,
   texto,
 } from '../../test/dxfPrueba';
 import { abrirCad } from './cadDoc';
@@ -193,6 +194,36 @@ describe('lo que hay bajo un clic', () => {
     const med = d.medir((l as { consulta: Parameters<typeof d.medir>[0] }).consulta, 'elemento');
     expect(med).toMatchObject({ que: 'area', cantidad: 12, elementos: 1, desglose: 'elemento' });
     expect(med.partes[0]).toMatchObject({ parte: { por: 'elemento' }, cantidad: 12 });
+  });
+
+  it('un sombreado: se pincha por dentro y cuenta con los recintos de su capa', () => {
+    // Un recinto de falso techo dibujado y sombreado, y un baño solo sombreado.
+    const t = doc([
+      rectangulo('FT', 2, 2, 6, 5),
+      sombreado('FT', [{ poli: [[2, 2], [6, 2], [6, 5], [2, 5]] }]),
+      sombreado('FT', [{ poli: [[10, 2], [12, 2], [12, 4], [10, 4]] }]),
+    ]);
+    // En el borde común gana el recinto; dentro del baño, lejos de toda línea, el sombreado.
+    expect(t.elementoEn(1, pg(4, 2.05), R)).toMatchObject({ clase: 'trazo', capaConSombreados: true });
+    expect(t.elementoEn(1, pg(4, 2.05), R)!.sombreado).toBeUndefined();
+    const el = t.elementoEn(1, pg(11, 3), R)!;
+    expect(el).toMatchObject({ clase: 'trazo', capa: 'FT', cerrada: true, sombreado: true });
+    expect(quesDe(el)).toEqual(['area', 'perimetro']);
+    const e0 = elegir(igualesInicial(true), el, 'sup');
+    expect(e0.op).toMatchObject({ que: 'area', sombreados: true });
+    const l = leerConsulta(consultaDe(el, e0.op, 1, null));
+    expect(l.ok && l.consulta).toEqual({ que: 'area', capa: ['FT'], sombreados: 'tambien', hoja: [1] });
+    const med = t.medir((l as { consulta: Parameters<typeof t.medir>[0] }).consulta, 'total');
+    expect(med).toMatchObject({ cantidad: 16, elementos: 2 });
+    // Pinchado el recinto, también cuentan (su capa tiene sombreados); sin la casilla, no.
+    const rec = t.elementoEn(1, pg(4, 2.05), R)!;
+    const op = elegir(igualesInicial(true), rec, 'sup').op;
+    expect(op.sombreados).toBe(true);
+    const sin = leerConsulta(consultaDe(rec, { ...op, sombreados: false }, 1, null));
+    expect(sin.ok && t.medir(sin.consulta, 'total').cantidad).toBe(12);
+    // Lo pinchado, si es un sombreado, cuenta siempre.
+    const siempre = leerConsulta(consultaDe(el, { ...e0.op, sombreados: false }, 1, null));
+    expect(siempre.ok && siempre.consulta.sombreados).toBe('tambien');
   });
 
   it('lo de una capa oculta no se pincha', () => {

@@ -64,6 +64,63 @@ export const rectangulo = (capa: string, x0: number, y0: number, x1: number, y1:
     true,
   );
 
+/** Una arista del contorno de un HATCH, con sus pares (desde el 72). */
+export type AristaPrueba =
+  | { linea: [number, number, number, number] }
+  | { arco: [number, number, number, number, number]; ccw?: boolean }
+  | { elipse: [number, number, number, number, number, number, number]; ccw?: boolean };
+
+/** Un contorno: una polilínea ([x, y] o [x, y, bulge]) o unas aristas. */
+export type ContornoPrueba = { poli: readonly (readonly number[])[]; banderas?: number } | { aristas: AristaPrueba[]; banderas?: number };
+
+/** Un HATCH, como lo escribe AutoCAD: el punto de elevación, el patrón, sus contornos y el estilo. */
+export const sombreado = (capa: string, contornos: ContornoPrueba[], estilo = 0, patronNombre = 'SOLID') =>
+  ent('HATCH', capa, [
+    [10, 0],
+    [20, 0],
+    [30, 0],
+    [210, 0],
+    [220, 0],
+    [230, 1],
+    [2, patronNombre],
+    [70, patronNombre === 'SOLID' ? 1 : 0],
+    [71, 0],
+    [91, contornos.length],
+    ...contornos.flatMap((c): Par[] => {
+      if ('poli' in c) {
+        const conBulge = c.poli.some((v) => v[2]);
+        return [
+          [92, (c.banderas ?? 1) | 2],
+          [72, conBulge ? 1 : 0],
+          [73, 1],
+          [93, c.poli.length],
+          ...c.poli.flatMap((v): Par[] => [[10, v[0]!], [20, v[1]!], ...(conBulge ? ([[42, v[2] ?? 0]] as Par[]) : [])]),
+          [97, 0],
+        ];
+      }
+      return [
+        [92, c.banderas ?? 1],
+        [93, c.aristas.length],
+        ...c.aristas.flatMap((a): Par[] => {
+          if ('linea' in a) {
+            const [x0, y0, x1, y1] = a.linea;
+            return [[72, 1], [10, x0], [20, y0], [11, x1], [21, y1]];
+          }
+          if ('arco' in a) {
+            const [x, y, r, a0, a1] = a.arco;
+            return [[72, 2], [10, x], [20, y], [40, r], [50, a0], [51, a1], [73, a.ccw === false ? 0 : 1]];
+          }
+          const [x, y, mx, my, razon, a0, a1] = a.elipse;
+          return [[72, 3], [10, x], [20, y], [11, mx], [21, my], [40, razon], [50, a0], [51, a1], [73, a.ccw === false ? 0 : 1]];
+        }),
+        [97, 0],
+      ];
+    }),
+    [75, estilo],
+    [76, 1],
+    [98, 0],
+  ]);
+
 export const texto = (capa: string, x: number, y: number, altura: number, s: string) =>
   ent('TEXT', capa, [
     [10, x],

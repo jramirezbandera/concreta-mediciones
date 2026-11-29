@@ -131,6 +131,7 @@ Cuando el técnico dé las mediciones por buenas, ofrécele apuntar la obra en e
 
 Se comprueban siempre:
 
+- **Una superficie que solo está sombreada** (el falso techo de un baño) no tiene polilínea: no sale sin `"sombreados"`. Si una capa de superficies trae sombreados en el inventario, mide la fila con `"sombreados": "tambien"`.
 - **La leyenda y el cajetín** traen un símbolo de cada tipo y una muestra de cada superficie. Se dejan fuera con `fuera` o acotando con `dentro`.
 - **`enBloques`** es lo que casa con la consulta pero está dentro de otro bloque, y no está contado. Mira qué bloque es: la leyenda, o una planta pegada como bloque. Si es de la obra, repite con `contenedores`.
 - **Entidades duplicadas,** una encima de otra: dos enchufes en el mismo punto. `agrupar` con una distancia pequeña los delata.

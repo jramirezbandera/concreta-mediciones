@@ -33,7 +33,14 @@ import { leerPlanoCad, leerPlanoConGeometria, planosEnCarpeta } from './planosCa
 import { ficheroDeFila, remedirObra } from './medirEnPlano';
 import { ANCHO_VISTA, vistaDePlano } from './planoVista';
 import { cuentaPlan, resumenFila } from '../core/planMedicion';
-import { A_METROS, UNIDADES_DIBUJO, problemaGrupo, type UnidadDibujo } from '../core/cadConsulta';
+import {
+  A_METROS,
+  SOMBREADOS,
+  UNIDADES_DIBUJO,
+  problemaGrupo,
+  type Sombreados,
+  type UnidadDibujo,
+} from '../core/cadConsulta';
 import { QUE_MEDIR, buscarTextos, inventario, medir, type Consulta, type QueMedir } from '../core/cadMedir';
 import type { Caja } from '../core/cadDibujo';
 import { aprenderDeObra, olvidarEntradas } from '../core/diccionarioOficina';
@@ -305,6 +312,20 @@ function abrirNavegador(url: string): void {
 }
 
 const RESUMEN_OPS = TODAS_LAS_OPS.join(', ');
+
+const SOMBREADOS_ARG: Esquema = {
+  type: 'string',
+  enum: [...SOMBREADOS],
+  description:
+    'Área y perímetro: los sombreados (HATCH), que si no no cuentan. "solo": solo ellos (una superficie que solo está sombreada, como el falso techo de un baño); "tambien": ellos y los recintos, sin contar dos veces el sombreado que rellena un recinto.',
+};
+function sombreadosArg(a: Args): Sombreados | undefined {
+  const v = textoArg(a, 'sombreados', true);
+  if (v === undefined) return undefined;
+  if (!(SOMBREADOS as readonly string[]).includes(v))
+    throw new Fallo('argumentos', '«sombreados» es "solo" o "tambien"');
+  return v as Sombreados;
+}
 
 const AGRUPAR: Esquema = {
   type: 'number',
@@ -776,7 +797,7 @@ export const ORDENES: Orden[] = [
   {
     nombre: 'plano_inventario',
     descripcion:
-      'Qué hay en un plano DWG o DXF, para decidir qué medir: sus unidades, sus hojas (cada marco con su título), sus capas (trazos, longitud, recintos cerrados y su área, bloques y textos) y sus bloques (cuántas veces está cada uno, en qué hojas y capas, su tamaño y dónde hay uno). Carga solo las referencias externas que estén en su carpeta. ' +
+      'Qué hay en un plano DWG o DXF, para decidir qué medir: sus unidades, sus hojas (cada marco con su título), sus capas (trazos, longitud, recintos cerrados y su área, sombreados y su área, bloques y textos) y sus bloques (cuántas veces está cada uno, en qué hojas y capas, su tamaño y dónde hay uno). Carga solo las referencias externas que estén en su carpeta. ' +
       'Las posiciones y las cajas van en coordenadas del dibujo; las longitudes y las áreas, en m y m². Con muchas capas o bloques, pide una hoja.',
     entrada: obj(
       {
@@ -853,7 +874,7 @@ export const ORDENES: Orden[] = [
   {
     nombre: 'medir',
     descripcion:
-      'Cuenta o mide sobre un plano DWG o DXF, sin escribir nada en la obra. «que» es recuento (bloques), longitud (líneas, arcos y polilíneas), area o perimetro (polilíneas cerradas y círculos). Se acota por capa, bloque, hoja y zona. ' +
+      'Cuenta o mide sobre un plano DWG o DXF, sin escribir nada en la obra. «que» es recuento (bloques), longitud (líneas, arcos y polilíneas), area o perimetro (polilíneas cerradas y círculos; los sombreados, con «sombreados»). Se acota por capa, bloque, hoja y zona. ' +
       'Da la cantidad (ud, m o m²), su reparto por hoja y por capa o bloque, y cada elemento con su posición; en las áreas, el nombre y la superficie escritos dentro del recinto. ' +
       'Lo que está dentro de otros bloques (la leyenda, una planta pegada como bloque) NO se cuenta: sale aparte en «enBloques», y entra con «contenedores». ' +
       'Sirve para mirar antes de escribir: las líneas las escribe la operación medir_en_plano de editar, con la misma consulta. ' +
@@ -882,6 +903,7 @@ export const ORDENES: Orden[] = [
         grupo: GRUPO,
         areaMin: { type: 'number', minimum: 0, description: 'Área: solo los recintos de al menos estos m².' },
         areaMax: { type: 'number', minimum: 0, description: 'Área: solo los recintos de hasta estos m².' },
+        sombreados: SOMBREADOS_ARG,
         unidades: UNIDADES,
         max: {
           type: 'integer',
@@ -911,6 +933,7 @@ export const ORDENES: Orden[] = [
         grupo: entero(a, 'grupo'),
         areaMin: numero(a, 'areaMin'),
         areaMax: numero(a, 'areaMax'),
+        sombreados: sombreadosArg(a),
         max: entero(a, 'max'),
       };
       // `agrupar` solo informa del reparto por tamaños; con `grupo`, mide.
@@ -1088,6 +1111,7 @@ export const ORDENES: Orden[] = [
       grupo: GRUPO,
       areaMin: { type: 'number', minimum: 0, description: 'Área: solo los recintos de al menos estos m².' },
       areaMax: { type: 'number', minimum: 0, description: 'Área: solo los recintos de hasta estos m².' },
+        sombreados: SOMBREADOS_ARG,
       unidades: UNIDADES,
       verHoja: { type: 'integer', minimum: 1, description: 'Encuadrar esta hoja.' },
       verZona: CAJA('Encuadrar este rectángulo (para acercarse a un detalle).'),
@@ -1144,6 +1168,7 @@ export const ORDENES: Orden[] = [
               grupo: entero(a, 'grupo'),
               areaMin: numero(a, 'areaMin'),
               areaMax: numero(a, 'areaMax'),
+        sombreados: sombreadosArg(a),
             }).filter(([, v]) => v !== undefined),
           ) as unknown as Consulta;
           if (consulta.grupo !== undefined || consulta.agrupar !== undefined) {

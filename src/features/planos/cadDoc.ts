@@ -14,7 +14,13 @@
      fichero adjunto. Se avisa de las que faltan.
    =========================================================================== */
 import { A_METROS, UNIDADES_DIBUJO } from '../../core/cadConsulta';
-import { fundirXrefs, leerDibujo, type DibujoCad, type ElementoCad } from '../../core/cadDibujo';
+import {
+  dentroDePoligono,
+  fundirXrefs,
+  leerDibujo,
+  type DibujoCad,
+  type ElementoCad,
+} from '../../core/cadDibujo';
 import { partesDe } from '../../core/cadLineas';
 import { medir } from '../../core/cadMedir';
 import { aDibujo, aPagina, mPorPunto, paginasCad, type PaginaCad } from '../../core/cadPagina';
@@ -339,9 +345,23 @@ export function abrirCad(datos: ArrayBuffer): DocCad {
           }
         } else if (e.trazo) {
           const d = distanciaATrazo(e.trazo, x, y);
-          if (d <= dTrazo) {
+          // El borde de un sombreado suele ser el de su recinto: a igual distancia, el recinto.
+          if (e.clase === 'SOMBREADO' ? d < dTrazo : d <= dTrazo) {
             trazo = e;
             dTrazo = d;
+          }
+        }
+      }
+      // Lejos de toda línea, dentro de un sombreado: el sombreado (el más pequeño que lo tenga).
+      if (!simbolo && !trazo) {
+        let aSombreado = Infinity;
+        for (const e of lista) {
+          if (e.clase !== 'SOMBREADO' || !e.pts || capasOcultas.has(e.capa)) continue;
+          const b = e.caja;
+          if (x < b[0] || x > b[2] || y < b[1] || y > b[3]) continue;
+          if (dentroDePoligono(e.pts, x, y) && (e.area ?? Infinity) < aSombreado) {
+            trazo = e;
+            aSombreado = e.area ?? Infinity;
           }
         }
       }
@@ -359,9 +379,13 @@ export function abrirCad(datos: ArrayBuffer): DocCad {
       // muro, y quien lo pincha quiere el enchufe. El muro se pincha en otro tramo.
       const hit = simbolo ? exterior(simbolo) : trazo ? exterior(trazo) : null;
       if (!hit) return null;
+      const conSombreados =
+        hit.clase !== 'INSERT' && lista.some((e) => e.clase === 'SOMBREADO' && e.capa === hit.capa);
       return {
         id: hit.id,
         clase: hit.clase === 'INSERT' ? 'bloque' : 'trazo',
+        ...(hit.clase === 'SOMBREADO' ? { sombreado: true } : {}),
+        ...(conSombreados ? { capaConSombreados: true } : {}),
         ...(hit.bloque !== undefined ? { bloque: hit.bloque } : {}),
         capa: hit.capa,
         cerrada: hit.clase !== 'INSERT' && !!hit.cerrada,

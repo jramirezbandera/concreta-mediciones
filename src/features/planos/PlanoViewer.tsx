@@ -665,7 +665,7 @@ export function PlanoViewer({
     }
     const el = docCad.elementoEn(pagina, p, RADIO_IMAN / px);
     if (!el) {
-      avisar('Ahí no hay nada que medir: pincha un símbolo o una línea del dibujo.', 'info');
+      avisar('Ahí no hay nada que medir: pincha un símbolo, una línea o un sombreado del dibujo.', 'info');
       return;
     }
     setIguales(elegir(iguales, el, partida ? medFormaDe(partida) : null));

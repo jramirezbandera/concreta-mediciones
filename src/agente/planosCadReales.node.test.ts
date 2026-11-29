@@ -98,4 +98,26 @@ describe.skipIf(!existsSync(CARPETA))('planos CAD reales (ej mediciones/)', () =
     const inv = inventario(d, { hoja: elec!.n });
     expect(inv.bloques.find((b) => b.bloque === 'ENCH16')).toMatchObject({ n: 31, enBloques: 1 });
   });
+
+  it('los sombreados se leen todos, y el falso techo solo sombreado da el de la medición real', () => {
+    const d = conSutil();
+    if (!d) return;
+    // Ninguno sin contorno.
+    expect(d.noLeido.HATCH ?? 0).toBe(0);
+    expect(d.elementos.filter((e) => e.clase === 'SOMBREADO').length).toBeGreaterThan(100);
+    const techos = d.hojas.find((h) => h.titulo.some((t) => /FALSOS TECHOS/.test(t)));
+    expect(techos).toBeDefined();
+    // El registrable: un baño con su polilínea y otro solo sombreado. Fuera queda la muestra de la
+    // leyenda, a la derecha de la hoja.
+    const leyenda: [number, number, number, number] = [
+      techos!.caja[2] - 12,
+      techos!.caja[1],
+      techos!.caja[2],
+      techos!.caja[3],
+    ];
+    const q = { que: 'area' as const, capa: ['FALSO TECHO 2.7'], hoja: [techos!.n], fuera: [leyenda] };
+    expect(medir(d, q).cantidad).toBe(4.39);
+    expect(medir(d, { ...q, sombreados: 'tambien' }).cantidad).toBe(9.04);
+    expect(medir(d, { ...q, sombreados: 'solo' }).cantidad).toBe(9.04);
+  });
 });

@@ -31,6 +31,8 @@ export interface OpcionesIguales {
   soloCapa: boolean;
   /** Recintos: una línea por cada uno, con su nombre. */
   porElemento: boolean;
+  /** Superficie y contorno: con los sombreados de la capa (lo pinchado, si es uno, siempre). */
+  sombreados: boolean;
 }
 
 export interface EstadoIguales {
@@ -46,7 +48,13 @@ export interface EstadoIguales {
 
 export const igualesInicial = (hayHojas: boolean): EstadoIguales => ({
   elegido: null,
-  op: { que: 'recuento', ambito: hayHojas ? 'hoja' : 'todo', soloCapa: false, porElemento: true },
+  op: {
+    que: 'recuento',
+    ambito: hayHojas ? 'hoja' : 'todo',
+    soloCapa: false,
+    porElemento: true,
+    sombreados: false,
+  },
   zona: null,
   marcando: null,
   texto: '',
@@ -70,6 +78,7 @@ export const NOMBRE_QUE: Record<QueMedir, string> = {
 /** Lo que se puede medir de lo pinchado. */
 export function quesDe(el: ElegidoCad): QueMedir[] {
   if (el.clase === 'bloque') return ['recuento'];
+  if (el.sombreado) return ['area', 'perimetro'];
   return el.cerrada ? ['longitud', 'area', 'perimetro'] : ['longitud'];
 }
 
@@ -77,6 +86,7 @@ export function quesDe(el: ElegidoCad): QueMedir[] {
 export function queInicial(el: ElegidoCad, forma: MedForma | null): QueMedir {
   if (el.clase === 'bloque') return 'recuento';
   if (el.cerrada && forma && TABLA_MEDIDA.superficie[forma].encaja !== false) return 'area';
+  if (el.sombreado) return forma && TABLA_MEDIDA.superficie[forma].encaja === false ? 'perimetro' : 'area';
   return 'longitud';
 }
 
@@ -85,7 +95,9 @@ export function elegir(e: EstadoIguales, el: ElegidoCad, forma: MedForma | null)
   return {
     ...e,
     elegido: el,
-    op: { ...e.op, que: queInicial(el, forma), soloCapa: false },
+    // Si en su capa hay sombreados, cuentan: una superficie que solo está sombreada
+    // (el falso techo de un baño) es de las mismas.
+    op: { ...e.op, que: queInicial(el, forma), soloCapa: false, sombreados: !!el.capaConSombreados },
     marcando: null,
     texto: el.clase === 'bloque' ? (el.bloque ?? '') : el.capa,
   };
@@ -104,6 +116,9 @@ export function consultaDe(
     que: op.que,
     ...(el.clase === 'bloque' ? { bloque: [el.bloque ?? ''] } : {}),
     ...(el.clase === 'trazo' || op.soloCapa ? { capa: [el.capa] } : {}),
+    ...((op.que === 'area' || op.que === 'perimetro') && (op.sombreados || el.sombreado)
+      ? { sombreados: 'tambien' as const }
+      : {}),
     ...(op.ambito === 'hoja' && hoja !== null ? { hoja: [hoja] } : {}),
     ...(op.ambito === 'zona' && dentro ? { dentro } : {}),
     // Lo de dentro de un bloque (una planta pegada como bloque) solo cuenta si se pide.

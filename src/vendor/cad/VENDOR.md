@@ -27,12 +27,15 @@ grupo, valor) sin interpretar. `aplanarDxf` saca de ahí la geometría y los tex
 
 ## Divergencias respecto al origen
 
-- Ninguna.
+- `dwg/entidades.ts`: el `HATCH` se traduce con sus contornos (`sombreado`, portado de
+  `readHatch` de ACadSharp, el mismo commit), hasta el estilo (75 y 76); el patrón y las
+  semillas no se leen. Hecho aquí el 2026-11-29: falta llevarlo a Concreta FEM y probarlo
+  con sus oráculos. `aplanar.ts` sigue sin dibujarlos; los mide `core/cadSombreado`.
 
 ## Lo que el lector no lee (y `cadDibujo` avisa)
 
 - El espacio papel.
-- La geometría de los sombreados (`HATCH`) en DWG: solo se cuenta el tipo.
+- El patrón y las semillas de los sombreados (`HATCH`) en DWG; sus contornos sí.
 - Los datos extendidos: un bloque dinámico sale con su nombre anónimo (`*U12`).
 - Las referencias externas: el bloque falta. `cadDibujo.fundirXrefs` las carga del
   fichero de al lado.

@@ -111,7 +111,7 @@ describe('longitudes y áreas', () => {
     expect(d.elementos[0]!.longitud).toBeCloseTo(Math.PI * 0.5, 9);
   });
 
-  it('lo que no se mide se cuenta por tipo, y los sombreados se avisan', () => {
+  it('lo que no se mide se cuenta por tipo, y los sombreados sin contorno se avisan', () => {
     const d = leer([
       {
         pares: [
@@ -130,7 +130,7 @@ describe('longitudes y áreas', () => {
       linea('T', 0, 0, 1, 0),
     ]);
     expect(d.noLeido).toEqual({ HATCH: 1, SPLINE: 1 });
-    expect(d.avisos.join(' ')).toContain('1 sombreados sin leer');
+    expect(d.avisos.join(' ')).toContain('1 sombreados sin contorno legible');
   });
 });
 

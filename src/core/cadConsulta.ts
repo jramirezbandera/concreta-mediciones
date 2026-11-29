@@ -18,6 +18,8 @@
 export type Caja = [number, number, number, number];
 
 export type QueMedir = 'recuento' | 'longitud' | 'area' | 'perimetro';
+export const SOMBREADOS = ['solo', 'tambien'] as const;
+export type Sombreados = (typeof SOMBREADOS)[number];
 export const QUE_MEDIR: readonly QueMedir[] = ['recuento', 'longitud', 'area', 'perimetro'];
 
 export const UNIDADES_DIBUJO = ['m', 'cm', 'mm'] as const;
@@ -47,6 +49,10 @@ export interface Consulta {
   /** Recuento, con `agrupar`: solo los grupos de exactamente tantos, y cada grupo
    *  cuenta 1 (dos bases juntas son una base doble). Sin él, `agrupar` solo informa. */
   grupo?: number;
+  /** Área y perímetro: los sombreados (HATCH), que si no no cuentan. 'solo': solo
+   *  ellos (una superficie que solo está sombreada); 'tambien': ellos y los
+   *  recintos, sin contar dos veces el sombreado que rellena un recinto. */
+  sombreados?: Sombreados;
   /** Área: solo los recintos entre estos m². */
   areaMin?: number;
   areaMax?: number;
@@ -91,6 +97,7 @@ const CAMPOS = [
   'grupo',
   'areaMin',
   'areaMax',
+  'sombreados',
 ] as const;
 
 type Obj = Record<string, unknown>;
@@ -218,6 +225,15 @@ export function leerConsulta(raw: unknown): LecturaConsulta {
     const max = positivo(raw, 'areaMax');
     if (min !== undefined) c.areaMin = min;
     if (max !== undefined) c.areaMax = max;
+    if (raw.sombreados !== undefined && raw.sombreados !== null) {
+      if (!(SOMBREADOS as readonly unknown[]).includes(raw.sombreados))
+        throw new Mal(
+          '«sombreados» es "solo" (solo los sombreados) o "tambien" (ellos y los recintos)',
+        );
+      if (que !== 'area' && que !== 'perimetro')
+        throw new Mal('«sombreados» solo vale para el área y el perímetro');
+      c.sombreados = raw.sombreados as Sombreados;
+    }
     return { ok: true, consulta: c };
   } catch (e) {
     if (e instanceof Mal) return { ok: false, mensaje: e.message };
@@ -243,6 +259,8 @@ export function describirConsulta(c: Consulta): string {
         : `en grupos de ${c.grupo} (a menos de ${String(c.agrupar).replace('.', ',')} m)`,
     );
   if (c.capa?.length) bits.push(`capa ${c.capa.join(', ')}`);
+  if (c.sombreados === 'solo') bits.push('sombreados');
+  else if (c.sombreados === 'tambien') bits.push('con los sombreados');
   if (c.hoja?.length) bits.push(`hoja ${c.hoja.join(', ')}`);
   if (c.zona) bits.push(`en «${c.zona}»`);
   else if (c.dentro) bits.push('dentro de un rectángulo');
