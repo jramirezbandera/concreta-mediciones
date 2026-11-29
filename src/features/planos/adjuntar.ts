@@ -47,12 +47,13 @@ import { flushPending } from '../../persist/sync';
 import { conCandado } from '../../persist/tabLock';
 import { TOPES_ZIP } from '../../persist/transfer';
 import { useObraStore } from '../../store';
-import { nextCalRev, nextPlanoId } from '../../store/base';
+import { nextPlanoId } from '../../store/base';
 import { textoResultado } from '../../store/motivos';
 import { usePlanoUiStore } from '../../store/planoUiStore';
 import { esDocCad } from './cadTipos';
 import { motorDe } from './motor';
 import { ErrorPdf, type DocPdf } from './pdfTipos';
+import { avisoReferencias, escalasDelDibujo, referenciasDeLaObra } from './referencias';
 
 export type FaseAdjuntar = 'leyendo' | 'huella' | 'abriendo' | 'guardando';
 
@@ -186,19 +187,15 @@ interface DatosCad {
 
 function datosCad(doc: DocPdf, nombre: string): DatosCad | null {
   if (!esDocCad(doc)) return null;
-  const at = new Date().toISOString();
   const es = doc.escalas();
-  const escalas: Record<number, Escala> = {};
-  es?.forEach((e, i) => {
-    escalas[i + 1] = { rev: nextCalRev(), mPorUnidad: e.mPorUnidad, n: e.n, at };
-  });
+  const escalas = escalasDelDibujo(doc);
   const avisos: string[] = [];
   const u = doc.unidades();
   if (!es)
     avisos.push(
       `No se sabe con seguridad en qué unidades está dibujado «${nombre}» (${u.unidad}, ${u.motivo}): calibra cada hoja con una medida que conozcas antes de medir.`,
     );
-  const falta = doc.avisos().find((a) => a.startsWith('Falta la referencia externa'));
+  const falta = avisoReferencias(doc);
   if (falta) avisos.push(falta);
   return { escalas, ...(avisos.length ? { aviso: avisos.join(' ') } : {}) };
 }
@@ -228,6 +225,8 @@ async function abrirPdf<T>(
   try {
     doc = await motorDe(tipoDePlano(fichero)).abrir(bytes.slice(0), {
       signal: new AbortController().signal,
+      // Un dibujo CAD, con las referencias externas que ya estén en la obra.
+      ...(fichero === 'pdf' ? {} : { referencia: referenciasDeLaObra(nombre) }),
     });
   } catch (e) {
     const tipo = e instanceof ErrorPdf ? e.tipo : 'danado';

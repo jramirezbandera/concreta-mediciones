@@ -714,6 +714,16 @@ export interface ObraState extends ObraData {
     paginas: number;
     expect: ExpectDoc & { huella: string };
   }) => MedResult;
+  /** Un dibujo CAD que se lee ahora con otras hojas (ha llegado, o falta, una
+   *  referencia externa): sus páginas y sus escalas pasan a ser las de ahora, y sus
+   *  zonas, a la hoja donde caen. `has-lines` si tiene líneas medidas a mano. */
+  releerPlanoCad: (a: {
+    planoId: string;
+    paginas: number;
+    escalas: Record<number, Escala>;
+    hojasDeZonas: Record<string, number>;
+    expect: ExpectDoc & { huella: string };
+  }) => MedResult;
   /** Rótulo corto de una página («P1»); vacío lo quita. */
   setPlanoPageLabel: (a: { planoId: string; pagina: number; etiqueta: string; expect: ExpectDoc }) => MedResult;
   /** Calibración nueva de una página. `has-lines` si ya tiene líneas medidas con escala. */

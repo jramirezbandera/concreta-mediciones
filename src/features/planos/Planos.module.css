@@ -1611,6 +1611,23 @@ button.qmPorRevisar {
   min-width: 0;
   color: var(--text-primary);
 }
+.revisionHojas {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-4) var(--sp-6);
+  color: var(--text-secondary);
+  font-size: var(--fs-caption);
+}
+.revisionHojas button.chip {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+}
+.revisionHojas button.revisionHojaActual {
+  background: var(--accent);
+  color: var(--on-accent);
+}
 .revisionAcciones {
   display: flex;
   flex-wrap: wrap;

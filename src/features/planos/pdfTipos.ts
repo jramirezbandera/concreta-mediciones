@@ -56,9 +56,17 @@ export interface DocPdf {
   cerrar(): void;
 }
 
+/** Los bytes de una referencia externa de un dibujo CAD, por su nombre
+ *  («00-BASES»); nada si no está. */
+export type CargarReferencia = (nombre: string) => Promise<ArrayBuffer | undefined>;
+
 export interface PdfAdapter {
-  /** Se queda con el buffer (pdf.js lo transfiere al worker). */
-  abrir(datos: ArrayBuffer, opts: { signal: AbortSignal }): Promise<DocPdf>;
+  /** Se queda con el buffer (pdf.js lo transfiere al worker). `referencia`: solo
+   *  para un dibujo CAD, de dónde salen sus referencias externas. */
+  abrir(
+    datos: ArrayBuffer,
+    opts: { signal: AbortSignal; referencia?: CargarReferencia },
+  ): Promise<DocPdf>;
 }
 
 export type TipoErrorPdf = 'contrasena' | 'danado' | 'vacio' | 'cancelado' | 'worker';

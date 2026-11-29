@@ -18,7 +18,7 @@ export function __setMotorPdfForTests(a: PdfAdapter | null): void {
 
 /** El motor de los dibujos CAD. Cumple el mismo contrato; lo que da es un `DocCad`. */
 export const motorCad: PdfAdapter = {
-  async abrir(datos, { signal }) {
+  async abrir(datos, { signal, referencia }) {
     let m: typeof import('./cadDoc');
     try {
       m = await import('./cadDoc');
@@ -26,7 +26,13 @@ export const motorCad: PdfAdapter = {
       throw new ErrorPdf('worker', (e as Error)?.message);
     }
     if (signal.aborted) throw new ErrorPdf('cancelado');
-    return m.abrirCad(datos);
+    if (!referencia) return m.abrirCad(datos);
+    const doc = await m.abrirCadConReferencias(datos, referencia);
+    if (signal.aborted) {
+      doc.cerrar();
+      throw new ErrorPdf('cancelado');
+    }
+    return doc;
   },
 };
 

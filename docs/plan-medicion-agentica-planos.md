@@ -670,7 +670,45 @@ Lo que no sale del plano, y queda para después:
 - **El césped artificial** (63 m²) no es el sombreado de arena (18,55 m²).
 - **La aprobación y la revisión, en la app:** esta vez se aprobó por el store. Las
   marcas de lo contado por rótulo están probadas en el visor con un dibujo de prueba,
-  no con esta obra abierta en la app.
+  no con esta obra abierta en la app. **Hecho** (abajo, «Camelias en la app»).
+
+### Camelias en la app (2026-11-29)
+
+La misma obra, ahora con la app en medio: el plan propuesto con el MCP empaquetado
+(sin aprobar), la obra abierta en carpeta, los DWG adjuntos en el visor, las 10 filas
+aprobadas en «Qué medir», medidas con `medir_fila` y las 16 líneas revisadas con «N por
+revisar» y dadas por buenas. Mismas cantidades que por el store (13.332,82 €).
+
+Lo que salió y se corrigió:
+
+- **El visor no cargaba las referencias externas,** y en esta obra las plantas cuelgan
+  de `00-BASES`: el DWG de electricidad salía con una sola página (el unifilar), así
+  que las hojas 1 a 3 que midió el agente no existían en la app y sus líneas no se
+  podían ver. Ahora una referencia es **otro plano de la obra**, adjunto como
+  cualquiera, que se llama como ella (`features/planos/referencias`):
+  - se busca por el nombre del fichero, como el agente en la carpeta del plano, y se
+    funde igual (`abrirCadConReferencias`): mismas hojas y mismos ids de elemento;
+  - si falta, el aviso dice qué fichero adjuntar;
+  - si llega después, el plano se pone al día al abrirlo (sus páginas, sus escalas y
+    la hoja de sus zonas), sin paso de Deshacer (`releerPlanoCad`). Con líneas medidas
+    a mano sobre sus páginas no se toca: se sigue leyendo sin la referencia, como se
+    midió;
+  - un plano quitado sigue sirviendo de referencia mientras estén sus bytes.
+  Sin cambio de esquema.
+- **Una línea por circuito reparte sus enchufes entre plantas** (C4: 14 en la planta
+  baja y 1 en el casetón) y la revisión solo enseñaba la primera hoja. Ahora la banda
+  dice «Está en 2 hojas» con un botón por hoja y cuántos hay en cada una.
+- **Un símbolo suelto se encuadraba tan cerca** que no se sabía dónde estaba: ahora se
+  ve con algo de su alrededor.
+
+Lo que queda:
+
+- **Las referencias de una obra en carpeta** no se traen solas de su carpeta
+  `planos/`: hay que adjuntarlas, como los demás dibujos.
+- **Un plano medido a mano sin su referencia** no pasa a leerse con ella. Haría falta
+  llevar cada forma a su hoja nueva.
+- **El panel «Qué medir» abierto deja poco sitio al plano** en un portátil; al revisar
+  conviene cerrarlo.
 
 ### Los sombreados (2026-11-29)
 

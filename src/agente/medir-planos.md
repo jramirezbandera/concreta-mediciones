@@ -123,7 +123,7 @@ Al acabar, en este orden:
 2. **Qué no cuadra,** con las dos cifras y lo que crees que pasa.
 3. **Qué se ha supuesto** (unidades, alturas, lo que entra y lo que no).
 4. **Qué queda:** filas sin partida o sin medir, partidas sin precio.
-5. **Cómo revisarlo:** en la app, Planos → «N por revisar» recorre las líneas propuestas una a una, cada una en su hoja y con lo medido destacado. Tiene que adjuntar en la app el mismo DWG.
+5. **Cómo revisarlo:** en la app, Planos → «N por revisar» recorre las líneas propuestas una a una, cada una en su hoja y con lo medido destacado. Tiene que adjuntar en la app el mismo DWG y, si cuelga de referencias externas (la planta en otro DWG), también esos ficheros: sin ellos la app no ve sus hojas ni lo que dibujan. Dile cuáles son (`plano_inventario` las da).
 
 Cuando el técnico dé las mediciones por buenas, ofrécele apuntar la obra en el diccionario de la oficina (`diccionario_aprender`): la siguiente empieza con el plan medio hecho.
 

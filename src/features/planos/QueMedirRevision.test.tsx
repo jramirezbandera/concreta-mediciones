@@ -19,6 +19,7 @@ import { EJEMPLO, abrirEjemploPlanos } from './ejemplo';
 import { __setMotorPdfForTests } from './motor';
 import { crearAdapterFake } from './pdfAdapter.fake';
 import { PlanosPanel } from './PlanosPanel';
+import { RevisionBanda } from './RevisionBanda';
 import {
   cuentaQueMedir,
   filasQueMedir,
@@ -123,6 +124,48 @@ describe('las filas de «Qué medir»', () => {
     expect(otraPropuesta(lista, 'l2', 1, new Set(['l2', 'l3']))).toBeNull();
     // Una que ya no está: la primera.
     expect(otraPropuesta(lista, 'ya-no', 1)).toBe('l2');
+  });
+});
+
+describe('una línea repartida en varias hojas', () => {
+  it('la banda dice en cuáles está y lleva a cada una', () => {
+    const plano: PlanoMeta = {
+      id: 'pl1',
+      tipo: 'cad',
+      nombre: 'proyecto',
+      archivo: 'proyecto.dxf',
+      tamano: 10,
+      huella: 'a'.repeat(64),
+      paginas: 3,
+      escalas: {},
+    };
+    useObraStore.setState({
+      chapters: [{ id: 'c2', code: '2', title: 'Electricidad' }],
+      partidas: { c2: [partida('p-prop', '2.1', 'ud', [propuesta('l2', 15), propuesta('l3', 4)])] },
+      planos: [plano],
+    });
+    act(() => ui().setRevision({ actual: 'l2' }));
+    render(<RevisionBanda />);
+    const banda = screen.getByRole('region', { name: 'Revisión de las líneas propuestas' });
+    // En una sola hoja (o sin saberlo todavía) no se dice nada.
+    expect(within(banda).queryByText(/Está en/)).toBeNull();
+    // El visor, que conoce el dibujo, dice dónde está lo que contó la línea.
+    act(() =>
+      ui().setEnHojas({
+        lineId: 'l2',
+        hojas: [
+          { pagina: 2, n: 14 },
+          { pagina: 3, n: 1 },
+        ],
+      }),
+    );
+    expect(banda).toHaveTextContent(/Está en 2 hojas/);
+    fireEvent.click(within(banda).getByRole('button', { name: 'Hoja 3 · 1' }));
+    expect(ui().pagina).toBe(3);
+    expect(within(banda).getByRole('button', { name: 'Hoja 3 · 1' })).toHaveAttribute('aria-pressed', 'true');
+    // Lo de otra línea no se enseña en esta.
+    act(() => ui().setEnHojas({ lineId: 'l3', hojas: [{ pagina: 1, n: 2 }, { pagina: 2, n: 2 }] }));
+    expect(within(banda).queryByText(/Está en/)).toBeNull();
   });
 });
 

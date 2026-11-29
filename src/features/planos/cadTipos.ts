@@ -95,6 +95,10 @@ export interface DocCad extends DocPdf {
   unidades(): { unidad: 'm' | 'cm' | 'mm'; motivo: string; seguro: boolean };
   /** Lo que conviene que sepa el técnico (referencias externas que faltan…). */
   avisos(): string[];
+  /** Las referencias externas que no se han podido cargar, por su nombre («00-BASES»). */
+  referenciasQueFaltan(): string[];
+  /** La hoja que contiene este punto del dibujo; 0 si ninguna. */
+  hojaEn(x: number, y: number): number;
   /** Dónde están estos elementos (por su id en el dibujo), página a página. */
   marcas(ids: readonly string[]): MarcaCad[];
   /** El imán: el punto del dibujo al que engancha `p`, a menos de `radio`

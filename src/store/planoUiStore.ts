@@ -92,6 +92,10 @@ export interface PlanoUiState {
   /** [C2] El modo de revisión: la línea propuesta que se está mirando. `null`
    *  = no se está revisando. */
   revision: { actual: string | null } | null;
+  /** [C2] Las hojas en que está lo que midió una línea del agente, si son varias
+   *  (una línea por circuito coge las de todas las plantas). Lo pone el visor,
+   *  que conoce el dibujo; la revisión las enseña para pasar de una a otra. */
+  enHojas: { lineId: string; hojas: { pagina: number; n: number }[] } | null;
 
   abrirPlano: (planoId: string | null, pagina?: number) => void;
   setPagina: (pagina: number) => void;
@@ -112,6 +116,7 @@ export interface PlanoUiState {
   limpiarPedido: () => void;
   setQueMedir: (v: boolean) => void;
   setRevision: (r: { actual: string | null } | null) => void;
+  setEnHojas: (enHojas: PlanoUiState['enHojas']) => void;
   guardarBorrador: (b: Borrador) => void;
   quitarBorrador: () => void;
   /** Tras Deshacer o cambiar de obra: el plano que se ve sigue existiendo y el
@@ -140,6 +145,7 @@ const INICIAL = {
   borrador: null,
   queMedir: false,
   revision: null,
+  enHojas: null,
 } satisfies Partial<PlanoUiState>;
 
 /** ¿Sigue valiendo el borrador? Si no, por qué. */
@@ -181,6 +187,8 @@ export const usePlanoUiStore = create<PlanoUiState>((set, get) => ({
   limpiarPedido: () => set({ pedido: null }),
   setQueMedir: (queMedir) => set({ queMedir }),
   setRevision: (revision) => set({ revision }),
+  setEnHojas: (enHojas) =>
+    set((s) => (JSON.stringify(s.enHojas) === JSON.stringify(enHojas) ? s : { enHojas })),
   guardarBorrador: (borrador) => set({ borrador }),
   quitarBorrador: () => set({ borrador: null }),
   reconciliar: (planos, docToken) => {

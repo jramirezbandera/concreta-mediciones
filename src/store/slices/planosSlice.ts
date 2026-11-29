@@ -32,6 +32,7 @@ import { siguienteRevision } from '../../core/planoRevision';
 import type { Escala, MedDim, MedForma, MedLine, Partida, PlanoMeta } from '../../core/types';
 import { nextCalRev, nextMedLineId } from '../base';
 import type { MedResult, ObraSlice, ObraState } from '../obraStore';
+import { withoutHistory } from '../temporal';
 import { structural } from './estructuraSlice';
 
 /** Lo mínimo que comprueba una acción que no toca líneas: la misma obra. */
@@ -101,7 +102,21 @@ type PlanosSlice = Pick<
   | 'acceptCadPropuestas'
   | 'attachPlanoRevision'
   | 'relinkPlano'
+  | 'releerPlanoCad'
 >;
+
+/** Las líneas medidas a mano sobre las páginas de un plano (las del agente y las
+ *  de «Iguales» van por consulta, sin página). */
+export function lineasDePlano(
+  partidas: Record<string, readonly Pick<Partida, 'med'>[]>,
+  planoId: string,
+): number {
+  let n = 0;
+  for (const ps of Object.values(partidas))
+    for (const p of ps)
+      for (const l of p.med) if (origenLegible(l.origen) && l.origen.planoId === planoId) n++;
+  return n;
+}
 
 const stale = (cambio: NonNullable<MedResult['detalle']>['cambio'], extra: Partial<NonNullable<MedResult['detalle']>> = {}): MedResult => ({
   ids: [],
@@ -270,6 +285,41 @@ export const createPlanosSlice: ObraSlice<PlanosSlice> = (set, get) => ({
         for (const k of Object.keys(p.escalas)) {
           const e = p.escalas[Number(k)];
           if (escalaLegible(e)) delete e.comprobacion;
+        }
+      }),
+    );
+    return { ids: [planoId] };
+  },
+
+  releerPlanoCad: ({ planoId, paginas, escalas, hojasDeZonas, expect }) => {
+    const s0 = get();
+    if (expect.docToken !== s0.docToken) return stale('obra');
+    const p0 = planoDe(s0, planoId);
+    if (!p0 || p0.quitado || p0.tipo !== 'cad') return { ids: [], reason: 'no-plano' };
+    if (p0.huella !== expect.huella) return stale('plano');
+    if (!Number.isInteger(paginas) || paginas < 1 || paginas > TOPES.paginasPorPlano)
+      return { ids: [], reason: 'noop' };
+    if (paginas === p0.paginas) return { ids: [], reason: 'noop' };
+    // Lo medido a mano sobre sus páginas se quedaría en otra hoja: no se toca.
+    const n = lineasDePlano(s0.partidas, planoId);
+    if (n > 0) return { ids: [], reason: 'has-lines', detalle: { n } };
+    const nuevas: Record<number, Escala> = {};
+    for (const [k, e] of Object.entries(escalas))
+      if (paginaValida(k, paginas) && escalaLegible(e))
+        nuevas[Number(k)] = JSON.parse(JSON.stringify(e)) as Escala;
+    // No es un cambio del técnico (lo dice el dibujo): no es un paso de Deshacer.
+    withoutHistory(() =>
+      set((s) => {
+        const p = planoDe(s, planoId);
+        if (!p) return;
+        p.paginas = paginas;
+        p.escalas = nuevas;
+        // Los rótulos eran de las páginas de antes, que ahora son otras.
+        delete p.etiquetas;
+        for (const z of s.zonas ?? []) {
+          const h = hojasDeZonas[z.id];
+          if (z.tipo === 'cad' && z.plano.huella === p.huella && Number.isInteger(h) && h! >= 0)
+            z.hoja = h!;
         }
       }),
     );

@@ -10,11 +10,14 @@
      lector de DWG no entra en el arranque de la app.
    · Leer y aplanar un dibujo de 9 MB lleva alrededor de un segundo y hoy se
      hace en el hilo de la interfaz. Pasarlo a un worker queda pendiente.
-   · Las referencias externas no se cargan: en el navegador solo está el
-     fichero adjunto. Se avisa de las que faltan.
+   · Las referencias externas se cargan si quien abre el dibujo sabe darlas
+     (`abrirCadConReferencias`): en la app, las que están adjuntas en la obra
+     (`referencias.ts`). Se funden como en el agente, para que las hojas y los
+     ids de los elementos sean los mismos. Las que faltan se dicen.
    =========================================================================== */
 import { A_METROS, UNIDADES_DIBUJO } from '../../core/cadConsulta';
 import {
+  bloquesQueFaltan,
   dentroDeCaja,
   dentroDePoligono,
   fundirXrefs,
@@ -31,10 +34,10 @@ import { desplazamientoEntreHojas } from '../../core/zonasCopiar';
 import type { Punto } from '../../core/types';
 import { esDwg, leerDwg } from '../../vendor/cad/dwg/lector';
 import type { DibujoDxf } from '../../vendor/cad/dxf/aplanar';
-import { ErrorDxf, leerDxf } from '../../vendor/cad/dxf/lector';
+import { ErrorDxf, leerDxf, type Dxf } from '../../vendor/cad/dxf/lector';
 import { crearIman, type Iman } from './cadIman';
 import type { CapaCad, DocCad, ElegidoCad, MarcaCad } from './cadTipos';
-import { ErrorPdf, type PaginaPdf, type TextoPdf } from './pdfTipos';
+import { ErrorPdf, type CargarReferencia, type PaginaPdf, type TextoPdf } from './pdfTipos';
 
 const TINTA = '#1f2933';
 /** Un texto de menos píxeles de alto no se lee: no se pinta. */
@@ -85,21 +88,91 @@ function segmentosEn(seg: Float64Array, c: Caja): Uint32Array {
   return Uint32Array.from(out);
 }
 
-/** Abre un DWG o un DXF. Lanza `ErrorPdf('danado')` si no se puede leer. */
+const leerCad = (datos: ArrayBuffer): Dxf => {
+  const bytes = new Uint8Array(datos);
+  return esDwg(bytes) ? leerDwg(bytes) : leerDxf(bytes);
+};
+
+const danado = (e: unknown) =>
+  new ErrorPdf('danado', e instanceof ErrorDxf || e instanceof Error ? e.message : String(e));
+
+/** Las referencias de un dibujo, ya leídas, por su nombre en minúsculas. */
+type Referencias = ReadonlyMap<string, Dxf>;
+
+/** Cuántas referencias dentro de referencias se siguen (como `fundirXrefs`). */
+const PROFUNDIDAD_XREF = 3;
+
+/**
+ * Abre un DWG o un DXF con sus referencias externas: `cargar` da los bytes de
+ * cada una por su nombre («00-BASES»), o nada si no está. Las que faltan o no
+ * se pueden leer se quedan sin dibujar, y `referenciasQueFaltan` las dice.
+ */
+export async function abrirCadConReferencias(
+  datos: ArrayBuffer,
+  cargar: CargarReferencia,
+): Promise<DocCad> {
+  if (datos.byteLength === 0) throw new ErrorPdf('vacio');
+  let leido: Dxf;
+  try {
+    leido = leerCad(datos);
+  } catch (e) {
+    throw danado(e);
+  }
+  const refs = new Map<string, Dxf>();
+  const pedidas = new Set<string>();
+  let nivel = [leido];
+  for (let p = 0; p < PROFUNDIDAD_XREF && nivel.length; p++) {
+    const siguiente: Dxf[] = [];
+    for (const d of nivel)
+      for (const nombre of bloquesQueFaltan(d)) {
+        const k = nombre.toLowerCase();
+        if (pedidas.has(k)) continue;
+        pedidas.add(k);
+        try {
+          const b = await cargar(nombre);
+          if (!b || b.byteLength === 0) continue;
+          const x = leerCad(b);
+          refs.set(k, x);
+          siguiente.push(x);
+        } catch {
+          // una referencia que no se puede leer es una que falta
+        }
+      }
+    nivel = siguiente;
+  }
+  return montar(leido, refs);
+}
+
+/** Abre un DWG o un DXF, sin sus referencias externas. Lanza `ErrorPdf('danado')`
+ *  si no se puede leer. */
 export function abrirCad(datos: ArrayBuffer): DocCad {
   if (datos.byteLength === 0) throw new ErrorPdf('vacio');
+  let leido: Dxf;
+  try {
+    leido = leerCad(datos);
+  } catch (e) {
+    throw danado(e);
+  }
+  return montar(leido, new Map());
+}
+
+function montar(leido: Dxf, refs: Referencias): DocCad {
   let dibujo: DibujoCad;
   let plano: DibujoDxf;
+  let faltan: string[];
   try {
-    const bytes = new Uint8Array(datos);
-    const leido = esDwg(bytes) ? leerDwg(bytes) : leerDxf(bytes);
-    const { dxf, xrefs } = fundirXrefs(leido, () => null);
+    // Como el agente (`agente/planosCad`): cada referencia se funde una vez.
+    const vistas = new Set<string>();
+    const { dxf, xrefs } = fundirXrefs(leido, (nombre) => {
+      const k = nombre.toLowerCase();
+      if (vistas.has(k)) return null;
+      vistas.add(k);
+      return refs.get(k) ?? null;
+    });
+    faltan = xrefs.filter((x) => !x.cargada).map((x) => x.nombre);
     ({ dibujo, plano } = leerDibujo(dxf, xrefs, { trazos: true }));
   } catch (e) {
-    throw new ErrorPdf(
-      'danado',
-      e instanceof ErrorDxf || e instanceof Error ? e.message : String(e),
-    );
+    throw danado(e);
   }
   if (!plano.extension)
     throw new ErrorPdf('danado', 'el dibujo no tiene nada en el espacio modelo');
@@ -263,6 +336,8 @@ export function abrirCad(datos: ArrayBuffer): DocCad {
       seguro: dibujo.unidades.seguro,
     }),
     avisos: () => [...dibujo.avisos],
+    referenciasQueFaltan: () => [...faltan],
+    hojaEn: (x, y) => dibujo.hojas.find((h) => dentroDeCaja(h.caja, x, y))?.n ?? 0,
     marcas(ids): MarcaCad[] {
       const por = new Map<number, MarcaCad>();
       for (const id of ids) {

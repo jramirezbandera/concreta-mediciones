@@ -2,11 +2,16 @@
    Cada apertura lleva un número de generación: un documento que llega tarde
    (se pidió otro entretanto) se cierra y no se usa (§8.1). */
 import { useEffect, useRef, useState } from 'react';
+import { planoLegible } from '../../core/planoDatos';
 import { leerBytes } from '../../persist/planos';
+import { useSessionStore } from '../../persist/sessionStore';
+import { useObraStore } from '../../store';
 import { usePlanoUiStore } from '../../store/planoUiStore';
 import type { PlanoMeta } from '../../core/types';
+import { esDocCad } from './cadTipos';
 import { motorDe } from './motor';
 import { ErrorPdf, type DocPdf, type PaginaPdf, type TextoPdf } from './pdfTipos';
+import { claveReferencias, cuadrarConElDibujo, referenciasDeLaObra } from './referencias';
 
 export type EstadoDoc =
   | { estado: 'cargando' }
@@ -22,6 +27,9 @@ export function usePlanoDoc(
 ): EstadoDoc {
   const [e, setE] = useState<EstadoDoc>({ estado: 'cargando' });
   const gen = useRef(0);
+  // Un dibujo CAD se vuelve a abrir cuando llega (o se va) otro de la obra: puede
+  // ser una referencia externa suya.
+  const refs = useObraStore((s) => (tipo === 'cad' ? claveReferencias(s.planos, archivo) : ''));
   useEffect(() => {
     const mia = ++gen.current;
     const ac = new AbortController();
@@ -41,10 +49,51 @@ export function usePlanoDoc(
         return;
       }
       try {
-        const d = await motorDe(tipo).abrir(bytes, { signal: ac.signal });
+        let d = await motorDe(tipo).abrir(
+          tipo === 'cad' ? bytes.slice(0) : bytes,
+          tipo === 'cad'
+            ? { signal: ac.signal, referencia: referenciasDeLaObra(archivo) }
+            : { signal: ac.signal },
+        );
         if (mia !== gen.current || ac.signal.aborted) {
           d.cerrar(); // llegó tarde
           return;
+        }
+        if (esDocCad(d)) {
+          // Las hojas de ahora (con las referencias que haya) frente a las apuntadas.
+          // En solo lectura no se toca la obra: se lee como estaba apuntado.
+          const soloLectura = useSessionStore.getState().readonly;
+          const apuntadas = useObraStore
+            .getState()
+            .planos.find(
+              (p): p is PlanoMeta => planoLegible(p) && p.huella === huella && !p.quitado,
+            )?.paginas;
+          const c =
+            soloLectura && apuntadas !== undefined && apuntadas !== d.paginas
+              ? ({ tipo: 'con-lineas', apuntadas } as const)
+              : soloLectura
+                ? ({ tipo: 'igual' } as const)
+                : cuadrarConElDibujo(huella, d);
+          if (c.tipo === 'con-lineas') {
+            // Se midió a mano con otras hojas: se lee sin referencias, como entonces.
+            const faltan = d.referenciasQueFaltan();
+            d.cerrar();
+            d = await motorDe(tipo).abrir(bytes, { signal: ac.signal });
+            if (mia !== gen.current || ac.signal.aborted) {
+              d.cerrar();
+              return;
+            }
+            if (d.paginas !== c.apuntadas) {
+              d.cerrar();
+              setE({
+                estado: 'error',
+                texto: faltan.length
+                  ? `«${archivo}» se midió con su referencia externa «${faltan[0]}», que ya no está en la obra: vuelve a adjuntar ${faltan[0]}.dwg.`
+                  : `«${archivo}» tiene ahora otras hojas (${d.paginas}, y se midió con ${c.apuntadas}): han cambiado sus referencias externas.`,
+              });
+              return;
+            }
+          }
         }
         doc = d;
         setE({ estado: 'listo', doc: d });
@@ -58,7 +107,7 @@ export function usePlanoDoc(
       ac.abort();
       doc?.cerrar();
     };
-  }, [huella, archivo, intento, tipo]);
+  }, [huella, archivo, intento, tipo, refs]);
   return e;
 }
 

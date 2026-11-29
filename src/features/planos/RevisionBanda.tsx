@@ -30,6 +30,8 @@ export function RevisionBanda() {
   const readonly = useSessionStore((s) => s.readonly);
   const actual = usePlanoUiStore((s) => s.revision?.actual ?? null);
   const setRevision = usePlanoUiStore((s) => s.setRevision);
+  const enHojas = usePlanoUiStore((s) => s.enHojas);
+  const pagina = usePlanoUiStore((s) => s.pagina);
   const aceptarRef = useRef<HTMLButtonElement>(null);
 
   const lista = useMemo(() => propuestasPendientes(chapters, partidas), [chapters, partidas]);
@@ -118,6 +120,23 @@ export function RevisionBanda() {
           {describirConsulta(p.origen.consulta)}
           {plano ? '' : ` · adjunta «${p.origen.plano.nombre}» en Planos para verla en el dibujo`}
         </span>
+        {plano && enHojas?.lineId === p.lineId && (
+          <span className={styles.revisionHojas} data-revision-hojas>
+            Está en {enHojas.hojas.length} hojas:
+            {enHojas.hojas.map((h) => (
+              <button
+                key={h.pagina}
+                type="button"
+                className={`${styles.chip} ${h.pagina === pagina ? styles.revisionHojaActual : ''}`}
+                aria-pressed={h.pagina === pagina}
+                title={`Ver lo de la hoja ${h.pagina}`}
+                onClick={() => usePlanoUiStore.getState().setPagina(h.pagina)}
+              >
+                Hoja {h.pagina} · {h.n}
+              </button>
+            ))}
+          </span>
+        )}
       </div>
       <div className={styles.revisionAcciones}>
         <button

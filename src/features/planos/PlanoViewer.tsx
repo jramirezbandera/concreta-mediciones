@@ -1213,6 +1213,11 @@ export function PlanoViewer({
     const o = l?.origen;
     if (!l || !origenCadLegible(o)) return;
     const ms = o.ids?.length ? docCad.marcas(o.ids) : [];
+    usePlanoUiStore.getState().setEnHojas(
+      ms.length > 1
+        ? { lineId: l.id, hojas: ms.map((x) => ({ pagina: x.pagina, n: x.puntos.length + x.trazos.length })) }
+        : null,
+    );
     if (!ms.length) {
       avisar(
         o.ids?.length
@@ -1227,12 +1232,16 @@ export function PlanoViewer({
       usePlanoUiStore.getState().setPagina(m.pagina); // al pintarse esa hoja, este efecto vuelve
       return;
     }
-    lienzoApi.current?.encuadrar(m.caja);
+    // Un solo símbolo, con algo de su alrededor: sin lo de al lado no se sabe dónde está.
+    const lado = info ? Math.min(info.vista[2] - info.vista[0], info.vista[3] - info.vista[1]) / 8 : 0;
+    const dx = Math.max(0, lado - (m.caja[2] - m.caja[0])) / 2;
+    const dy = Math.max(0, lado - (m.caja[3] - m.caja[1])) / 2;
+    lienzoApi.current?.encuadrar([m.caja[0] - dx, m.caja[1] - dy, m.caja[2] + dx, m.caja[3] + dy]);
     setDestacada(l.id);
     if (o.plano.huella !== plano.huella) avisar('Esta línea se midió sobre otra versión del dibujo.', 'info');
     const t = setTimeout(() => setDestacada(null), 1500);
     return () => clearTimeout(t);
-  }, [destacar, plano.id, plano.huella, pagina, pintado.estado, partida, avisar, docCad]);
+  }, [destacar, plano.id, plano.huella, pagina, pintado.estado, partida, avisar, docCad, info]);
 
   useEffect(() => {
     if (!remedir || !partida) return;
