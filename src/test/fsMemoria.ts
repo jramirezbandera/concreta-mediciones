@@ -109,6 +109,19 @@ export class CarpetaMem implements Directorio {
     f.modificado = ahora();
     this.ficheros.set(nombre, f);
   }
+  /** Unos bytes desde fuera (un DWG que deja el agente en `planos/`). */
+  ponerBytes(nombre: string, bytes: Uint8Array): void {
+    const f = this.ficheros.get(nombre) ?? new FicheroMem(nombre);
+    f.bytes = bytes.slice();
+    f.modificado = ahora();
+    this.ficheros.set(nombre, f);
+  }
+  /** La subcarpeta `nombre`, creándola si no está. */
+  carpeta(nombre: string): CarpetaMem {
+    let d = this.carpetas.get(nombre);
+    if (!d) this.carpetas.set(nombre, (d = new CarpetaMem(nombre)));
+    return d;
+  }
   leer(nombre: string): string | undefined {
     return this.ficheros.get(nombre)?.texto();
   }

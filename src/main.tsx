@@ -5,7 +5,7 @@ import './styles/base.css';
 import App from './App';
 import { AppErrorBoundary } from './components/AppErrorBoundary';
 import { watchDurability } from './persist/durability';
-import { armarCarpeta, hayCarpetas } from './persist/carpeta';
+import { armarCarpeta, hayCarpetas, ponerAdjuntadorDeDibujos } from './persist/carpeta';
 import { hydrate } from './persist/sync';
 import { useObraStore } from './store';
 import { initHistory } from './store/temporal';
@@ -28,7 +28,14 @@ void hydrate().finally(() => {
   watchDurability();
   // La obra en su carpeta (Chrome y Edge): la sincroniza con su fichero mientras
   // es la activa, en los dos sentidos (docs/plan-agente-carpeta.md F3).
-  if (hayCarpetas()) armarCarpeta();
+  if (hayCarpetas()) {
+    // Los DWG que nombra la obra y están en su carpeta se adjuntan solos, con el
+    // código del visor de planos, que se carga aparte.
+    ponerAdjuntadorDeDibujos((d) =>
+      import('./features/planos/deCarpeta').then((m) => m.adjuntarDeCarpeta(d)),
+    );
+    armarCarpeta();
+  }
   createRoot(root).render(
     <StrictMode>
       <AppErrorBoundary>

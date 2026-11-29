@@ -50,6 +50,7 @@ import { useObraStore } from '../../store';
 import { nextPlanoId } from '../../store/base';
 import { textoResultado } from '../../store/motivos';
 import { usePlanoUiStore } from '../../store/planoUiStore';
+import { withoutHistory } from '../../store/temporal';
 import { esDocCad } from './cadTipos';
 import { motorDe } from './motor';
 import { ErrorPdf, type DocPdf } from './pdfTipos';
@@ -113,7 +114,7 @@ export function nombreDeArchivo(archivo: string): string {
 /** Cómo se llama el fichero al hablar de él: «PDF», «DWG» o «DXF». */
 const NOMBRE_FICHERO: Record<FicheroPlano, string> = { pdf: 'PDF', dwg: 'DWG', dxf: 'DXF' };
 
-function leerArchivo(file: Blob): Promise<ArrayBuffer> {
+export function leerArchivo(file: Blob): Promise<ArrayBuffer> {
   return new Promise((resolve, reject) => {
     const fr = new FileReader();
     fr.onload = () => resolve(fr.result as ArrayBuffer);
@@ -309,7 +310,14 @@ function bajoCandado<T>(fn: () => Promise<T>): Promise<T> {
  */
 export async function adjuntarPlano(
   file: File,
-  opts: { onFase?: (f: FaseAdjuntar) => void; destino?: string; nuevo?: boolean } = {},
+  opts: {
+    onFase?: (f: FaseAdjuntar) => void;
+    destino?: string;
+    nuevo?: boolean;
+    /** Lo trae la app sola (de la carpeta de la obra): sin abrirlo en el visor y
+     *  sin paso de Deshacer. */
+    solo?: boolean;
+  } = {},
 ): Promise<ResultadoAdjuntar> {
   const docToken = useObraStore.getState().docToken;
   const nombre = file.name || 'plano.pdf';
@@ -355,7 +363,7 @@ export async function adjuntarPlano(
     if (obra.docToken !== docToken) return { kind: 'cancelado' };
     const ui = usePlanoUiStore.getState();
     if (mismo && !opts.nuevo) {
-      ui.abrirPlano(mismo.id, 1);
+      if (!opts.solo) ui.abrirPlano(mismo.id, 1);
       return { kind: 'reenlazado', planoId: mismo.id };
     }
     const meta: PlanoMeta = {
@@ -368,11 +376,12 @@ export async function adjuntarPlano(
       paginas: abierto.paginas,
       escalas: abierto.cad?.escalas ?? {},
     };
-    const res = obra.attachPlano({ meta, expect: { docToken }, nuevo: opts.nuevo });
+    const alta = () => obra.attachPlano({ meta, expect: { docToken }, nuevo: opts.nuevo });
+    const res = opts.solo ? withoutHistory(alta) : alta();
     const planoId = res.ids[0];
     if (!planoId)
       return { kind: 'error', texto: 'No se pudo añadir el plano a la obra (máximo 200 planos).' };
-    ui.abrirPlano(planoId, 1);
+    if (!opts.solo) ui.abrirPlano(planoId, 1);
     return { kind: 'ok', planoId, revivido: planoId !== meta.id, ...(avisos ? { aviso: avisos } : {}) };
   });
 }

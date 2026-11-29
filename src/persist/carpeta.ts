@@ -43,7 +43,8 @@
 import { get as idbGet, set as idbSet } from 'idb-keyval';
 import { shallow } from 'zustand/shallow';
 import { create } from 'zustand';
-import { huellasEnUso } from '../core/planoDatos';
+import { dibujosSinAdjuntar } from '../core/dibujosDeObra';
+import { huellasEnUso, planoLegible } from '../core/planoDatos';
 import { FICHEROS_PLANO, MIME_PLANO, tipoDeBytes, type FicheroPlano } from '../core/planoTipo';
 import { compararObras } from '../agente/cambios';
 import {
@@ -78,6 +79,7 @@ import { DOMAIN_KEYS } from '../store/schema';
 import { getDomainRevision, undo } from '../store/temporal';
 import { APP_VERSION } from './persist';
 import { createObra, metaOf } from './registry';
+import { calcularHuella } from './huella';
 import { guardarPlano, leerBytes, tienePlano } from './planos';
 import { useSessionStore } from './sessionStore';
 import { alSustituirObra, cargandoObra, flushPending, generacionCarga, switchObra } from './sync';
@@ -410,6 +412,7 @@ async function conectar(a: Activo): Promise<void> {
   if (h === a.v.huella) {
     ui().setEstado({ tipo: 'al-dia', carpeta: a.v.dir.name, fichero: a.v.fichero });
     if (a.v.pendiente) await guardar(a); // lo de la última sesión que no llegó
+    void traerDibujos(a);
     return;
   }
   await deFuera(a, texto, h);
@@ -529,6 +532,7 @@ async function repetir(a: Activo, lotes: EntradaDiario[], h: string): Promise<tr
   temporizador = null;
   await guardar(a);
   void traerPlanos(a, r.data);
+  void traerDibujos(a);
   return true;
 }
 
@@ -568,6 +572,7 @@ async function aplicar(a: Activo, data: ObraData, h: string, autor?: string): Pr
   ui().setEstado({ tipo: 'al-dia', carpeta: a.v.dir.name, fichero: a.v.fichero });
   avisar(autor, antes, data);
   void traerPlanos(a, data);
+  void traerDibujos(a);
 }
 
 /** Cambio de dominio en la app: hay algo que llevar a la carpeta. */
@@ -755,8 +760,11 @@ async function llevarPlanos(a: Activo): Promise<void> {
   if (huellas.length === 0) return;
   try {
     const d = await a.v.dir.getDirectoryHandle('planos', { create: true });
+    const porNombre = planosPorHuella();
     for (const h of huellas) {
       if (await existePlano(d, h)) continue;
+      // Un dibujo que ya está en `planos/` con su nombre (el del agente): no se copia.
+      if (await estaConSuNombre(d, porNombre.get(h))) continue;
       const bytes = await leerBytes(h);
       if (bytes) await escribirTexto(d, nombrePlano(h, tipoDeBytes(bytes) ?? 'pdf'), bytes);
     }
@@ -779,16 +787,138 @@ async function traerPlanos(a: Activo, data: ObraData): Promise<void> {
     try {
       if (await tienePlano(h)) continue;
       const nombre = data.planos.find((p) => p.huella === h)?.archivo;
+      let traido = false;
       for (const ext of FICHEROS_PLANO) {
         if (!(await existe(d, nombrePlano(h, ext)))) continue;
         const f = await (await d.getFileHandle(nombrePlano(h, ext))).getFile();
         await guardarPlano(h, await f.arrayBuffer(), MIME_PLANO[ext], nombre);
+        traido = true;
         break;
+      }
+      // Si no, con su nombre (lo dejó ahí el agente), si es el mismo fichero.
+      if (!traido && nombre) {
+        const f = await ficheroEn(d, nombre);
+        const bytes = f ? await f.arrayBuffer() : null;
+        if (bytes && (await calcularHuella(bytes)) === h)
+          await guardarPlano(h, bytes, MIME_PLANO[tipoDeBytes(bytes) ?? 'pdf'], nombre);
       }
     } catch {
       // ese plano no está en la carpeta: el visor lo dirá al abrirlo
     }
   }
+}
+
+/** De cada huella, el plano de la obra (para saber su nombre y su tamaño). */
+function planosPorHuella(): Map<string, { archivo: string; tamano: number }> {
+  const m = new Map<string, { archivo: string; tamano: number }>();
+  for (const p of useObraStore.getState().planos)
+    if (planoLegible(p) && !m.has(p.huella)) m.set(p.huella, { archivo: p.archivo, tamano: p.tamano });
+  return m;
+}
+
+/** Un fichero de `dir` por su nombre, sin distinguir mayúsculas. */
+async function ficheroEn(dir: Directorio, nombre: string): Promise<File | undefined> {
+  const n = nombre.toLowerCase();
+  for await (const e of dir.values())
+    if (e.kind === 'file' && e.name.toLowerCase() === n) {
+      try {
+        return await (await dir.getFileHandle(e.name)).getFile();
+      } catch {
+        return undefined;
+      }
+    }
+  return undefined;
+}
+
+/** ¿Está en `d` un fichero con ese nombre y ese tamaño? */
+async function estaConSuNombre(
+  d: Directorio,
+  p: { archivo: string; tamano: number } | undefined,
+): Promise<boolean> {
+  if (!p) return false;
+  const f = await ficheroEn(d, p.archivo);
+  return !!f && f.size === p.tamano;
+}
+
+/* ---- los dibujos que nombra la obra ------------------------------------------------ */
+
+/** Un dibujo encontrado en la carpeta, y cómo buscar a su lado sus referencias. */
+export interface DibujoEncontrado {
+  fichero: File;
+  vecino(nombre: string): Promise<File | undefined>;
+}
+type Adjuntador = (dibujos: DibujoEncontrado[]) => Promise<unknown>;
+let adjuntador: Adjuntador | null = null;
+let trayendo: Promise<void> | null = null;
+
+/** Quién adjunta los dibujos que se encuentran (el visor de planos, que se carga
+ *  aparte: `main.tsx` lo pone). Sin él, no se trae nada. */
+export function ponerAdjuntadorDeDibujos(f: Adjuntador | null): void {
+  adjuntador = f;
+}
+
+/** La carpeta `partes` dentro de `raiz`, sin salir de ella. */
+async function carpetaEn(raiz: Directorio, partes: readonly string[]): Promise<Directorio | null> {
+  let d = raiz;
+  for (const p of partes) {
+    if (p === '..') return null;
+    try {
+      d = await d.getDirectoryHandle(p);
+    } catch {
+      return null;
+    }
+  }
+  return d;
+}
+
+/** Un `File` de verdad (con sus bytes ya leídos), para adjuntarlo como uno elegido. */
+async function comoFile(f: File): Promise<File> {
+  return new File([await f.arrayBuffer()], f.name, { lastModified: f.lastModified });
+}
+
+/** El fichero de la referencia `nombre` en `dir`: su DWG o, si no, su DXF. */
+async function referenciaEn(dir: Directorio, nombre: string): Promise<File | undefined> {
+  return (await ficheroEn(dir, `${nombre}.dwg`)) ?? (await ficheroEn(dir, `${nombre}.dxf`));
+}
+
+/**
+ * Los DWG que nombra la obra (sus líneas del agente, su plan, sus zonas) y que
+ * no tiene adjuntos: se buscan en la carpeta (por su ruta y, si no, en `planos/`)
+ * y se adjuntan con sus referencias. Así el técnico revisa lo del agente sin
+ * adjuntar nada a mano.
+ */
+async function traerDibujos(a: Activo): Promise<void> {
+  if (!adjuntador || !valido(a) || useSessionStore.getState().readonly) return;
+  if (trayendo) return trayendo;
+  trayendo = (async () => {
+    const faltan = dibujosSinAdjuntar(toSerializable(useObraStore.getState()));
+    const hallados: DibujoEncontrado[] = [];
+    for (const d of faltan) {
+      const rutas = [...new Set([d.ruta, `planos/${d.nombre}`].filter((x): x is string => !!x))];
+      for (const r of rutas) {
+        const partes = r.split('/').filter((x) => x && x !== '.');
+        if (!partes.length) continue;
+        const dir = await carpetaEn(a.v.dir, partes.slice(0, -1));
+        const f = dir ? await ficheroEn(dir, partes[partes.length - 1]!) : undefined;
+        if (dir && f) {
+          hallados.push({
+            fichero: await comoFile(f),
+            vecino: async (n) => {
+              const v = await referenciaEn(dir, n);
+              return v ? comoFile(v) : undefined;
+            },
+          });
+          break;
+        }
+      }
+    }
+    if (hallados.length && valido(a)) await adjuntador!(hallados);
+  })()
+    .catch(() => undefined)
+    .finally(() => {
+      trayendo = null;
+    });
+  return trayendo;
 }
 
 /* ---- pasar a una carpeta, abrir una carpeta, dejarla -------------------------------- */
@@ -962,6 +1092,7 @@ export function __resetCarpetaForTests(): void {
   temporizadorApp = null;
   colaApp = Promise.resolve();
   activo = null;
+  trayendo = null;
   armada = false;
   aplicando = false;
   handles.clear();

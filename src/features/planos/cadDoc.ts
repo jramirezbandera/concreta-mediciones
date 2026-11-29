@@ -143,6 +143,16 @@ export async function abrirCadConReferencias(
   return montar(leido, refs);
 }
 
+/** Los nombres de las referencias externas que pide un dibujo (sin leerlas).
+ *  Vacío si el dibujo no se puede leer. */
+export function referenciasQuePide(datos: ArrayBuffer): string[] {
+  try {
+    return bloquesQueFaltan(leerCad(datos));
+  } catch {
+    return [];
+  }
+}
+
 /** Abre un DWG o un DXF, sin sus referencias externas. Lanza `ErrorPdf('danado')`
  *  si no se puede leer. */
 export function abrirCad(datos: ArrayBuffer): DocCad {

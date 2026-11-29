@@ -704,11 +704,32 @@ Lo que salió y se corrigió:
 Lo que queda:
 
 - **Las referencias de una obra en carpeta** no se traen solas de su carpeta
-  `planos/`: hay que adjuntarlas, como los demás dibujos.
+  `planos/`: hay que adjuntarlas, como los demás dibujos. **Hecho** (abajo, «La
+  obra en carpeta trae sus dibujos»).
 - **Un plano medido a mano sin su referencia** no pasa a leerse con ella. Haría falta
   llevar cada forma a su hoja nueva.
 - **El panel «Qué medir» abierto deja poco sitio al plano** en un portátil; al revisar
   conviene cerrarlo.
+
+### La obra en carpeta trae sus dibujos (2026-11-29)
+
+En la prueba de Camelias en la app hubo que adjuntar a mano los cinco DWG, aunque
+estaban en `planos/` de la carpeta de la obra. Ahora, al abrir la obra o al llegar un
+cambio del agente, la app busca los dibujos que nombran sus líneas, su plan y sus
+zonas y que no tiene adjuntos (`core/dibujosDeObra`), por su ruta y, si no, en
+`planos/`, y los adjunta solos (`features/planos/deCarpeta`):
+
+- sus referencias externas primero, de la misma carpeta, para que lleguen con sus
+  hojas;
+- sin abrir el visor ni dejar paso de Deshacer, con un aviso de lo traído;
+- uno que el técnico quitó no se vuelve a meter, y una ruta que sale de la carpeta
+  de la obra no se sigue;
+- al guardar no se copian otra vez a `planos/` por su huella: se reconocen por su
+  nombre y su tamaño, y en otro navegador se traen por su nombre si la huella cuadra.
+
+Probado con Camelias en el navegador: abrir la carpeta trae los cinco DWG (la
+referencia primero) y la revisión enseña cada línea en su hoja. Sin cambio de
+esquema.
 
 ### Los sombreados (2026-11-29)
 
