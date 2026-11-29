@@ -20,7 +20,17 @@
    una planta pegada como bloque) se da aparte, en `enBloques`, y entra si se
    pide con `contenedores`.
    =========================================================================== */
-import { RADIO_ROTULO, patron, type Caja, type Consulta, type QueMedir } from './cadConsulta';
+import {
+  ESPESOR_EJE,
+  HUECO_CINTA,
+  RADIO_ROTULO,
+  centimetros,
+  patron,
+  type Caja,
+  type Consulta,
+  type QueMedir,
+} from './cadConsulta';
+import { ejesDeTabiques, type Cara } from './cadEjes';
 import { dentroDeCaja, dentroDePoligono, type DibujoCad, type ElementoCad } from './cadDibujo';
 
 const r2 = (x: number) => Math.round(x * 100) / 100;
@@ -58,8 +68,11 @@ export interface ItemMedido {
   /** [v18] Con `rotulo`: el que lleva al lado ('' = ninguno cerca). */
   rotulo?: string;
   /** Recuento con `grupo`: el item es un grupo (está en su centro) y estos son
-   *  los ids de los bloques que lo forman; `id` es el del primero. */
+   *  los ids de los bloques que lo forman; `id` es el del primero. Con `eje`:
+   *  las dos caras del tabique. */
   miembros?: string[];
+  /** Con `eje`: el espesor del tabique, m. */
+  espesor?: number;
 }
 
 /** Los ids de los elementos del dibujo que hay detrás de unos items (los de cada grupo). */
@@ -89,6 +102,9 @@ export interface Medida {
   enBloques: Reparto[];
   /** [v18] Con `rotulo`: el reparto por el rótulo de cada elemento ('' = sin rótulo). */
   porRotulo?: Reparto[];
+  /** Con `eje`: el reparto por espesor («10 cm»), de más a menos. Sin el filtro de
+   *  `espesor`: es lo que hay para elegir. */
+  porEspesor?: (Reparto & { espesor: number })[];
   avisos: string[];
 }
 
@@ -279,10 +295,85 @@ export function medir(d: DibujoCad, q: Consulta): Medida {
       `${repetidos} sombreados rellenan un recinto que ya cuenta: no se han contado otra vez.`,
     );
 
+  // Por el eje: las caras se emparejan y cada tabique es UN elemento, que vale
+  // la longitud de su eje. Las que no tienen pareja no cuentan.
+  let contadosEje: typeof sueltos | null = null;
+  const espesorDe = new Map<string, number>();
+  const miembrosEje = new Map<string, string[]>();
+  let porEspesor: Medida['porEspesor'];
+  if (q.eje && q.que === 'longitud') {
+    const caras: Cara[] = [];
+    let curvas = 0;
+    for (const { e } of sueltos) {
+      const pts = e.recorrido ?? (e.clase === 'POLILINEA' && e.cerrada ? e.pts : undefined);
+      if (pts) caras.push({ id: e.id, hoja: e.hoja, capa: e.capa, pts, cerrada: !e.recorrido });
+      else curvas++;
+    }
+    const ej = ejesDeTabiques(caras, {
+      min: ESPESOR_EJE.min / k,
+      max: Math.max(ESPESOR_EJE.max, q.espesor?.[1] ?? 0) / k,
+      ...(q.cintaCorrida ? { hueco: HUECO_CINTA / k } : {}),
+    });
+    const porId = new Map(sueltos.map((x) => [x.e.id, x.e] as const));
+    const [emin, emax] = q.espesor ?? [0, Infinity];
+    const grupos = new Map<number, Reparto & { espesor: number }>();
+    contadosEje = [];
+    for (const t of ej.tabiques) {
+      const mm = Math.round(t.espesor * k * 1000) / 1000;
+      // El tipo, al medio centímetro: 10,05 cm es el tabique de 10.
+      const esp = Math.round(t.espesor * k * 200) / 200;
+      const v = r2(t.longitud * k);
+      if (!(v > 0)) continue;
+      const g = grupos.get(esp) ?? { nombre: centimetros(esp), espesor: esp, cantidad: 0, elementos: 0 };
+      g.cantidad = r2(g.cantidad + v);
+      g.elementos++;
+      grupos.set(esp, g);
+      if (mm < emin - 1e-6 || mm > emax + 1e-6) continue;
+      const [x0, y0, x1, y1] = t.tramos.reduce((m, tr) =>
+        Math.hypot(tr[2] - tr[0], tr[3] - tr[1]) > Math.hypot(m[2] - m[0], m[3] - m[1]) ? tr : m,
+      );
+      let id = `${t.a}+${t.b}`;
+      for (let n = 2; miembrosEje.has(id); n++) id = `${t.a}+${t.b}#${n}`;
+      const e0 = porId.get(t.a)!;
+      espesorDe.set(id, esp);
+      miembrosEje.set(id, [t.a, t.b]);
+      contadosEje.push({
+        e: {
+          ...e0,
+          id,
+          x: (x0 + x1) / 2,
+          y: (y0 + y1) / 2,
+          caja: [Math.min(x0, x1), Math.min(y0, y1), Math.max(x0, x1), Math.max(y0, y1)],
+          longitud: t.longitud,
+        },
+        v,
+      });
+    }
+    porEspesor = [...grupos.values()].sort((a, b) => b.cantidad - a.cantidad);
+    if (!q.espesor && porEspesor.length > 1)
+      avisos.push(
+        `Hay tabiques de ${porEspesor.length} espesores (${porEspesor
+          .slice(0, 4)
+          .map((g) => `${g.nombre}: ${String(g.cantidad).replace('.', ',')} m`)
+          .join('; ')}${porEspesor.length > 4 ? '…' : ''}): si son partidas distintas, mide cada una con «espesor».`,
+      );
+    const sin = r2(ej.sinPareja * k);
+    if (sin > 0)
+      avisos.push(
+        `${String(sin).replace('.', ',')} m de líneas no tienen una paralela a menos de ${centimetros(ESPESOR_EJE.max)}: no cuentan (un muro dibujado con una línea, un tabique cuya otra cara está en otra capa). Míralo en el plano.`,
+      );
+    if (ej.huecos?.n)
+      avisos.push(
+        `A cinta corrida: ${ej.huecos.n} huecos de hasta ${String(HUECO_CINTA).replace('.', ',')} m entre tramos del mismo tabique cuentan como tabique (${String(r2(ej.huecos.longitud * k)).replace('.', ',')} m, de todos los espesores).`,
+      );
+    if (curvas)
+      avisos.push(`${curvas} arcos o círculos no se emparejan: un tabique curvo no cuenta.`);
+  }
+
   // Agrupar, antes de repartir: con `grupo`, cada grupo de ese tamaño es UN
   // elemento, en su centro, que vale 1 (dos bases juntas, una base doble).
   let grupos: Medida['grupos'];
-  let contados = sueltos;
+  let contados = contadosEje ?? sueltos;
   const miembros = new Map<string, string[]>();
   if (q.que === 'recuento' && q.agrupar !== undefined && q.agrupar > 0) {
     if (sueltos.length > TOPE_AGRUPAR) {
@@ -377,6 +468,7 @@ export function medir(d: DibujoCad, q: Consulta): Medida {
       ...(e.bloque ? { bloque: e.bloque } : {}),
       ...(e.atributos ? { atributos: e.atributos } : {}),
       ...(miembros.has(e.id) ? { miembros: miembros.get(e.id)! } : {}),
+      ...(miembrosEje.has(e.id) ? { miembros: miembrosEje.get(e.id)!, espesor: espesorDe.get(e.id)! } : {}),
       ...(rotuloDe ? { rotulo: rotuloDe(e) } : {}),
       ...rot,
       ...(noCuadra ? { noCuadra: true } : {}),
@@ -406,6 +498,7 @@ export function medir(d: DibujoCad, q: Consulta): Medida {
     porHoja,
     reparto: repartir(q.que === 'recuento' ? (e) => e.bloque ?? '' : (e) => e.capa),
     ...(rotuloDe ? { porRotulo: repartir(rotuloDe) } : {}),
+    ...(porEspesor ? { porEspesor } : {}),
     items,
     sinListar: Math.max(0, contados.length - items.length),
     ...(grupos ? { grupos } : {}),

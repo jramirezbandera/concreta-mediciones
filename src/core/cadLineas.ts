@@ -243,6 +243,10 @@ export interface EntradaLineasCad {
   fijas?: Partial<Record<MedDim, number>>;
   /** La altura que multiplica una longitud en una partida de superficie directa. */
   factor?: number;
+  /** La altura de cada planta, por hoja («2») o por zona (su nombre): cada línea
+   *  lleva la de su parte, en la casilla de la altura (`casillaAltura`). Con el
+   *  desglose por hoja o por zona. Lo que no nombre toma `fijas`/`factor`. */
+  alturas?: Record<string, number>;
   /** Una superficie en una partida de largo × ancho CON líneas: pasarla a superficie directa. */
   superficieDirecta?: boolean;
   /** `false`: las mide el técnico en el visor, que las ve al hacerlas; no son
@@ -257,6 +261,26 @@ export type LineasCad =
   | { ok: false; mensaje: string };
 
 const casilla = (s: MedDim) => `«${s}»`;
+
+/** Dónde va la altura de un paramento medido por su longitud, según la forma de
+ *  medir: el factor (superficie directa), la anchura (largo × ancho, que es la
+ *  altura del paramento) o el alto (m³). `null`: la forma no lleva altura. */
+export function casillaAltura(forma: MedForma): 'factor' | 'ancho' | 'alto' | null {
+  const c = TABLA_MEDIDA.longitud[forma];
+  if (c.encaja !== true) return null;
+  if (c.factor) return 'factor';
+  if (forma === 'sup') return 'ancho';
+  if (forma === 'vol') return 'alto';
+  return null;
+}
+
+/** Con qué se nombra una parte en «alturas»: su hoja o su zona (nombre o id). */
+const clavesAltura = (pt: ParteMedida): string[] =>
+  pt.parte.por === 'hoja'
+    ? [String(pt.parte.hoja)]
+    : pt.parte.por === 'zona'
+      ? [pt.nombre.trim().toLowerCase(), pt.parte.zona.toLowerCase()]
+      : [];
 
 /**
  * Las líneas de una medida, para la partida. Si no encajan, el motivo dicho
@@ -298,11 +322,55 @@ export function prepararLineasCad(e: EntradaLineasCad): LineasCad {
       `la partida ${p.pos} se mide en metros («${medFormaDef(forma).nombre}»): para el contorno de los recintos pide «perimetro»`,
     );
 
+  // La altura de cada planta: en qué casilla va, y la de cada parte.
+  const alturas = e.alturas && Object.keys(e.alturas).length ? e.alturas : undefined;
+  const dondeAltura = m.que === 'recuento' ? null : casillaAltura(forma);
+  const alturaDe = new Map<ParteMedida, number>();
+  if (alturas) {
+    if (!dondeAltura)
+      return mal(
+        `«alturas» no hace falta: la partida ${p.pos} se mide por «${medFormaDef(forma).nombre}», que no multiplica la longitud por una altura`,
+      );
+    if (m.partes.some((x) => x.parte.por !== 'hoja' && x.parte.por !== 'zona'))
+      return mal('«alturas» va por planta: desglosa por hoja (desglose: "hoja") o por zona (desglose: "zona")');
+    const claves = new Map<string, number>();
+    for (const [k, v] of Object.entries(alturas)) claves.set(k.trim().toLowerCase(), v);
+    const usadas = new Set<string>();
+    for (const pt of m.partes)
+      for (const k of clavesAltura(pt))
+        if (claves.has(k)) {
+          alturaDe.set(pt, claves.get(k)!);
+          usadas.add(k);
+          break;
+        }
+    const sobran = [...claves.keys()].filter((k) => !usadas.has(k));
+    if (sobran.length)
+      return mal(
+        `«alturas» nombra ${sobran.map((k) => `«${k}»`).join(', ')}, que no sale en la medida (salen: ${m.partes
+          .map((x) => (x.parte.por === 'hoja' ? `hoja ${x.parte.hoja}` : `«${x.nombre}»`))
+          .join(', ')})`,
+      );
+  }
+  const general =
+    dondeAltura === 'factor' ? e.factor : dondeAltura ? e.fijas?.[dondeAltura] : undefined;
+  if (alturas && !(finito(general) && general > 0)) {
+    const falta = m.partes.filter((x) => !alturaDe.has(x));
+    if (falta.length)
+      return mal(
+        `falta la altura de ${falta
+          .map((x) => (x.parte.por === 'hoja' ? `la hoja ${x.parte.hoja}` : `«${x.nombre}»`))
+          .join(', ')} en «alturas». Es un dato del proyecto: si no lo tienes, pregúntaselo al técnico`,
+      );
+  }
+  // Con todas las alturas dadas por parte, la casilla de la altura no hace falta en «fijas».
+  const porParte = alturas !== undefined;
+
   // Las fijas: las que hacen falta, todas; y ninguna de más.
   const dadas = e.fijas ?? {};
   const fijas: Partial<Record<MedDim, number>> = {};
   for (const s of celda.fijas) {
     const v = dadas[s];
+    if (porParte && s === dondeAltura && v === undefined) continue;
     if (!finito(v) || v <= 0)
       return mal(
         `la partida ${p.pos} se mide por «${medFormaDef(forma).nombre}»: falta ${casilla(s)} en «fijas» (${rotuloFija(forma, s, celda.magnitud)}). Es un dato del proyecto: si no lo tienes, pregúntaselo al técnico`,
@@ -322,7 +390,8 @@ export function prepararLineasCad(e: EntradaLineasCad): LineasCad {
       );
   }
   let factor: number | undefined;
-  if (celda.factor) {
+  if (celda.factor && porParte && e.factor === undefined) factor = undefined;
+  else if (celda.factor) {
     if (!finito(e.factor) || e.factor <= 0)
       return mal(
         `la partida ${p.pos} se mide por superficie y el plano da una longitud: falta «factor», la altura que la multiplica`,
@@ -343,9 +412,14 @@ export function prepararLineasCad(e: EntradaLineasCad): LineasCad {
   for (const pt of m.partes) {
     const valores: Partial<Record<MedDim, number>> = {};
     const expr: Partial<Record<MedDim, string>> = {};
+    // La altura de su planta, si se dio: en su casilla, solo en esta línea.
+    const h = alturaDe.get(pt);
+    const factorL = h !== undefined && dondeAltura === 'factor' ? h : factor;
+    const fijasL: Partial<Record<MedDim, number>> =
+      h !== undefined && dondeAltura && dondeAltura !== 'factor' ? { ...fijas, [dondeAltura]: h } : fijas;
     if (m.que === 'recuento') valores.uds = signo * pt.cantidad;
-    else if (factor !== undefined) {
-      expr.largo = `${cifra(pt.cantidad)}×${cifra(factor)}`;
+    else if (factorL !== undefined) {
+      expr.largo = `${cifra(pt.cantidad)}×${cifra(factorL)}`;
       valores.largo = evalEsExpr(expr.largo) ?? NaN;
     } else valores.largo = pt.cantidad;
     if (Object.values(valores).some((v) => !Number.isFinite(v)))
@@ -370,8 +444,8 @@ export function prepararLineasCad(e: EntradaLineasCad): LineasCad {
       ...(pt.ids ? { ids: pt.ids } : {}),
       slots: [...celda.slots],
       valores,
-      ...(Object.keys(fijas).length ? { fijas: { ...fijas } } : {}),
-      ...(factor !== undefined ? { factor } : {}),
+      ...(Object.keys(fijasL).length ? { fijas: { ...fijasL } } : {}),
+      ...(factorL !== undefined ? { factor: factorL } : {}),
       ...(e.propuesta === false ? {} : { propuesta: true as const }),
       at: m.at,
     };
@@ -384,7 +458,7 @@ export function prepararLineasCad(e: EntradaLineasCad): LineasCad {
       origen,
     };
     for (const s of celda.slots) if (s !== 'uds') linea[s] = valores[s] as number;
-    for (const [s, v] of Object.entries(fijas) as [MedDim, number][]) linea[s] = v;
+    for (const [s, v] of Object.entries(fijasL) as [MedDim, number][]) linea[s] = v;
     if (Object.keys(expr).length) linea.expr = expr;
     lineas.push(linea);
   }

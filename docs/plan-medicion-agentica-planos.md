@@ -664,7 +664,8 @@ Lo que no sale del plano, y queda para después:
   luz, y eso solo lo dicen las líneas del esquema.
 - **Los tabiques de varios tipos en una capa** (tabicón, medio pie, trasdosados): la
   longitud de la capa no los separa. Haría falta medir cada tabique por su eje y
-  agruparlos por su espesor, y la altura de cada planta.
+  agruparlos por su espesor, y la altura de cada planta. **Hecho** (abajo, «Los
+  tabiques por tipo»).
 - **Los pavimentos interiores:** no hay una polilínea por estancia ni sombreados por
   solado; solo el cuadro de superficies.
 - **El césped artificial** (63 m²) no es el sombreado de arena (18,55 m²).
@@ -710,6 +711,54 @@ Lo que queda:
   llevar cada forma a su hoja nueva.
 - **El panel «Qué medir» abierto deja poco sitio al plano** en un portátil; al revisar
   conviene cerrarlo.
+
+### Los tabiques por tipo (2026-11-29)
+
+El hueco que salía en las dos pruebas y el que más pesa en el presupuesto. En planta
+cada tabique son dos líneas, una por cara: la longitud de la capa da el doble, y en la
+misma capa van tabicón, medio pie y trasdosados, que son partidas distintas.
+
+- **Por el eje** (`core/cadEjes`): cada cara se empareja con la paralela más cercana
+  de su lado, entre 3 y 40 cm. El tramo que comparten es el tabique, por su eje, y su
+  separación es el espesor. Una línea a menos de 3 cm (un enlucido, una repetida) tapa
+  lo de detrás. El eje se alarga hasta el del tabique con el que se encuentra: en una
+  esquina o una T no se pierde medio espesor. Tres paralelas son dos tabiques pegados
+  (un tabique y su trasdosado). Las líneas y las polilíneas abiertas llevan ahora sus
+  vértices (`recorrido`); las cerradas ya los tenían.
+- **En la consulta,** con una longitud: `eje: true`; `espesor` ([mín, máx] en metros,
+  o uno solo ± 5 mm) coge los de un tipo; `cintaCorrida: true` no descuenta las
+  puertas (dos tramos del mismo eje y espesor a menos de 1,5 m cuentan seguidos).
+  `medir` da el reparto `porEspesor`, al medio centímetro, y avisa de lo que no tiene
+  pareja. Cada tabique es un elemento con sus dos caras (las que marca el visor).
+- **La altura de cada planta:** `alturas` en `medir_en_plano` y `medir_fila`, con el
+  desglose por hoja (`{ "2": 2.7, "3": 3.35 }`) o por zona. Cada línea lleva la de su
+  planta en su casilla: el factor en superficie directa, la anchura en largo × ancho,
+  el alto en m³. La pregunta el agente en la ronda de criterios, con el reparto por
+  espesor para decir qué tipo es cada uno.
+- `comprobar` acepta medir por el eje frente a la capa entera: son dos caminos.
+- Sin cambio de esquema: los campos nuevos van en la consulta y en el origen de la
+  línea, que ya admitían fijas y factor por línea.
+
+**En Camelias** (la capa de tabiquería, las dos plantas):
+
+| | El plano por el eje | La medición real |
+|---|---|---|
+| Sótano, 10 cm | 31,58 m | 31,90 m (tabicón 21,80 + medio pie 10,10) |
+| Planta baja, 10 y 15 cm | 42,09 m | 45,35 m de tabicón |
+| Planta baja, a cinta corrida | 46,59 m | 45,35 m |
+
+La capa da 66,09 m y 90,01 m: el doble. El total sale bien, pero en esta obra **el
+espesor no separa los tipos:** el medio pie del sótano está dibujado a 10 cm, como el
+tabicón, y los tabiques de 15 cm de la planta baja son tabicón en la medición. Los
+trasdosados de PYL no están en la capa. Quedan unos espesores raros con pocos metros
+(35 cm, 25,5 cm: remates de puertas y pilares) que el agente tiene que descartar.
+
+Lo que queda:
+
+- **Dos tipos dibujados con el mismo espesor** no se separan: una zona para cada
+  uno, o a mano.
+- **Los tabiques curvos** (arcos) no se emparejan; se avisa.
+- **El visor** marca las dos caras de cada tabique, no su eje.
 
 ### La obra en carpeta trae sus dibujos (2026-11-29)
 

@@ -107,6 +107,87 @@ describe('prepararLineasCad', () => {
     expect(lineParcial(l)).toBe(33.75);
   });
 
+  describe('la altura de cada planta («alturas»)', () => {
+    const porHoja = medida({
+      cantidad: 31.58 + 42.09,
+      partes: [
+        { parte: { por: 'hoja', hoja: 2 }, nombre: 'PLANTA SÓTANO', cantidad: 31.58, elementos: 22 },
+        { parte: { por: 'hoja', hoja: 3 }, nombre: 'PLANTA BAJA', cantidad: 42.09, elementos: 31 },
+      ],
+    });
+
+    it('cada línea lleva la de su hoja: como factor en superficie directa', () => {
+      const r = prepararLineasCad({
+        medida: porHoja,
+        consulta,
+        partida: partida('area'),
+        alturas: { '2': 2.7, '3': 3.35 },
+      });
+      expect(r.ok).toBe(true);
+      if (!r.ok) return;
+      expect(r.lineas.map((l) => l.expr?.largo)).toEqual(['31,58×2,7', '42,09×3,35']);
+      expect(r.lineas.map((l) => l.origen.factor)).toEqual([2.7, 3.35]);
+      expect(r.lineas.map(lineParcial)).toEqual([85.27, 141.0]);
+    });
+
+    it('y en la anchura en largo × ancho (la altura del paramento)', () => {
+      const r = prepararLineasCad({
+        medida: porHoja,
+        consulta,
+        partida: partida('sup'),
+        alturas: { '2': 2.7, '3': 3.35 },
+      });
+      expect(r.ok && r.lineas.map((l) => [l.largo, l.ancho, l.origen.fijas])).toEqual([
+        [31.58, 2.7, { ancho: 2.7 }],
+        [42.09, 3.35, { ancho: 3.35 }],
+      ]);
+    });
+
+    it('la que falta toma la general; si no hay, se dice cuál', () => {
+      const una = prepararLineasCad({ medida: porHoja, consulta, partida: partida('area'), alturas: { '2': 2.7 } });
+      expect(!una.ok && una.mensaje).toContain('falta la altura de la hoja 3');
+      const con = prepararLineasCad({
+        medida: porHoja,
+        consulta,
+        partida: partida('area'),
+        alturas: { '2': 2.7 },
+        factor: 3,
+      });
+      expect(con.ok && con.lineas.map((l) => l.origen.factor)).toEqual([2.7, 3]);
+    });
+
+    it('por zona, con el nombre de la zona', () => {
+      const r = prepararLineasCad({
+        medida: medida({
+          partes: [{ parte: { por: 'zona', zona: 'z1' }, nombre: 'Vivienda A', cantidad: 10, elementos: 3 }],
+        }),
+        consulta,
+        partida: partida('area'),
+        alturas: { 'vivienda a': 2.5 },
+      });
+      expect(r.ok && r.lineas[0]!.origen.factor).toBe(2.5);
+    });
+
+    it.each([
+      [{ alturas: { '5': 2.7 } }, 'area', '«5», que no sale en la medida'],
+      [{}, 'lin', 'no multiplica la longitud por una altura'],
+    ])('%j en %s no vale', (o, forma, msg) => {
+      const r = prepararLineasCad({
+        medida: porHoja,
+        consulta,
+        partida: partida(forma as MedForma),
+        alturas: { '2': 2.7, '3': 3.35 },
+        ...o,
+      });
+      expect(!r.ok && r.mensaje).toContain(msg);
+    });
+
+    it('sin desglose por hoja o por zona no sabe de qué planta es cada línea', () => {
+      const r = prepararLineasCad({ medida: medida(), consulta, partida: partida('area'), alturas: { '2': 2.7 } });
+      expect(!r.ok && r.mensaje).toContain('desglosa por hoja');
+    });
+  });
+
   it('en una partida de volumen pide las dos dimensiones que no da el plano', () => {
     const una = prepararLineasCad({
       medida: medida(),

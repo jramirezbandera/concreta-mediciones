@@ -170,4 +170,40 @@ describe.skipIf(!existsSync(CARPETA))('planos CAD reales (ej mediciones/)', () =
     expect(cuenta(['P2', 'P3'])).toBe(8);
     expect(cuenta(['P4'])).toBe(1);
   });
+
+  it('los tabiques por su eje dan la longitud de la medición real, planta a planta', () => {
+    // El dibujo de albañilería: las dos caras de cada tabique en una capa, a 10 cm (y a 15).
+    const capa = 'PLA 1.2 TABIQUERÍA';
+    const titulo = (l: (typeof leidos)[number], t: RegExp) =>
+      l.ok && l.dibujo.hojas.some((h) => h.titulo.some((x) => t.test(x)));
+    const ds = leidos.filter(
+      (l) =>
+        l.ok &&
+        l.dibujo.elementos.some((e) => e.capa === capa) &&
+        titulo(l, /PLANTA S[ÓO]TANO\. ALBA/) &&
+        titulo(l, /PLANTA BAJA\. ALBA/),
+    );
+    expect(ds.length).toBeGreaterThan(0);
+    for (const l of ds) {
+      if (!l.ok) continue;
+      const d = l.dibujo;
+      const hoja = (t: RegExp) => d.hojas.find((h) => h.titulo.some((x) => t.test(x)))!.n;
+      const sotano = hoja(/PLANTA S[ÓO]TANO\. ALBA/);
+      const baja = hoja(/PLANTA BAJA\. ALBA/);
+      const eje = (h: number, o: object = {}) => medir(d, { que: 'longitud', capa: [capa], hoja: [h], eje: true, ...o });
+      // Por el eje es la mitad de la capa (las dos caras), y no más.
+      const bruto = medir(d, { que: 'longitud', capa: [capa], hoja: [sotano] }).cantidad;
+      expect(eje(sotano).cantidad).toBeLessThan(bruto / 2 + 1);
+      // Sótano: tabicón (21,80 m) y medio pie (10,10 m) están dibujados igual, a 10 cm.
+      const diez = (h: number, o: object = {}) => eje(h, { espesor: [0.095, 0.105], ...o }).cantidad;
+      expect(Math.abs(diez(sotano) - 31.9) / 31.9).toBeLessThan(0.02);
+      // Planta baja: el tabicón (45,35 m a cinta corrida), a 10 y a 15 cm.
+      const pb = eje(baja);
+      const g = Object.fromEntries((pb.porEspesor ?? []).map((x) => [x.nombre, x.cantidad]));
+      expect(g['10 cm']).toBeGreaterThan(30);
+      expect(g['15 cm']).toBeGreaterThan(5);
+      const corrida = diez(baja, { cintaCorrida: true }) + eje(baja, { espesor: [0.145, 0.155], cintaCorrida: true }).cantidad;
+      expect(Math.abs(corrida - 45.35) / 45.35).toBeLessThan(0.04);
+    }
+  });
 });

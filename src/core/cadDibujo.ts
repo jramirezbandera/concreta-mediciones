@@ -59,6 +59,9 @@ export interface ElementoCad {
   /** POLILINEA cerrada: sus vértices (los arcos, en tramos), x0 y0 x1 y1…
    *  SOMBREADO: los de su contorno mayor. */
   pts?: number[];
+  /** LINE y POLILINEA abierta: sus vértices, x0 y0 x1 y1… (los arcos, en tramos).
+   *  Para emparejar las caras de los tabiques (`core/cadEjes`). */
+  recorrido?: number[];
   /** SOMBREADO: el nombre de su patrón («SOLID», «ANSI31», «AR-HBONE»). */
   patron?: string;
   /** POLILINEA cerrada: es un rectángulo recto. */
@@ -449,6 +452,7 @@ function recorrer(
           clase: 'LINE',
           longitud: Math.hypot(q[0] - p[0], q[1] - p[1]),
           cerrada: false,
+          recorrido: [p[0], p[1], q[0], q[1]],
           ...(out.trazos ? { trazo: [p[0], p[1], q[0], q[1]] } : {}),
         });
         break;
@@ -540,7 +544,7 @@ function recorrer(
           cerrada,
           ...(cerrada
             ? { area: md.area, pts, rect: vs.every((v) => v.b === 0) && esRectangulo(pts, caja) }
-            : {}),
+            : { recorrido: pts }),
           ...(out.trazos ? { trazo: cerrada ? [...pts, pts[0]!, pts[1]!] : pts } : {}),
         });
         break;

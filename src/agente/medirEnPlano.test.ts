@@ -443,3 +443,95 @@ describe('una línea medida en el visor de la app', () => {
     expect('mediciones' in con && con.mediciones[0]!.lineas[0]).toMatchObject({ antes: 3, ahora: 3 });
   });
 });
+
+describe('los tabiques por tipo: por el eje, por espesor y con la altura de cada planta', () => {
+  /** Dos hojas (sótano y planta baja), cada una con un tabique de 10 cm y otro de 15. */
+  const PLANTAS = [
+    rectangulo('formato', 0, 0, 38.5, 28.3),
+    texto('TXT', 30, 2, 0.4, 'PLANTA SOTANO'),
+    linea('TABIQUE', 2, 2, 6, 2),
+    linea('TABIQUE', 6, 2.1, 2, 2.1),
+    linea('TABIQUE', 2, 5, 5, 5),
+    linea('TABIQUE', 2, 5.15, 5, 5.15),
+    rectangulo('formato', 50, 0, 88.5, 28.3),
+    texto('TXT', 80, 2, 0.4, 'PLANTA BAJA'),
+    linea('TABIQUE', 52, 2, 58, 2),
+    linea('TABIQUE', 52, 2.1, 58, 2.1),
+    linea('TABIQUE', 52, 5, 54, 5),
+    linea('TABIQUE', 52, 5.15, 54, 5.15),
+  ];
+
+  it('una línea por planta, con su altura, solo los de 10 cm; el diario la repite', () => {
+    escribirPlano(PLANTAS);
+    olvidarPlanos();
+    const antes = leerObra(fichero);
+    if (!antes.ok) throw new Error(antes.mensaje);
+    const r = editarObra(
+      fichero,
+      [
+        {
+          op: 'medir_en_plano',
+          ref: '1.2',
+          plano,
+          consulta: { que: 'longitud', capa: ['TABIQUE'], eje: true, espesor: 0.1 },
+          desglose: 'hoja',
+          alturas: { '1': 2.7, '2': 3.35 },
+        },
+      ],
+      { autor: { sesion: 's1' } },
+    );
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.recibos[0]!.detail).toContain('por el eje · espesor 10 cm');
+    const p = partida('1.2');
+    expect(p.med.map((l) => [l.largo, l.ancho])).toEqual([
+      [4, 2.7],
+      [6, 3.35],
+    ]);
+    expect(p.med.map((l) => origen(l).fijas)).toEqual([{ ancho: 2.7 }, { ancho: 3.35 }]);
+    expect(partidaCantidad(p)).toBeCloseTo(4 * 2.7 + 6 * 3.35, 6);
+    // Las dos caras de cada tabique, para marcarlas en el plano.
+    expect(origen(p.med[0]!).ids).toHaveLength(2);
+
+    // El diario la repite sin el dibujo, con las alturas.
+    rmSync(plano);
+    olvidarPlanos();
+    const dir = carpetaDiario(fichero);
+    const entrada = leerEntrada(readFileSync(join(dir, readdirSync(dir).sort().at(-1)!), 'utf8'));
+    const rep = repetirCadena(antes.data, [entrada!]);
+    const escrito = leerObra(fichero);
+    expect(rep.ok && escrito.ok).toBe(true);
+    if (rep.ok && escrito.ok) expect(rep.data.partidas).toEqual(escrito.data.partidas);
+  });
+
+  it('medir da el reparto por espesor para elegir, y remedir repite la consulta', () => {
+    escribirPlano(PLANTAS);
+    olvidarPlanos();
+    const m = ejecutar('medir', { plano, que: 'longitud', capa: ['TABIQUE'], eje: true }) as unknown as {
+      cantidad: number;
+      porEspesor: { nombre: string; cantidad: number }[];
+    };
+    expect(m.cantidad).toBe(15);
+    expect(m.porEspesor.map((g) => [g.nombre, g.cantidad])).toEqual([
+      ['10 cm', 10],
+      ['15 cm', 5],
+    ]);
+    const mal = ejecutar('medir', { plano, que: 'longitud', espesor: 0.1 });
+    expect(mal).toMatchObject({ ok: false, motivo: 'argumentos' });
+    expect(!mal.ok && mal.mensaje).toContain('va con «eje»');
+    expect(
+      medirEn(
+        '1.2',
+        { que: 'longitud', capa: ['TABIQUE'], eje: true, espesor: [0.14, 0.16] },
+        { desglose: 'hoja', alturas: { '1': 2.7, '2': 3.35 } },
+      ).ok,
+    ).toBe(true);
+    const rr = remedirObra(fichero, (() => {
+      const l = leerObra(fichero);
+      if (!l.ok) throw new Error(l.mensaje);
+      return l.data;
+    })());
+    expect('mediciones' in rr && rr.mediciones[0]!.estado).toBe('igual');
+    expect('mediciones' in rr && rr.mediciones[0]!.lineas.map((x) => x.ahora)).toEqual([3, 2]);
+  });
+});

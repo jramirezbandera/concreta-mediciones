@@ -64,6 +64,16 @@ export interface Consulta {
    *  entero: «C?», «C??» para los circuitos): el más cercano a menos de
    *  `RADIO_ROTULO`. Da el reparto por rótulo y el desglose `rotulo`. */
   rotulo?: string[];
+  /** Longitud por el eje: cada tabique (las dos caras paralelas de la capa,
+   *  emparejadas, `core/cadEjes`) cuenta una vez, por su eje, y no sus dos caras.
+   *  Da el reparto por espesor. */
+  eje?: boolean;
+  /** Con `eje`: solo los tabiques de este espesor, [mín, máx] en metros
+   *  (`[0.09, 0.11]`). El espesor es lo que distingue el tipo de tabique. */
+  espesor?: [number, number];
+  /** Con `eje`: a cinta corrida, sin descontar los huecos de paso (las puertas):
+   *  dos tramos del mismo eje y espesor a menos de `HUECO_CINTA` cuentan seguidos. */
+  cintaCorrida?: boolean;
   /** Área: solo los recintos entre estos m². */
   areaMin?: number;
   areaMax?: number;
@@ -84,6 +94,12 @@ export function patron(p: string): (nombre: string) => boolean {
   return (nombre) =>
     re.test(nombre) || (nombre.includes('|') && re.test(nombre.slice(nombre.lastIndexOf('|') + 1)));
 }
+/** Metros: los espesores entre los que se emparejan las caras de un tabique (`eje`). */
+export const ESPESOR_EJE = { min: 0.03, max: 0.4 } as const;
+/** Metros: a cinta corrida, el hueco más ancho que se cuenta (una puerta de paso). */
+export const HUECO_CINTA = 1.5;
+/** Metros: un espesor solo («espesor: 0.1») vale por ± esto. */
+export const HOLGURA_ESPESOR = 0.005;
 /** Metros: el rótulo de un elemento (`rotulo`) está a menos de esto. */
 export const RADIO_ROTULO = 0.6;
 
@@ -93,6 +109,8 @@ export const TOPES_CONSULTA = {
   largoPatron: 120,
   hojas: 500,
   cajas: 50,
+  /** Metros: el espesor más grueso que se empareja con `eje`. */
+  espesor: 1,
   /** Metros: más lejos ya no son «juntos». */
   agrupar: 5,
   grupo: 20,
@@ -115,6 +133,9 @@ const CAMPOS = [
   'sombreados',
   'patron',
   'rotulo',
+  'eje',
+  'espesor',
+  'cintaCorrida',
 ] as const;
 
 type Obj = Record<string, unknown>;
@@ -122,6 +143,7 @@ const esObj = (x: unknown): x is Obj => typeof x === 'object' && x !== null && !
 const finito = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
 
 class Mal extends Error {}
+const r4 = (x: number) => Math.round(x * 10000) / 10000;
 
 function patrones(o: Obj, k: string): string[] | undefined {
   const v = o[k];
@@ -257,6 +279,35 @@ export function leerConsulta(raw: unknown): LecturaConsulta {
         throw new Mal('«sombreados» solo vale para el área y el perímetro');
       c.sombreados = raw.sombreados as Sombreados;
     }
+    if (raw.eje !== undefined && raw.eje !== null && raw.eje !== false) {
+      if (raw.eje !== true) throw new Mal('«eje» es true (medir los tabiques por su eje) o no se pone');
+      if (que !== 'longitud') throw new Mal('«eje» solo vale para la longitud');
+      c.eje = true;
+    }
+    if (raw.espesor !== undefined && raw.espesor !== null) {
+      if (!c.eje) throw new Mal('«espesor» es el de los tabiques medidos por su eje: va con «eje»');
+      const v = raw.espesor;
+      const par = finito(v) ? [v - HOLGURA_ESPESOR, v + HOLGURA_ESPESOR] : v;
+      if (
+        !Array.isArray(par) ||
+        par.length !== 2 ||
+        !par.every(finito) ||
+        (par[0] as number) < 0 ||
+        (par[1] as number) <= 0 ||
+        (par[0] as number) > (par[1] as number) ||
+        (par[1] as number) > TOPES_CONSULTA.espesor
+      )
+        throw new Mal(
+          `«espesor» es [mín, máx] en metros ([0.09, 0.11]) o un espesor solo (0.1, que vale por ± ${HOLGURA_ESPESOR} m), de ${TOPES_CONSULTA.espesor} m como mucho`,
+        );
+      c.espesor = [r4(par[0] as number), r4(par[1] as number)];
+    }
+    if (raw.cintaCorrida !== undefined && raw.cintaCorrida !== null && raw.cintaCorrida !== false) {
+      if (raw.cintaCorrida !== true)
+        throw new Mal('«cintaCorrida» es true (sin descontar los huecos de paso) o no se pone');
+      if (!c.eje) throw new Mal('«cintaCorrida» es de los tabiques medidos por su eje: va con «eje»');
+      c.cintaCorrida = true;
+    }
     const rot = patrones(raw, 'rotulo');
     if (rot) c.rotulo = rot;
     const pat = patrones(raw, 'patron');
@@ -278,6 +329,16 @@ const NOMBRE_QUE: Record<QueMedir, string> = {
   perimetro: 'Perímetro',
 };
 
+/** Un espesor en centímetros, para leerlo: «10 cm», «11,5 cm». */
+export const centimetros = (m: number): string =>
+  `${String(Math.round(m * 1000) / 10).replace('.', ',')} cm`;
+
+/** Un rango de espesor, para leerlo: «de 9 a 11 cm» o, si es uno solo con su holgura, «10 cm». */
+export function textoEspesor([a, b]: readonly [number, number]): string {
+  if (Math.abs(b - a - 2 * HOLGURA_ESPESOR) < 1e-6) return centimetros((a + b) / 2);
+  return `de ${centimetros(a).replace(' cm', '')} a ${centimetros(b)}`;
+}
+
 /** La consulta en una línea, para leerla: «Recuento · bloque ENCH16 · hoja 7». */
 export function describirConsulta(c: Consulta): string {
   const bits: string[] = [NOMBRE_QUE[c.que]];
@@ -289,6 +350,9 @@ export function describirConsulta(c: Consulta): string {
         ? `sueltos (sin otro a menos de ${String(c.agrupar).replace('.', ',')} m)`
         : `en grupos de ${c.grupo} (a menos de ${String(c.agrupar).replace('.', ',')} m)`,
     );
+  if (c.eje) bits.push('por el eje');
+  if (c.espesor) bits.push(`espesor ${textoEspesor(c.espesor)}`);
+  if (c.cintaCorrida) bits.push('a cinta corrida');
   if (c.capa?.length) bits.push(`capa ${c.capa.join(', ')}`);
   const pat = c.patron?.length ? ` ${c.patron.join(', ')}` : '';
   if (c.sombreados === 'solo') bits.push(`sombreados${pat}`);
@@ -313,5 +377,6 @@ export function nombreConsulta(c: Consulta): string {
   const n = [...(c.bloque ?? []), ...(c.texto ?? []), ...(c.capa ?? [])]
     .map((p) => p.replace(/\*/g, ''))
     .filter(Boolean);
+  if (c.espesor) n.push(textoEspesor(c.espesor));
   return n.length ? n.join(', ') : NOMBRE_QUE[c.que];
 }

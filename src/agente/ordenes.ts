@@ -37,6 +37,7 @@ import {
   A_METROS,
   SOMBREADOS,
   UNIDADES_DIBUJO,
+  leerConsulta,
   problemaGrupo,
   type Sombreados,
   type UnidadDibujo,
@@ -325,6 +326,37 @@ function sombreadosArg(a: Args): Sombreados | undefined {
   if (!(SOMBREADOS as readonly string[]).includes(v))
     throw new Fallo('argumentos', '«sombreados» es "solo" o "tambien"');
   return v as Sombreados;
+}
+
+const EJE_ARG: Esquema = {
+  type: 'boolean',
+  description:
+    'Longitud por el eje: empareja las dos caras paralelas de cada tabique o muro (entre 3 y 40 cm) y cuenta cada uno una vez, por su eje, en vez de sus dos líneas. Da el reparto por espesor («porEspesor»), que es lo que distingue el tipo (tabicón, medio pie, trasdosado). Vale también en la consulta de medir_en_plano y plan_fila.',
+};
+const ESPESOR_ARG: Esquema = {
+  description:
+    'Con «eje»: solo los tabiques de este espesor, en metros: [mín, máx] ([0.09, 0.11]) o uno solo (0.1, ± 5 mm). Sale de «porEspesor»: una consulta (y una partida) por espesor.',
+  anyOf: [
+    { type: 'number', exclusiveMinimum: 0, maximum: 1 },
+    { type: 'array', items: { type: 'number', minimum: 0, maximum: 1 }, minItems: 2, maxItems: 2 },
+  ],
+};
+const CINTA_ARG: Esquema = {
+  type: 'boolean',
+  description:
+    'Con «eje»: a cinta corrida, sin descontar los huecos de paso. Dos tramos del mismo tabique en línea, a menos de 1,5 m (una puerta), cuentan seguidos. Lo decide el técnico en la ronda de criterios.',
+};
+/** «eje», «espesor» y «cintaCorrida», comprobados como en una consulta guardada. */
+function ejeArgs(a: Args, que: QueMedir): Pick<Consulta, 'eje' | 'espesor' | 'cintaCorrida'> {
+  const raw: Record<string, unknown> = { que };
+  for (const k of ['eje', 'espesor', 'cintaCorrida'] as const)
+    if (a[k] !== undefined && a[k] !== null) raw[k] = a[k];
+  const r = leerConsulta(raw);
+  if (!r.ok) throw new Fallo('argumentos', r.mensaje);
+  const { eje, espesor, cintaCorrida } = r.consulta;
+  return Object.fromEntries(
+    Object.entries({ eje, espesor, cintaCorrida }).filter(([, v]) => v !== undefined),
+  );
 }
 
 const AGRUPAR: Esquema = {
@@ -878,7 +910,8 @@ export const ORDENES: Orden[] = [
       'Da la cantidad (ud, m o m²), su reparto por hoja y por capa o bloque, y cada elemento con su posición; en las áreas, el nombre y la superficie escritos dentro del recinto. ' +
       'Lo que está dentro de otros bloques (la leyenda, una planta pegada como bloque) NO se cuenta: sale aparte en «enBloques», y entra con «contenedores». ' +
       'Sirve para mirar antes de escribir: las líneas las escribe la operación medir_en_plano de editar, con la misma consulta. ' +
-      'Con «obra», «zona» acota a una zona de la obra y, si el dibujo tiene zonas, da también el reparto por zona («porZona»). Con «rotulo», el reparto por el rótulo que lleva cada elemento al lado («porRotulo»: el circuito de cada base).',
+      'Con «obra», «zona» acota a una zona de la obra y, si el dibujo tiene zonas, da también el reparto por zona («porZona»). Con «rotulo», el reparto por el rótulo que lleva cada elemento al lado («porRotulo»: el circuito de cada base). ' +
+      'Con «eje» (una longitud), los tabiques por su eje y no por sus dos caras, con el reparto por espesor («porEspesor»); «espesor» coge los de uno.',
     entrada: obj(
       {
         plano: PLANO,
@@ -907,6 +940,9 @@ export const ORDENES: Orden[] = [
         sombreados: SOMBREADOS_ARG,
         patron: PATRONES('Con «sombreados»: solo los de estos patrones de sombreado («AR-HBONE», «ANSI3*»); plano_inventario los da por capa'),
         rotulo: PATRONES('El rótulo que lleva cada elemento al lado, por su texto entero («C?», «C??» para los circuitos): da el reparto por rótulo («porRotulo») y permite desglose: "rotulo". Cuenta el más cercano a menos de 0,6 m'),
+        eje: EJE_ARG,
+        espesor: ESPESOR_ARG,
+        cintaCorrida: CINTA_ARG,
         unidades: UNIDADES,
         max: {
           type: 'integer',
@@ -940,6 +976,7 @@ export const ORDENES: Orden[] = [
         sombreados: sombreadosArg(a),
         patron: patrones(a, 'patron'),
         rotulo: patrones(a, 'rotulo'),
+        ...ejeArgs(a, que),
         max: entero(a, 'max'),
       };
       // `agrupar` solo informa del reparto por tamaños; con `grupo`, mide.
@@ -1121,6 +1158,9 @@ export const ORDENES: Orden[] = [
         sombreados: SOMBREADOS_ARG,
         patron: PATRONES('Con «sombreados»: solo los de estos patrones de sombreado («AR-HBONE», «ANSI3*»); plano_inventario los da por capa'),
         rotulo: PATRONES('El rótulo que lleva cada elemento al lado, por su texto entero («C?», «C??» para los circuitos): da el reparto por rótulo («porRotulo») y permite desglose: "rotulo". Cuenta el más cercano a menos de 0,6 m'),
+        eje: EJE_ARG,
+        espesor: ESPESOR_ARG,
+        cintaCorrida: CINTA_ARG,
       unidades: UNIDADES,
       verHoja: { type: 'integer', minimum: 1, description: 'Encuadrar esta hoja.' },
       verZona: CAJA('Encuadrar este rectángulo (para acercarse a un detalle).'),
@@ -1181,6 +1221,7 @@ export const ORDENES: Orden[] = [
         sombreados: sombreadosArg(a),
         patron: patrones(a, 'patron'),
         rotulo: patrones(a, 'rotulo'),
+        ...ejeArgs(a, que),
             }).filter(([, v]) => v !== undefined),
           ) as unknown as Consulta;
           if (consulta.grupo !== undefined || consulta.agrupar !== undefined) {

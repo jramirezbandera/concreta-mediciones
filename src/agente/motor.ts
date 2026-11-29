@@ -1192,6 +1192,7 @@ function medirEnPlano(
     restar: op.restar,
     fijas: op.fijas,
     factor: op.factor,
+    alturas: op.alturas,
     superficieDirecta: op.superficieDirecta,
   });
   if (!r.ok) return omitida(label, que, r.mensaje);
@@ -1323,6 +1324,7 @@ function medirFila(t: Tienda, op: Extract<OperacionAgente, { op: 'medir_fila' }>
     restar: op.restar,
     fijas: op.fijas,
     factor: op.factor,
+    alturas: op.alturas,
     superficieDirecta: op.superficieDirecta,
     fila: f.id,
   });

@@ -551,12 +551,15 @@ const lista = (l: readonly string[] | undefined) =>
 
 /**
  * ¿Miden dos consultas lo mismo por el mismo camino? Un recuento, si cuenta los
- * mismos bloques; una medida, si mide las mismas capas. Acotarla más (otra
+ * mismos bloques; una medida, si mide las mismas capas (y las dos por el eje, o
+ * ninguna). Acotarla más (otra
  * zona, una capa añadida a los mismos bloques) no la hace otro método: saldría
  * siempre lo mismo y no comprobaría nada.
  */
 export function mismoMetodo(a: Consulta, b: Consulta): boolean {
   if (a.que !== b.que) return false;
+  // Por el eje y por las dos caras son dos caminos: el eje es la mitad de la capa.
+  if (!!a.eje !== !!b.eje) return false;
   return a.que === 'recuento' ? lista(a.bloque) === lista(b.bloque) : lista(a.capa) === lista(b.capa);
 }
 

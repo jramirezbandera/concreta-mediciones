@@ -197,6 +197,7 @@ Lo que hay que saber:
 - **Lo que no está junto no se agrupa:** un punto conmutado son dos conmutadores en puertas distintas, lejos uno de otro. Eso no sale de agrupar: díselo al técnico con lo que cuenta cada bloque.
 - **Por circuito:** muchos técnicos miden las bases de enchufe por circuito, y el plano escribe el circuito junto a cada símbolo («C5»). `"rotulo": ["C?", "C??"]` en la consulta le pone a cada elemento el rótulo más cercano que casa (a menos de 0,6 m); `medir` da el reparto (`porRotulo`) y `desglose: "rotulo"` escribe una línea por circuito. Mira los que salen «Sin rótulo»: son símbolos sin etiqueta o con la etiqueta lejos.
 - **Lo que el plano solo nombra con su rótulo** (la carpintería: «P2» junto a cada puerta de ese tipo, «V3» en cada ventana) se cuenta por el rótulo: `"que": "recuento", "texto": ["P2", "P3"]`, con el texto entero (no casa con «P2 y P3»). Acota a una hoja: la memoria de carpintería suele repetir la planta en varias. Compara con el cuadro de carpintería («5 uds.»).
+- **Los tabiques por tipo.** En planta cada tabique son dos líneas, una por cara: la longitud de la capa las suma las dos, y en la misma capa suelen ir tabicón, medio pie y trasdosados, que son partidas distintas. Con `"eje": true` (una longitud) se emparejan las dos caras paralelas de cada tabique (entre 3 y 40 cm) y cuenta una vez, por su eje, hasta el eje del tabique con el que se encuentra. `medir` da el reparto por espesor (`porEspesor`: «10 cm», «15 cm»); `"espesor": 0.1` (± 5 mm) o `[0.09, 0.11]` coge los de uno: una consulta, y una partida, por espesor. Pregúntale al técnico qué tipo es cada espesor: el plano puede dibujar dos tipos con el mismo (el medio pie a 10 cm, como el tabicón), y entonces el espesor no los separa: dilo. Los espesores raros con pocos metros (un 35 cm de 0,3 m) son remates de puertas y pilares, no tabiques. `"cintaCorrida": true` no descuenta los huecos de paso: dos tramos del mismo tabique en línea a menos de 1,5 m cuentan seguidos. Lo que no tiene pareja (un muro de una línea, la otra cara en otra capa) no cuenta, y se avisa.
 - **Las superficies** salen de las polilíneas cerradas de una capa de superficies, una por estancia. Cada una trae el `nombre` y la superficie escritos dentro (`escrito`), y `noCuadra` si difieren más de un 2 %. Si el plano no tiene esas polilíneas, dilo: no se pueden sacar.
 - **Los sombreados** (HATCH) también tienen superficie, pero no cuentan si no los pides: `"sombreados": "solo"` mide solo ellos y `"tambien"` ellos y los recintos (el sombreado que rellena un recinto que ya cuenta no se cuenta dos veces, y se avisa). Sirven para lo que solo está sombreado: el falso techo de un baño, un solado marcado con una trama. `plano_inventario` da, por capa, cuántos sombreados hay y su superficie (`sombreados`, `areaSombreada`), y por patrón (`patrones`): si una capa de superficies los tiene, mídela con `"tambien"` y compara con lo que da sin ellos. **Cada solado puede ser un patrón** en la misma capa (espiga para el gres, «ASPHALT» para el hormigón impreso): `"patron": ["AR-HBONE"]` coge solo esos. Pregúntale al técnico qué es cada patrón si la leyenda no lo dice. Una trama de muros o de vidrio no es una superficie de la medición: no la cojas sin que el técnico lo diga.
 - **Lo que no se lee:** los sombreados, el espacio papel y las referencias externas que no estén en la carpeta del plano. `avisos` lo dice.
@@ -212,9 +213,12 @@ Lo que hay que saber:
 { "op": "medir_en_plano", "ref": "4.1", "plano": "D:/Obras/Reforma/planos/proyecto.dwg",
   "consulta": { "que": "longitud", "capa": ["TABIQUE-PYL"], "hoja": [4] },
   "fijas": { "ancho": 2.7 }, "comentario": "Planta baja" }
+{ "op": "medir_en_plano", "ref": "5.6", "plano": "D:/Obras/Vivienda/albanileria.dwg",
+  "consulta": { "que": "longitud", "capa": ["TABIQUERIA"], "hoja": [2, 3], "eje": true, "espesor": 0.1, "cintaCorrida": true },
+  "desglose": "hoja", "alturas": { "2": 2.7, "3": 3.35 } }
 ```
 
-- **`consulta`** es la de `medir`: `que`, `capa`, `bloque`, `hoja`, `dentro` o `zona`, `fuera`, `contenedores`, `areaMin`, `areaMax`, `sombreados`, `patron`, `texto` y `rotulo`. Pruébala antes con `medir`.
+- **`consulta`** es la de `medir`: `que`, `capa`, `bloque`, `hoja`, `dentro` o `zona`, `fuera`, `contenedores`, `areaMin`, `areaMax`, `sombreados`, `patron`, `texto`, `rotulo`, `eje`, `espesor` y `cintaCorrida`. Pruébala antes con `medir`.
 - **`desglose`** dice cuántas líneas salen:
   - `total`, una sola;
   - `hoja`, una por hoja, con su título (lo normal si la consulta coge varias plantas);
@@ -228,6 +232,7 @@ Lo que hay que saber:
   - un recuento va en `uds`; en una partida de metros hace falta `fijas.largo` (la longitud de cada uno);
   - una longitud va en `largo`; en una partida de m² por largo × ancho hace falta `fijas.ancho`, que es la altura del paramento; en una de m³, `fijas.ancho` y `fijas.alto`;
   - una longitud en una partida de «Superficie directa» lleva **`factor`**, la altura que la multiplica («12,5×2,7»);
+  - **la altura de cada planta** va en **`alturas`**, con `desglose: "hoja"` (o `"zona"`): `{ "2": 2.7, "3": 3.35 }` por número de hoja, o por el nombre de la zona. Cada línea lleva la de su planta, en su casilla (el `factor`, o `fijas.ancho` en largo × ancho). La que no nombres toma `factor` o `fijas`; si no hay, no se escribe nada y se dice cuál falta. Las alturas son del proyecto: pregúntalas en la ronda de criterios;
   - una superficie va en una sola casilla. Si la partida mide por largo × ancho y está vacía, pasa sola a «Superficie directa»; si ya tiene líneas, repite con `superficieDirecta: true`;
   - si la medida no encaja en la partida (una longitud en una de unidades), el recibo dice por qué y no se escribe nada.
 - **`unidades`** (`m`, `cm` o `mm`) solo cuando el dibujo no las da seguras y el técnico te las ha dicho. Sin ellas, una longitud o una superficie de un dibujo así no se escribe.
@@ -301,7 +306,7 @@ Para una partida suelta basta `medir_en_plano`. Para medir **una obra entera** s
 - **`plan_medicion`** lo enseña: cada fila con su `fila` (el id), lo que mide, su partida y su `estado`.
 - **`plan_fila`** propone una fila: `que` (lo que es, para el técnico), `plano`, `consulta` y, si puede ser, `partida` (su número o su id), `aprox` (lo que da `medir`), `desglose` y `criterio`. Con `fila`, cambia esa fila en vez de crear otra: se dan todos sus campos otra vez.
 - **Las aprueba el técnico** en la app (Planos → Qué medir). Tú no puedes. Si cambias lo que mide una fila aprobada, pierde la aprobación.
-- **`medir_fila`** mide una fila aprobada y escribe las líneas en su partida. Solo hace falta `fila`; admite `fijas`, `factor`, `restar`, `comentario`, `unidades`, `superficieDirecta` y `forzar`, como `medir_en_plano`, y `plano` si el dibujo no está donde la fila lo dejó. Una fila ya medida no se mide otra vez: borra antes sus líneas.
+- **`medir_fila`** mide una fila aprobada y escribe las líneas en su partida. Solo hace falta `fila`; admite `fijas`, `factor`, `alturas`, `restar`, `comentario`, `unidades`, `superficieDirecta` y `forzar`, como `medir_en_plano`, y `plano` si el dibujo no está donde la fila lo dejó. Una fila ya medida no se mide otra vez: borra antes sus líneas.
 - **`comprobar`** mide la fila por otro método (`con`) y apunta si cuadra:
   - `{ "textos": { "buscar": "E16" } }`: un recuento, frente a las etiquetas que contienen eso;
   - `{ "escrito": true }`: una superficie, frente a la que lleva escrita cada recinto;

@@ -250,6 +250,8 @@ export type OperacionAgente =
       restar?: boolean;
       fijas?: Partial<Record<FijaPlano, number>>;
       factor?: number;
+      /** La altura de cada planta, por hoja («2») o por zona (su nombre). */
+      alturas?: Record<string, number>;
       superficieDirecta?: boolean;
       forzar?: boolean;
       /** Lo que dio el plano (lo pone `agente/editar`, no el agente). */
@@ -284,6 +286,8 @@ export type OperacionAgente =
       restar?: boolean;
       fijas?: Partial<Record<FijaPlano, number>>;
       factor?: number;
+      /** La altura de cada planta, por hoja («2») o por zona (su nombre). */
+      alturas?: Record<string, number>;
       superficieDirecta?: boolean;
       forzar?: boolean;
       /** Lo que dio el plano y con qué consulta (lo pone `agente/editar`). */
@@ -508,6 +512,7 @@ const CAMPOS: Record<OpAgenteKind, readonly string[]> = {
     'restar',
     'fijas',
     'factor',
+    'alturas',
     'superficieDirecta',
     'forzar',
   ],
@@ -521,6 +526,7 @@ const CAMPOS: Record<OpAgenteKind, readonly string[]> = {
     'restar',
     'fijas',
     'factor',
+    'alturas',
     'superficieDirecta',
     'forzar',
   ],
@@ -766,6 +772,7 @@ function leerUna(raw: unknown, interno: boolean): OperacionAgente {
         restar: booleano(o, 'restar'),
         fijas,
         factor,
+        alturas: alturasDe(o),
         superficieDirecta: booleano(o, 'superficieDirecta'),
         forzar: booleano(o, 'forzar'),
         medida,
@@ -823,6 +830,7 @@ function leerUna(raw: unknown, interno: boolean): OperacionAgente {
         restar: booleano(o, 'restar'),
         fijas: fijasDe(o),
         factor: factorDe(o),
+        alturas: alturasDe(o),
         superficieDirecta: booleano(o, 'superficieDirecta'),
         forzar: booleano(o, 'forzar'),
         medida,
@@ -1101,6 +1109,23 @@ function fijasDe(o: Obj): Partial<Record<FijaPlano, number>> | undefined {
     fijas[k as FijaPlano] = v;
   }
   return Object.keys(fijas).length ? fijas : undefined;
+}
+
+/** «alturas»: la altura de cada planta, { "2": 2.7, "3": 3.35 } (por hoja) o por zona. */
+function alturasDe(o: Obj): Record<string, number> | undefined {
+  if (o.alturas === undefined || o.alturas === null) return undefined;
+  if (!isObj(o.alturas))
+    throw new Forma('«alturas» tiene que ser un objeto: { "2": 2.7, "3": 3.35 } (la altura de cada hoja, o de cada zona por su nombre)');
+  const out: Record<string, number> = {};
+  const entradas = Object.entries(o.alturas);
+  if (entradas.length > 100) throw new Forma('«alturas» tiene demasiadas plantas');
+  for (const [k, v] of entradas) {
+    if (!k.trim() || k.length > 120) throw new Forma('«alturas»: cada clave es una hoja («2») o el nombre de una zona');
+    if (typeof v !== 'number' || !Number.isFinite(v) || v <= 0 || v > 100)
+      throw new Forma(`«alturas.${k}» tiene que ser una altura en metros, mayor que 0`);
+    out[k] = v;
+  }
+  return Object.keys(out).length ? out : undefined;
 }
 
 function factorDe(o: Obj): number | undefined {

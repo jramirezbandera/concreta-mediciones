@@ -38,8 +38,9 @@ Pregunta todo lo que no dice el plano, con tu propuesta en cada punto para que e
 
 - qué hojas son de la obra y cuáles son estado actual, detalles o copias de la misma planta;
 - si los huecos se descuentan y a partir de qué tamaño;
-- cómo se miden los encuentros, y si los tabiques van a cinta corrida;
-- las alturas (de los tabiques, de los alicatados) y los espesores, que no están en la planta;
+- cómo se miden los encuentros, y si los tabiques van a cinta corrida (sin descontar las puertas: `cintaCorrida`);
+- **la altura de cada planta** (suelo a techo, la de los tabiques), una por hoja, para `alturas`; y la de los alicatados. No están en la planta: búscalas en las secciones o en la memoria y propónlas;
+- qué tipo de tabique es cada espesor: enséñale el reparto de `medir` con `eje` (`porEspesor`: «10 cm: 31,6 m; 15 cm: 6,6 m») y propón la partida de cada uno;
 - qué va por unidades y qué por metros;
 - cómo se presupuestan los símbolos que van juntos (una base doble, un conmutado) y, si se agrupan, a qué distancia (lo que da `agrupar` a 0,3 m, para que lo vea).
 
@@ -110,7 +111,7 @@ Cuadra si un recuento es igual y si una medida difiere menos de un 2 % (`toleran
 
 Antes de dar nada por terminado:
 
-- **Ratios:** enchufes y puntos de luz por m² de vivienda, metros de tabique por m² de planta, rodapié frente al perímetro de los solados, alicatado frente al perímetro de los baños.
+- **Ratios:** enchufes y puntos de luz por m² de vivienda, metros de tabique por m² de planta (el eje es la mitad de la longitud de la capa, más o menos: si sale mucho menos, hay caras sin pareja), rodapié frente al perímetro de los solados, alicatado frente al perímetro de los baños.
 - **El 80/20:** las partidas que más pesan en el PEM (`resumen`) se miran dos veces.
 - **Lo que falta:** `validar` lista las filas sin aprobar, sin medir, sin comprobar y las que no cuadran, y las partidas sin precio o sin medición.
 - **Los precios:** `resumen` dice cuánto del presupuesto sale de cada fuente (`preciosPorFuente`). Lo que pesa mucho y no viene de una base se mira primero; `validar` con `bases` lo compara con las partidas parecidas.
@@ -134,6 +135,7 @@ Se comprueban siempre:
 - **La carpintería** suele estar solo como rótulos («P2», «V1»): se cuenta con `"texto"` en la hoja de la memoria de carpintería, una sola (las demás repiten la planta).
 - **Los solados exteriores** pueden ser sombreados de una misma capa con un patrón cada uno: mídelos con `"sombreados": "solo"` y `"patron"`.
 - **Las bases por circuito:** si el técnico las mide así (C2, C5…) y el plano lleva el circuito junto a cada símbolo, propón la fila con `"rotulo": ["C?", "C??"]` y `desglose: "rotulo"`: una línea por circuito.
+- **Los tabiques** se miden por su eje, no por la longitud de la capa (que suma las dos caras): `"eje": true`, una fila por espesor (`"espesor"`) a su partida, con `desglose: "hoja"` y, al medir, la altura de cada planta en `alturas`. Si dos tipos están dibujados con el mismo espesor, el plano no los separa: dilo y que el técnico decida (una zona para cada uno, o a mano).
 - **Los puntos de luz por tipo** (sencillo, conmutado, cruce) no salen de los símbolos: dilo en la ronda de criterios, no lo deduzcas.
 - **Una superficie que solo está sombreada** (el falso techo de un baño) no tiene polilínea: no sale sin `"sombreados"`. Si una capa de superficies trae sombreados en el inventario, mide la fila con `"sombreados": "tambien"`.
 - **La leyenda y el cajetín** traen un símbolo de cada tipo y una muestra de cada superficie. Se dejan fuera con `fuera` o acotando con `dentro`.
