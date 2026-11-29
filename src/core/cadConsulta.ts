@@ -60,6 +60,10 @@ export interface Consulta {
   /** Con `sombreados`: solo los sombreados de estos patrones (patrones con «*»):
    *  «AR-HBONE», «ANSI3*». Los recintos no tienen patrón: este filtro no los toca. */
   patron?: string[];
+  /** [v18] El rótulo que lleva cada elemento al lado (patrones del texto
+   *  entero: «C?», «C??» para los circuitos): el más cercano a menos de
+   *  `RADIO_ROTULO`. Da el reparto por rótulo y el desglose `rotulo`. */
+  rotulo?: string[];
   /** Área: solo los recintos entre estos m². */
   areaMin?: number;
   areaMax?: number;
@@ -80,6 +84,9 @@ export function patron(p: string): (nombre: string) => boolean {
   return (nombre) =>
     re.test(nombre) || (nombre.includes('|') && re.test(nombre.slice(nombre.lastIndexOf('|') + 1)));
 }
+/** Metros: el rótulo de un elemento (`rotulo`) está a menos de esto. */
+export const RADIO_ROTULO = 0.6;
+
 /** Topes de una consulta escrita por otro (un agente, un diario, un .json importado). */
 export const TOPES_CONSULTA = {
   patrones: 50,
@@ -107,6 +114,7 @@ const CAMPOS = [
   'areaMax',
   'sombreados',
   'patron',
+  'rotulo',
 ] as const;
 
 type Obj = Record<string, unknown>;
@@ -249,6 +257,8 @@ export function leerConsulta(raw: unknown): LecturaConsulta {
         throw new Mal('«sombreados» solo vale para el área y el perímetro');
       c.sombreados = raw.sombreados as Sombreados;
     }
+    const rot = patrones(raw, 'rotulo');
+    if (rot) c.rotulo = rot;
     const pat = patrones(raw, 'patron');
     if (pat) {
       if (!c.sombreados) throw new Mal('«patron» es el de los sombreados: va con «sombreados»');
@@ -290,6 +300,7 @@ export function describirConsulta(c: Consulta): string {
     bits.push(c.fuera.length === 1 ? 'menos un rectángulo' : `menos ${c.fuera.length} rectángulos`);
   if (c.contenedores === 'todos') bits.push('con lo de dentro de los bloques');
   else if (c.contenedores?.length) bits.push(`con lo de dentro de ${c.contenedores.join(', ')}`);
+  if (c.rotulo?.length) bits.push(`por rótulo ${c.rotulo.join(', ')}`);
   if (c.areaMin !== undefined && c.areaMax !== undefined)
     bits.push(`de ${c.areaMin} a ${c.areaMax} m²`);
   else if (c.areaMin !== undefined) bits.push(`desde ${c.areaMin} m²`);

@@ -15,13 +15,20 @@ import { existsSync } from 'node:fs';
 import { basename, dirname, isAbsolute, relative, resolve } from 'node:path';
 import {
   A_METROS,
+  RADIO_ROTULO,
   describirConsulta,
   leerConsulta,
   type Consulta,
   type UnidadDibujo,
 } from '../core/cadConsulta';
 import type { DibujoCad } from '../core/cadDibujo';
-import { partesDe, type DesgloseZona, type MedidaCad } from '../core/cadLineas';
+import {
+  NOMBRE_SIN_ROTULO,
+  partesDe,
+  partesPorRotulo,
+  type DesgloseZona,
+  type MedidaCad,
+} from '../core/cadLineas';
 import {
   cajaOrdenada,
   esDelDibujo,
@@ -119,7 +126,26 @@ export function medirParaObra(ficheroObra: string, p: PeticionMedida): Resultado
     );
     avisos.push(...dichos);
   }
-  const partes = desglose === 'zona' ? partesPorZona(m, delDibujo) : partesDe(m, desglose);
+  if (desglose === 'rotulo' && !consulta.rotulo?.length)
+    return {
+      ok: false,
+      mensaje:
+        'el desglose por rótulo necesita «rotulo» en la consulta: el texto que lleva cada elemento al lado («C?» para los circuitos)',
+    };
+  const partes =
+    desglose === 'zona'
+      ? partesPorZona(m, delDibujo)
+      : desglose === 'rotulo'
+        ? partesPorRotulo(m)
+        : partesDe(m, desglose);
+  if (desglose === 'rotulo' && partes.length > TOPES_CAD.lineasPorMedicion)
+    return { ok: false, mensaje: `saldrían ${partes.length} líneas, una por rótulo: son demasiadas` };
+  const sinRotulo =
+    desglose === 'rotulo' ? partes.find((x) => x.parte.por === 'rotulo' && !x.parte.rotulo) : undefined;
+  if (sinRotulo)
+    avisos.push(
+      `${sinRotulo.elementos} elementos no llevan ningún rótulo de esos a menos de ${String(RADIO_ROTULO).replace('.', ',')} m: van en «${NOMBRE_SIN_ROTULO}». Míralos.`,
+    );
   if (desglose === 'zona' && partes.length > TOPES_CAD.lineasPorMedicion)
     return { ok: false, mensaje: `saldrían ${partes.length} líneas, una por zona: son demasiadas` };
   if (desglose === 'elemento' && m.elementos > TOPES_CAD.lineasPorMedicion)
@@ -174,7 +200,9 @@ const claveParte = (p: ParteCad): string =>
       ? `hoja:${p.hoja}`
       : p.por === 'zona'
         ? `zona:${p.zona}`
-        : `elemento:${p.id}`;
+        : p.por === 'rotulo'
+          ? `rotulo:${p.rotulo}`
+          : `elemento:${p.id}`;
 
 const iguales = (a: number, b: number) => Math.abs(a - b) < 0.005;
 
@@ -297,7 +325,12 @@ export function remedirObra(
       const ahora = { nombre: basename(fichero!), huella: leido.huella };
       const zonas = (st.zonas ?? []).filter((z) => esDelDibujo(z, o0.plano) || esDelDibujo(z, ahora));
       const partes = new Map(
-        (o0.parte.por === 'zona' ? partesPorZona(m, zonas) : partesDe(m, o0.parte.por)).map(
+        (o0.parte.por === 'zona'
+          ? partesPorZona(m, zonas)
+          : o0.parte.por === 'rotulo'
+            ? partesPorRotulo(m)
+            : partesDe(m, o0.parte.por)
+        ).map(
           (x) => [claveParte(x.parte), x] as const,
         ),
       );

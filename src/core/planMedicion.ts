@@ -23,7 +23,7 @@
 import { describirConsulta, leerConsulta, type Consulta, type QueMedir } from './cadConsulta';
 import type { Ilegible, MedLine, OrigenCad, Partida, PartidasMap } from './types';
 
-export const DESGLOSES_PLAN = ['total', 'hoja', 'elemento', 'zona'] as const;
+export const DESGLOSES_PLAN = ['total', 'hoja', 'elemento', 'zona', 'rotulo'] as const;
 export type DesglosePlan = (typeof DESGLOSES_PLAN)[number];
 
 /** El dibujo de una fila: su nombre y cómo encontrarlo. */

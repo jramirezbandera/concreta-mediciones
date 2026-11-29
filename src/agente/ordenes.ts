@@ -684,7 +684,7 @@ export const ORDENES: Orden[] = [
       'y el descompuesto se cambia con descompuesto_agregar, descompuesto_editar y descompuesto_quitar. ' +
       'Las cantidades que salen de un DWG o un DXF se escriben con medir_en_plano (el plano y la consulta), no con agregar_lineas. ' +
       'Lo que sale de otra partida (8 m de cable por luminaria) se escribe con linea_derivada, que la sigue cuando cambia. ' +
-      'Las zonas con nombre de un dibujo («Vivienda A») se marcan con zona, se copian a las demás hojas con zonas_copiar y se quitan con zona_borrar; una consulta las nombra con «zona», y desglose: "zona" escribe una línea por zona. ' +
+      'Las zonas con nombre de un dibujo («Vivienda A») se marcan con zona, se copian a las demás hojas con zonas_copiar y se quitan con zona_borrar; una consulta las nombra con «zona», y desglose: "zona" escribe una línea por zona y desglose: "rotulo", una por rótulo (con «rotulo» en la consulta: el circuito de cada base). ' +
       'Con plan de medición: plan_fila propone una fila, el técnico la aprueba en la app, medir_fila la mide y comprobar la mide por otro método.',
     entrada: obj(
       {
@@ -878,7 +878,7 @@ export const ORDENES: Orden[] = [
       'Da la cantidad (ud, m o m²), su reparto por hoja y por capa o bloque, y cada elemento con su posición; en las áreas, el nombre y la superficie escritos dentro del recinto. ' +
       'Lo que está dentro de otros bloques (la leyenda, una planta pegada como bloque) NO se cuenta: sale aparte en «enBloques», y entra con «contenedores». ' +
       'Sirve para mirar antes de escribir: las líneas las escribe la operación medir_en_plano de editar, con la misma consulta. ' +
-      'Con «obra», «zona» acota a una zona de la obra y, si el dibujo tiene zonas, da también el reparto por zona («porZona»).',
+      'Con «obra», «zona» acota a una zona de la obra y, si el dibujo tiene zonas, da también el reparto por zona («porZona»). Con «rotulo», el reparto por el rótulo que lleva cada elemento al lado («porRotulo»: el circuito de cada base).',
     entrada: obj(
       {
         plano: PLANO,
@@ -906,6 +906,7 @@ export const ORDENES: Orden[] = [
         areaMax: { type: 'number', minimum: 0, description: 'Área: solo los recintos de hasta estos m².' },
         sombreados: SOMBREADOS_ARG,
         patron: PATRONES('Con «sombreados»: solo los de estos patrones de sombreado («AR-HBONE», «ANSI3*»); plano_inventario los da por capa'),
+        rotulo: PATRONES('El rótulo que lleva cada elemento al lado, por su texto entero («C?», «C??» para los circuitos): da el reparto por rótulo («porRotulo») y permite desglose: "rotulo". Cuenta el más cercano a menos de 0,6 m'),
         unidades: UNIDADES,
         max: {
           type: 'integer',
@@ -938,6 +939,7 @@ export const ORDENES: Orden[] = [
         areaMax: numero(a, 'areaMax'),
         sombreados: sombreadosArg(a),
         patron: patrones(a, 'patron'),
+        rotulo: patrones(a, 'rotulo'),
         max: entero(a, 'max'),
       };
       // `agrupar` solo informa del reparto por tamaños; con `grupo`, mide.
@@ -1118,6 +1120,7 @@ export const ORDENES: Orden[] = [
       areaMax: { type: 'number', minimum: 0, description: 'Área: solo los recintos de hasta estos m².' },
         sombreados: SOMBREADOS_ARG,
         patron: PATRONES('Con «sombreados»: solo los de estos patrones de sombreado («AR-HBONE», «ANSI3*»); plano_inventario los da por capa'),
+        rotulo: PATRONES('El rótulo que lleva cada elemento al lado, por su texto entero («C?», «C??» para los circuitos): da el reparto por rótulo («porRotulo») y permite desglose: "rotulo". Cuenta el más cercano a menos de 0,6 m'),
       unidades: UNIDADES,
       verHoja: { type: 'integer', minimum: 1, description: 'Encuadrar esta hoja.' },
       verZona: CAJA('Encuadrar este rectángulo (para acercarse a un detalle).'),
@@ -1177,6 +1180,7 @@ export const ORDENES: Orden[] = [
               areaMax: numero(a, 'areaMax'),
         sombreados: sombreadosArg(a),
         patron: patrones(a, 'patron'),
+        rotulo: patrones(a, 'rotulo'),
             }).filter(([, v]) => v !== undefined),
           ) as unknown as Consulta;
           if (consulta.grupo !== undefined || consulta.agrupar !== undefined) {

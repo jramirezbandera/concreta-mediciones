@@ -118,8 +118,15 @@ import { nextAgenteId } from './base';
  *   nombre de cada plano), `Consulta.zona` y la parte `{ por: 'zona' }` de una
  *   línea medida, todos opcionales (`core/zonas`). Migración: solo sube la
  *   versión, por la regla de v6. Mismo espacio de claves `concreta6.*`.
+ *
+ *   v17 → v18 (2026-11-29, sombreados, rótulos y circuitos): en la consulta de
+ *   una línea medida, `sombreados` y `patron` (los HATCH), `texto` (el
+ *   recuento de rótulos) y `rotulo` (el que lleva cada elemento al lado), y la
+ *   parte `{ por: 'rotulo' }` (una línea por circuito), todos opcionales
+ *   (`core/cadConsulta`, `core/cadLineas`). Migración: solo sube la versión,
+ *   por la regla de v6. Mismo espacio de claves `concreta6.*`.
  */
-export const SCHEMA_VERSION = 17;
+export const SCHEMA_VERSION = 18;
 
 /** Estado de dominio de la obra (lo que persistiría en F6). Serializable. */
 export interface ObraData {
@@ -353,6 +360,8 @@ const MIGRATIONS: Record<number, (d: ObraData) => ObraData> = {
   15: (d) => ({ ...d, schemaVersion: 16 }),
   // v16 → v17 (zonas con nombre): `zonas`, `Consulta.zona` y la parte por zona, opcionales.
   16: (d) => ({ ...d, schemaVersion: 17 }),
+  // v17 → v18 (sombreados, rótulos y circuitos): campos de la consulta y la parte por rótulo, opcionales.
+  17: (d) => ({ ...d, schemaVersion: 18 }),
 };
 
 /**

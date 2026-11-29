@@ -42,6 +42,7 @@ const TEXTO_DESGLOSE = {
   hoja: 'una línea por hoja',
   elemento: 'una línea por elemento',
   zona: 'una línea por zona',
+  rotulo: 'una línea por rótulo (circuito)',
 } as const;
 
 const cifra = (r: ResumenFila, v: number) => `${r.unidad === 'ud' ? v : fmtNum(v)} ${r.unidad}`;

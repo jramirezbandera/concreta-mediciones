@@ -195,6 +195,7 @@ Lo que hay que saber:
 - **Bloques sin nombre** (`sinNombre`: «A$C…», «*U…»). Salen al copiar y pegar entre dibujos. Averigua qué son con la leyenda o pregunta: no los cuentes por parecido.
 - **Lo que el presupuesto agrupa.** Una base doble son dos bloques juntos, y una triple, tres. `medir` con `agrupar` (en metros) dice cuántos grupos hay de 1, de 2 y de 3. Con `grupo` además, la consulta cuenta solo los grupos de ese tamaño, cada uno como 1: `{ "que": "recuento", "bloque": ["ENCH16"], "hoja": [12], "agrupar": 0.3, "grupo": 2 }` son las bases dobles. Vale en `medir_en_plano` y `plan_fila`, con cualquier desglose. Una fila por tamaño (`grupo` 1, 2 y 3), cada una a su partida. La distancia la decide el técnico: pregúntala en la ronda de criterios, con lo que da `agrupar` a 0,3 m.
 - **Lo que no está junto no se agrupa:** un punto conmutado son dos conmutadores en puertas distintas, lejos uno de otro. Eso no sale de agrupar: díselo al técnico con lo que cuenta cada bloque.
+- **Por circuito:** muchos técnicos miden las bases de enchufe por circuito, y el plano escribe el circuito junto a cada símbolo («C5»). `"rotulo": ["C?", "C??"]` en la consulta le pone a cada elemento el rótulo más cercano que casa (a menos de 0,6 m); `medir` da el reparto (`porRotulo`) y `desglose: "rotulo"` escribe una línea por circuito. Mira los que salen «Sin rótulo»: son símbolos sin etiqueta o con la etiqueta lejos.
 - **Lo que el plano solo nombra con su rótulo** (la carpintería: «P2» junto a cada puerta de ese tipo, «V3» en cada ventana) se cuenta por el rótulo: `"que": "recuento", "texto": ["P2", "P3"]`, con el texto entero (no casa con «P2 y P3»). Acota a una hoja: la memoria de carpintería suele repetir la planta en varias. Compara con el cuadro de carpintería («5 uds.»).
 - **Las superficies** salen de las polilíneas cerradas de una capa de superficies, una por estancia. Cada una trae el `nombre` y la superficie escritos dentro (`escrito`), y `noCuadra` si difieren más de un 2 %. Si el plano no tiene esas polilíneas, dilo: no se pueden sacar.
 - **Los sombreados** (HATCH) también tienen superficie, pero no cuentan si no los pides: `"sombreados": "solo"` mide solo ellos y `"tambien"` ellos y los recintos (el sombreado que rellena un recinto que ya cuenta no se cuenta dos veces, y se avisa). Sirven para lo que solo está sombreado: el falso techo de un baño, un solado marcado con una trama. `plano_inventario` da, por capa, cuántos sombreados hay y su superficie (`sombreados`, `areaSombreada`), y por patrón (`patrones`): si una capa de superficies los tiene, mídela con `"tambien"` y compara con lo que da sin ellos. **Cada solado puede ser un patrón** en la misma capa (espiga para el gres, «ASPHALT» para el hormigón impreso): `"patron": ["AR-HBONE"]` coge solo esos. Pregúntale al técnico qué es cada patrón si la leyenda no lo dice. Una trama de muros o de vidrio no es una superficie de la medición: no la cojas sin que el técnico lo diga.
@@ -213,12 +214,13 @@ Lo que hay que saber:
   "fijas": { "ancho": 2.7 }, "comentario": "Planta baja" }
 ```
 
-- **`consulta`** es la de `medir`: `que`, `capa`, `bloque`, `hoja`, `dentro` o `zona`, `fuera`, `contenedores`, `areaMin`, `areaMax`, `sombreados`, `patron` y `texto`. Pruébala antes con `medir`.
+- **`consulta`** es la de `medir`: `que`, `capa`, `bloque`, `hoja`, `dentro` o `zona`, `fuera`, `contenedores`, `areaMin`, `areaMax`, `sombreados`, `patron`, `texto` y `rotulo`. Pruébala antes con `medir`.
 - **`desglose`** dice cuántas líneas salen:
   - `total`, una sola;
   - `hoja`, una por hoja, con su título (lo normal si la consulta coge varias plantas);
   - `elemento`, una por elemento, con su nombre (una por estancia en las superficies);
-  - `zona`, una por zona del dibujo, con su nombre, y otra con lo que no cae en ninguna (abajo, «Las zonas»).
+  - `zona`, una por zona del dibujo, con su nombre, y otra con lo que no cae en ninguna (abajo, «Las zonas»);
+  - `rotulo`, una por el rótulo que lleva cada elemento al lado (el circuito de cada base: «C2», «C5»), con `rotulo` en la consulta, y otra «Sin rótulo» con los que no llevan ninguno a menos de 0,6 m.
   - Sin decirlo: por hoja si la consulta coge más de una, y si no el total.
 - **`comentario`** va delante en cada línea: «Planta baja · SALÓN». No hace falta que diga el plano ni la capa: eso lo guarda la línea.
 - **`restar: true`** escribe la medida en negativo (los huecos que se descuentan).

@@ -507,7 +507,9 @@ export type ParteCad =
   | { por: 'hoja'; hoja: number }
   | { por: 'elemento'; id: string }
   /** [v17] Lo de una zona de la obra (su id); '' = lo que no cae en ninguna. */
-  | { por: 'zona'; zona: string };
+  | { por: 'zona'; zona: string }
+  /** [v18] Lo que lleva este rótulo al lado (el circuito: «C5»); '' = sin rótulo. */
+  | { por: 'rotulo'; rotulo: string };
 
 /** El dibujo sobre el que se midió. */
 export interface PlanoCadRef {

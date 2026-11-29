@@ -591,6 +591,24 @@ Lo que queda para después:
 - **Certificar por zonas:** las líneas llevan su zona, pero la certificación no
   las agrupa.
 
+### Por circuito (2026-11-29)
+
+Lo que pedía la prueba con Camelias: el técnico mide las bases de enchufe por circuito
+(C2 16, C4 13, C5 17, C6 13…), y el plano escribe el circuito junto a cada símbolo.
+**Sube el esquema a la versión 18** (que recoge también `sombreados`, `patron` y
+`texto` de la consulta, que habían entrado sin subirla).
+
+- **En la consulta, `rotulo`:** patrones del texto entero («C?», «C??»). A cada
+  elemento contado le toca el rótulo que casa más cercano en su hoja, a menos de
+  0,6 m (`RADIO_ROTULO`); si no hay ninguno, «Sin rótulo».
+- **`medir`** da el reparto (`porRotulo`), y cada elemento lleva su rótulo.
+- **El desglose `rotulo`:** una línea por rótulo, en orden («C2» antes que «C10»), y
+  otra «Sin rótulo», con un aviso. La parte de la línea es `{ por: 'rotulo',
+  rotulo }`, y `remedir` la repite. También en las filas del plan.
+- **En Camelias:** las bases de 16 A salen C2 17, C4 15, C5 17 y C6 14 (la medición
+  real: 16, 13, 17 y 13, y 14 más que no están en el plano); las estancas, C11 5,
+  como la real.
+
 ### La segunda prueba de punta a punta: Camelias (2026-11-29)
 
 Una vivienda unifamiliar de obra nueva (`ej mediciones/`), con la medición del proyecto
@@ -640,8 +658,7 @@ Lo que salió y se corrigió:
 Lo que no sale del plano, y queda para después:
 
 - **Contar por la etiqueta que lleva cada símbolo** (el circuito: «C5»), para escribir
-  una línea por circuito como el técnico. El reparto sale bien a mano; falta el
-  desglose.
+  una línea por circuito como el técnico. **Hecho** (abajo, «Por circuito»).
 - **Los puntos de luz por tipo** (sencillo, conmutado, cruce): el total cuadra (37 en
   el plano, 37 en el presupuesto), pero el tipo depende de qué interruptor enciende qué
   luz, y eso solo lo dicen las líneas del esquema.

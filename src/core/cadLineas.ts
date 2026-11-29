@@ -70,8 +70,9 @@ export interface MedidaCad {
 
 export const DESGLOSES = ['total', 'hoja', 'elemento'] as const;
 export type Desglose = (typeof DESGLOSES)[number];
-/** [v17] Los del agente y del plan: además, una línea por zona de la obra (`core/zonas`). */
-export const DESGLOSES_ZONA = [...DESGLOSES, 'zona'] as const;
+/** [v17] Los del agente y del plan: además, una línea por zona de la obra (`core/zonas`)
+ *  y [v18] una por rótulo (`partesPorRotulo`). */
+export const DESGLOSES_ZONA = [...DESGLOSES, 'zona', 'rotulo'] as const;
 export type DesgloseZona = (typeof DESGLOSES_ZONA)[number];
 
 const idsDe = (l: string[]): { ids?: string[] } =>
@@ -107,6 +108,35 @@ export function partesDe(m: Medida, desglose: Desglose): ParteMedida[] {
   }));
 }
 
+export const NOMBRE_SIN_ROTULO = 'Sin rótulo';
+
+/**
+ * [v18] Una parte por rótulo (el que lleva cada elemento al lado, `Consulta.rotulo`),
+ * en orden de rótulo («C2» antes que «C10»), y otra con lo que no lleva ninguno.
+ * `m` tiene que traer todos sus elementos (`max` sin tope).
+ */
+export function partesPorRotulo(m: Medida): ParteMedida[] {
+  const por = new Map<string, { cantidad: number; elementos: number; ids: string[] }>();
+  for (const i of m.items) {
+    const r = i.rotulo ?? '';
+    const g = por.get(r) ?? { cantidad: 0, elementos: 0, ids: [] };
+    g.cantidad += i.valor;
+    g.elementos++;
+    g.ids.push(...(i.miembros ?? [i.id]));
+    por.set(r, g);
+  }
+  const r2 = (x: number) => Math.round(x * 100) / 100;
+  return [...por.entries()]
+    .sort(([a], [b]) => (a === '' ? 1 : b === '' ? -1 : a.localeCompare(b, 'es', { numeric: true })))
+    .map(([r, g]) => ({
+      parte: { por: 'rotulo', rotulo: r },
+      nombre: r || NOMBRE_SIN_ROTULO,
+      cantidad: r2(g.cantidad),
+      elementos: g.elementos,
+      ...idsDe(g.ids),
+    }));
+}
+
 /** Línea nueva de un plano CAD, antes de que el store le dé id. */
 export type NewCadLine = Omit<MedLine, 'id'> & { origen: OrigenCad };
 
@@ -126,6 +156,7 @@ function parte(x: unknown): ParteCad | null {
     return { por: 'hoja', hoja: x.hoja as number };
   if (x.por === 'elemento' && corto(x.id) && x.id) return { por: 'elemento', id: x.id };
   if (x.por === 'zona' && corto(x.zona)) return { por: 'zona', zona: x.zona };
+  if (x.por === 'rotulo' && corto(x.rotulo)) return { por: 'rotulo', rotulo: x.rotulo };
   return null;
 }
 

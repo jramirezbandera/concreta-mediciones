@@ -143,6 +143,23 @@ describe.skipIf(!existsSync(CARPETA))('planos CAD reales (ej mediciones/)', () =
     expect(Math.abs(de('ASPHALT') - 31.25) / 31.25).toBeLessThan(0.005);
   });
 
+  it('las bases de 16 A por su circuito: el C5 da el de la medición real', () => {
+    // El dibujo con la leyenda de electricidad y los circuitos escritos junto a cada símbolo.
+    const d = leidos.find((l) => l.ok && l.dibujo.textos.some((t) => /LEYENDA DE ELECTRICIDAD/.test(t.texto)));
+    expect(d).toBeDefined();
+    if (!d?.ok) return;
+    const m = medir(d.dibujo, {
+      que: 'recuento',
+      bloque: ['ENCH16', 'A$C923b34af'],
+      hoja: [1, 2, 3],
+      rotulo: ['C?', 'C??'],
+      max: 1000,
+    });
+    const por = Object.fromEntries((m.porRotulo ?? []).map((r) => [r.nombre, r.cantidad]));
+    // La medición real: C2 16, C4 13, C5 17, C6 13 (y 14 más que el plano no tiene).
+    expect(por).toEqual({ C2: 17, C4: 15, C5: 17, C6: 14 });
+  });
+
   it('la carpintería por su rótulo da las puertas de la medición real', () => {
     // El dibujo con la memoria de carpintería: cada hoja trae la planta con sus rótulos.
     const d = leidos.find((l) => l.ok && l.dibujo.textos.some((t) => /MEMORIA DE CARPINTERIA \(1\)/.test(t.texto)));

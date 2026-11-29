@@ -20,7 +20,7 @@
    una planta pegada como bloque) se da aparte, en `enBloques`, y entra si se
    pide con `contenedores`.
    =========================================================================== */
-import { patron, type Caja, type Consulta, type QueMedir } from './cadConsulta';
+import { RADIO_ROTULO, patron, type Caja, type Consulta, type QueMedir } from './cadConsulta';
 import { dentroDeCaja, dentroDePoligono, type DibujoCad, type ElementoCad } from './cadDibujo';
 
 const r2 = (x: number) => Math.round(x * 100) / 100;
@@ -55,6 +55,8 @@ export interface ItemMedido {
   noCuadra?: boolean;
   /** Recuento: los atributos del bloque. */
   atributos?: Record<string, string>;
+  /** [v18] Con `rotulo`: el que lleva al lado ('' = ninguno cerca). */
+  rotulo?: string;
   /** Recuento con `grupo`: el item es un grupo (está en su centro) y estos son
    *  los ids de los bloques que lo forman; `id` es el del primero. */
   miembros?: string[];
@@ -85,6 +87,8 @@ export interface Medida {
   grupos?: { de: number; grupos: number }[];
   /** Lo que casa con la consulta pero está dentro de un bloque: NO está contado. */
   enBloques: Reparto[];
+  /** [v18] Con `rotulo`: el reparto por el rótulo de cada elemento ('' = sin rótulo). */
+  porRotulo?: Reparto[];
   avisos: string[];
 }
 
@@ -307,7 +311,32 @@ export function medir(d: DibujoCad, q: Consulta): Medida {
     }
   }
 
-  const repartir =(clave: (e: ElementoCad) => string): Reparto[] => {
+  // [v18] El rótulo de cada elemento contado: el texto que casa más cercano, en su hoja.
+  const deRotulo = alguno(q.rotulo);
+  let rotuloDe: ((e: ElementoCad) => string) | null = null;
+  if (deRotulo) {
+    const etiquetas = d.textos.filter((t) => deRotulo(t.texto.trim()));
+    const radio = RADIO_ROTULO / k;
+    const memo = new Map<ElementoCad, string>();
+    rotuloDe = (e) => {
+      let r = memo.get(e);
+      if (r !== undefined) return r;
+      r = '';
+      let dm = radio;
+      for (const t of etiquetas) {
+        if (t.hoja !== e.hoja) continue;
+        const dd = Math.hypot(t.x - e.x, t.y - e.y);
+        if (dd <= dm) {
+          dm = dd;
+          r = t.texto.trim();
+        }
+      }
+      memo.set(e, r);
+      return r;
+    };
+  }
+
+  const repartir = (clave: (e: ElementoCad) => string): Reparto[] => {
     const m = new Map<string, Reparto>();
     for (const { e, v } of contados) {
       const n = clave(e);
@@ -348,6 +377,7 @@ export function medir(d: DibujoCad, q: Consulta): Medida {
       ...(e.bloque ? { bloque: e.bloque } : {}),
       ...(e.atributos ? { atributos: e.atributos } : {}),
       ...(miembros.has(e.id) ? { miembros: miembros.get(e.id)! } : {}),
+      ...(rotuloDe ? { rotulo: rotuloDe(e) } : {}),
       ...rot,
       ...(noCuadra ? { noCuadra: true } : {}),
     };
@@ -375,6 +405,7 @@ export function medir(d: DibujoCad, q: Consulta): Medida {
     elementos: contados.length,
     porHoja,
     reparto: repartir(q.que === 'recuento' ? (e) => e.bloque ?? '' : (e) => e.capa),
+    ...(rotuloDe ? { porRotulo: repartir(rotuloDe) } : {}),
     items,
     sinListar: Math.max(0, contados.length - items.length),
     ...(grupos ? { grupos } : {}),
