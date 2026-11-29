@@ -16,6 +16,13 @@
   min-width: 0;
 }
 
+/* Suelo de la marca fuera del móvil: el logo y un trozo legible del nombre de la
+   obra. Sin él, cuando pestañas y acciones no caben, la marca encoge hasta el
+   padding y su contenido se monta sobre las pestañas (E1). */
+.brandFloor {
+  min-width: 132px;
+}
+
 .logo {
   border-radius: 5px;
   flex-shrink: 0;
@@ -101,10 +108,10 @@
   border-radius: 2px 2px 0 0;
 }
 
-/* En tablet (las pestañas viven en el TopBar junto a la marca y las acciones)
-   el presupuesto horizontal va justo: apretamos el padding de las pestañas para
+/* En tablet y en escritorio justo (TIGHT_W de TopBar.tsx, <1300: las pestañas viven en el TopBar
+   junto a la marca y las acciones) el presupuesto horizontal va justo: apretamos el padding de las pestañas para
    que el selector de obra tenga sitio y no lo pisen en el extremo estrecho. */
-@media (max-width: 1023px) {
+@media (max-width: 1299px) {
   .tab {
     padding: 0 9px;
   }

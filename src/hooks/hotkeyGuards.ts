@@ -5,6 +5,8 @@
    las dos capas de hotkeys no diverjan.
    =========================================================================== */
 
+import { hayDesplegableAbierto } from './useEscapeClose';
+
 /** ¿El elemento es un campo de texto (input/textarea/select/contentEditable)? */
 export function isTextField(el: EventTarget | null): boolean {
   if (!(el instanceof HTMLElement)) return false;
@@ -24,7 +26,10 @@ export function hasBlockingOverlay(): boolean {
 
 /** ¿Hay UI transitoria abierta (modal/dropdown/menú) que debería cerrarse antes? */
 export function hasTransientOverlay(): boolean {
-  return !!document.querySelector('[role="dialog"], [role="listbox"], [role="menu"]');
+  return (
+    hayDesplegableAbierto() ||
+    !!document.querySelector('[role="dialog"], [role="listbox"], [role="menu"]')
+  );
 }
 
 /** ¿Hay una selección de texto real (no colapsada)? */

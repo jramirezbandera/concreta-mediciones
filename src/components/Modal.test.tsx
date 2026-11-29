@@ -24,11 +24,27 @@ describe('Modal (T-7 focus-trap)', () => {
     expect(dialog).toHaveAccessibleName('Título');
   });
 
-  it('al abrir mueve el foco al primer control del panel (el cierre, en cabecera)', () => {
+  // Auditoría de UI: el foco caía en el botón de cerrar y lo dejaba con el anillo
+  // azul, como si fuera el botón destacado.
+  it('al abrir mueve el foco al panel, no al botón de cerrar', () => {
     render(<Fixture open onClose={() => {}} />);
-    const dialog = screen.getByRole('dialog');
-    expect(dialog.contains(document.activeElement)).toBe(true);
-    expect(screen.getByRole('button', { name: 'Cerrar' })).toHaveFocus();
+    expect(screen.getByRole('dialog')).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Cerrar' })).not.toHaveFocus();
+  });
+
+  it('desde el panel, Shift+Tab va al último control (no se sale del diálogo)', () => {
+    render(<Fixture open onClose={() => {}} />);
+    fireEvent.keyDown(document, { key: 'Tab', shiftKey: true });
+    expect(screen.getByLabelText('b')).toHaveFocus();
+  });
+
+  it('respeta el foco que ya esté dentro al abrir (autoFocus)', () => {
+    render(
+      <Modal open onClose={() => {}} title="Título">
+        <input aria-label="nombre" autoFocus />
+      </Modal>,
+    );
+    expect(screen.getByLabelText('nombre')).toHaveFocus();
   });
 
   it('Esc cierra', () => {

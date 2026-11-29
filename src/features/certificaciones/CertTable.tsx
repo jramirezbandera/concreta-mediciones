@@ -596,7 +596,10 @@ export function CertChapterTable({
             {g.sub && (
               <tr className={styles.subRow}>
                 <td colSpan={7}>
-                  <div className={styles.subLabel} style={{ paddingLeft: (g.depth - 1) * 16 }}>
+                  {/* 14 px de base, como la primera celda de las filas (`.cNum`): el
+                      estilo en línea pisa el relleno de `.subLabel` y el nivel 1
+                      arrancaba pegado al borde. */}
+                  <div className={styles.subLabel} style={{ paddingLeft: 14 + (g.depth - 1) * 16 }}>
                     <span className={`mono ${styles.subCode}`}>{g.sub.code}</span>
                     <span className={`caps ${styles.subTitle}`}>{g.sub.title}</span>
                   </div>

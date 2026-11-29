@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useEscapeClose } from '../../hooks/useEscapeClose';
 import { Icon } from '../../components';
 import { certSnapshotOf, certTotals, prevDataOf } from '../../core/certificacion';
 import { fmtCents, fmtNum } from '../../core/money';
@@ -24,6 +25,7 @@ export function CertSelector() {
     document.addEventListener('mousedown', onDoc);
     return () => document.removeEventListener('mousedown', onDoc);
   }, [open]);
+  useEscapeClose(open, () => setOpen(false));
 
   const flat = Object.values(partidas).flat();
   const cur = certs[curCert];

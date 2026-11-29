@@ -1,7 +1,9 @@
+/* Por encima de la barra de estado (24 px): a 16 px tapaba el PEC, que está en
+   su extremo derecho. Y por debajo del Toast (bottom: 64px), que puede salir a la vez. */
 .chip {
   position: fixed;
   right: 16px;
-  bottom: 16px;
+  bottom: 30px;
   z-index: 500;
   display: inline-flex;
   align-items: center;
@@ -14,6 +16,13 @@
   border: 1px solid var(--border-main);
   background: var(--bg-elevated);
   color: var(--text-secondary);
+}
+/* Móvil: abajo están la franja PEM/Total (30) y la barra de pestañas (54), y el
+   Toast ocupa el hueco de encima; el aviso va sobre los tres. */
+@media (max-width: 759px) {
+  .chip {
+    bottom: calc(112px + env(safe-area-inset-bottom));
+  }
 }
 .chip.saved {
   color: var(--state-ok, #30a46c);

@@ -18,7 +18,7 @@ export function CiChip({ pct, small = false }: { pct: number; small?: boolean })
         padding: small ? '1px 5px' : '1px 6px',
         borderRadius: 20,
         fontSize: small ? 9 : 9.5,
-        fontWeight: 700,
+        fontWeight: 600,
         letterSpacing: '.04em',
         whiteSpace: 'nowrap',
         background: 'color-mix(in srgb, var(--accent) 16%, transparent)',

@@ -1,5 +1,6 @@
 /* ---------- Menú ⋮ de un capítulo (reordenar + eliminar) ------------------- */
 import { useEffect, useRef } from 'react';
+import { useEscapeClose } from '../../hooks/useEscapeClose';
 import { Icon } from '../../components';
 import { useObraStore } from '../../store';
 import type { SiblingNav } from './shared';
@@ -33,6 +34,7 @@ export function ChapterMenu({
     document.addEventListener('mousedown', onDoc);
     return () => document.removeEventListener('mousedown', onDoc);
   }, [onClose]);
+  useEscapeClose(true, onClose);
 
   return (
     <div

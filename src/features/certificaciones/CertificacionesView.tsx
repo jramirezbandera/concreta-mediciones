@@ -33,8 +33,13 @@ import { completeScope } from './completeScope';
 import { certPctState } from './certPctState';
 import styles from './Certificaciones.module.css';
 
-/** Por debajo de este ancho ÚTIL la tabla conmuta a tarjetas (igual que F2.5). */
-const COMPACT_WIDTH = 780;
+/** Por debajo de este ancho ÚTIL la tabla conmuta a tarjetas. Es el ancho mínimo
+ *  de la tabla (`.table { min-width }` en `Certificaciones.module.css`: 698 px de
+ *  columnas fijas y 182 de descripción): los dos números van juntos. Era 780, como
+ *  en Presupuesto, y entre 780 y 880 la tabla no cabía ni pasaba a tarjetas: la
+ *  columna del importe quedaba fuera de pantalla (E2 de la auditoría de UI), en
+ *  tablet vertical y en escritorio de ~1070–1170 px con la barra lateral. */
+const COMPACT_WIDTH = 880;
 
 const MODES: [CertMode, string][] = [
   ['origen', 'A origen'],
@@ -47,7 +52,7 @@ const MODES: [CertMode, string][] = [
  * capítulo con la cantidad ejecutada editable, y resúmenes (económico + por
  * capítulos). El cálculo es el motor de F1; el % editable + desplegable (F4.2),
  * marcar líneas (F4.3), contradictorios cert-local (F4.4) y tarjetas móvil (F4.5,
- * conmuta por ancho útil <780, igual que F2.5). F4 completa.
+ * conmuta por ancho útil <880, el mínimo de la tabla). F4 completa.
  */
 export function CertificacionesView({
   compact: mobile,

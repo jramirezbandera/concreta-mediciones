@@ -34,7 +34,7 @@ export function PccChip({ estado, small = false }: { estado: EstadoChipPcc; smal
         padding: small ? '1px 5px' : '1px 6px',
         borderRadius: 20,
         fontSize: small ? 9 : 9.5,
-        fontWeight: 700,
+        fontWeight: 600,
         letterSpacing: '.04em',
         whiteSpace: 'nowrap',
         background: `color-mix(in srgb, ${COLOR[estado]} 16%, transparent)`,

@@ -67,7 +67,9 @@ export function useAppHotkeys({ onHelp }: { onHelp: () => void }): void {
 
       // ? — chuleta de atajos.
       if (e.key === '?') {
-        if (isTextEditingTarget() || hasBlockingOverlay()) return;
+        // Tampoco con un desplegable abierto: la Ayuda se abría encima y el menú
+        // seguía ahí debajo al cerrarla.
+        if (isTextEditingTarget() || hasTransientOverlay()) return;
         e.preventDefault();
         onHelp();
         return;

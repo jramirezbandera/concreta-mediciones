@@ -36,10 +36,27 @@ export interface TopBarProps {
   moreBadge?: boolean;
 }
 
-/** Ancho desde el que las acciones secundarias del escritorio llevan texto.
- *  Era 1400; la pestaña «Residuos» ocupaba 82 px y a 1440 dejaba la obra en 0 px.
- *  «Anejos» (residuos y calidad, D6 del plan de control) es más corta: no sube. */
-export const ROOMY_W = 1500;
+/* Umbrales del escritorio. Salen de medir la barra en su caso peor (vista
+   Presupuesto, con «Importar partidas» y el aviso de copia a la vista) y la obra
+   de ejemplo, cuyo selector pide 277 px: pestañas + acciones miden 1019 px sin
+   apretar nada. Antes solo había ROOMY_W y la obra pagaba lo que no cabía: a 1024
+   la marca se quedaba en 5 px y el selector se montaba sobre la primera pestaña
+   (E1 de la auditoría de UI), a 1280 el nombre tenía 30 px y a 1440 salía cortado.
+   Cada escalón quita algo solo cuando el nombre de la obra dejaría de caber. */
+
+/** Por debajo, las pestañas llevan la etiqueta corta, como en tablet (−80 px). */
+export const SNUG_W = 1180;
+/** Por debajo, «Exportar» va solo con icono (−64 px), las pestañas con menos
+ *  relleno (−48 px) y el selector de obra sin el icono de carpeta (−22 px). Los dos
+ *  últimos van por CSS: mismo valor en `TopBar.module.css` y `ObraSwitcher.module.css`. */
+export const TIGHT_W = 1300;
+/** Desde aquí cabe el nombre «Concreta» junto al logo (79 px). */
+export const WORDMARK_W = 1380;
+/** Ancho desde el que las acciones secundarias del escritorio llevan texto (217 px
+ *  más). Era 1500, y a 1500 dejaba la obra en 84 px de los 177 que pide. */
+export const ROOMY_W = 1600;
+/** Desde aquí cabe además el rótulo «Mediciones» (103 px). */
+export const KICKER_W = 1700;
 
 /** Barra superior: lockup de marca Concreta, breadcrumb, tabs y acciones. */
 export function TopBar({
@@ -73,6 +90,9 @@ export function TopBar({
   // con texto, el selector de obra se quedaba sin nombre (medido: 0px a 1024 y a
   // 1181, cuando aparece el wordmark; con cinco pestañas, también a 1440).
   const roomy = bp.w >= ROOMY_W;
+  const shortTabs = isTablet || (!isCompact && bp.w < SNUG_W);
+  const iconExport = bp.w < TIGHT_W;
+  const kicker = isCompact || bp.w >= KICKER_W;
   const [moreOpen, setMoreOpen] = useState(false);
   const moreRef = useRef<HTMLDivElement>(null);
   const moreBtnRef = useRef<HTMLButtonElement>(null);
@@ -104,7 +124,10 @@ export function TopBar({
     // cae en la misma línea de 16px que el contenido.
     <header className={styles.bar} style={{ padding: isMobile ? '0 16px 0 14px' : '0 14px' }}>
       {/* Marca */}
-      <div className={styles.brand} style={{ flex: isMobile ? 1 : '0 1 auto' }}>
+      <div
+        className={`${styles.brand} ${isMobile ? '' : styles.brandFloor}`}
+        style={{ flex: isMobile ? 1 : '0 1 auto' }}
+      >
         {isCompact && (
           <button
             type="button"
@@ -131,17 +154,22 @@ export function TopBar({
               teléfono (<480, `hide-xs`) cede el sitio al selector de obra: saber
               en qué obra estás pesa más que el nombre de la app (el logo ya la firma);
             · tablet (760–1023): NO — las pestañas viven aquí, solo cabe el logo;
-            · escritorio 1024–1180: NO — selector de obra + pestañas + acciones van
-              justos y el wordmark pisaría las pestañas;
-            · escritorio holgado (>1180): SÍ, junto al kicker «Mediciones» (mismo umbral). */}
-        {(isMobile || bp.w > 1180) && (
+            · escritorio por debajo de WORDMARK_W: NO — selector de obra + pestañas +
+              acciones van justos y el wordmark le quitaría el sitio a la obra;
+            · escritorio holgado: SÍ. */}
+        {(isMobile || bp.w >= WORDMARK_W) && (
           <span className={`${isMobile ? 'hide-xs ' : ''}${styles.name}`}>Concreta</span>
         )}
-        <span className={`hide-sm ${styles.sep}`} />
-        <span className={`mono caps hide-md ${styles.kicker}`}>Mediciones</span>
+        {kicker && (
+          <>
+            <span className={`hide-sm ${styles.sep}`} />
+            <span className={`mono caps hide-md ${styles.kicker}`}>Mediciones</span>
+          </>
+        )}
         {obraSwitcher ? (
           <>
-            <span className={`hide-sm ${styles.dotSep}`}>·</span>
+            {/* El punto separa la obra de lo que lleve delante; solo tras el logo sobra. */}
+            {bp.w >= WORDMARK_W && <span className={styles.dotSep}>·</span>}
             {obraSwitcher}
           </>
         ) : (
@@ -175,10 +203,10 @@ export function TopBar({
                 aria-current={active ? 'page' : undefined}
                 // Tablet: etiqueta corta (la de la barra inferior) para dejar sitio
                 // al nombre de la obra; el nombre accesible sigue siendo el completo.
-                aria-label={isTablet && t.short !== t.label ? t.label : undefined}
+                aria-label={shortTabs && t.short !== t.label ? t.label : undefined}
                 className={`tcol ${styles.tab} ${active ? styles.active : ''}`}
               >
-                {isTablet ? t.short : t.label}
+                {shortTabs ? t.short : t.label}
               </button>
             );
           })}
@@ -402,10 +430,11 @@ export function TopBar({
               type="button"
               onClick={onExport}
               title="Exportar listados"
-              className={`t150 ${styles.export} ${isCompact ? styles.compact : ''}`}
+              aria-label={iconExport ? 'Exportar' : undefined}
+              className={`t150 ${styles.export} ${iconExport ? styles.compact : ''}`}
             >
-              <Icon name="download" size={isCompact ? 16 : 14} />
-              {!isCompact && 'Exportar'}
+              <Icon name="download" size={iconExport ? 16 : 14} />
+              {!iconExport && 'Exportar'}
             </button>
           </>
         )}

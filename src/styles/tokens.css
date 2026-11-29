@@ -10,6 +10,9 @@
 @font-face { font-family:"Geist Sans"; src:url("/fonts/Geist-SemiBold.woff2") format("woff2"); font-weight:600; font-style:normal; font-display:swap; }
 @font-face { font-family:"Geist Mono"; src:url("/fonts/GeistMono-Regular.woff2") format("woff2"); font-weight:400; font-style:normal; font-display:swap; }
 @font-face { font-family:"Geist Mono"; src:url("/fonts/GeistMono-Medium.woff2") format("woff2"); font-weight:500; font-style:normal; font-display:swap; }
+/* Sin este corte, las cifras a 600 (casi todas) salían con negrita sintética: el
+   navegador engordaba el Medium. Ninguna de las dos familias tiene 700. */
+@font-face { font-family:"Geist Mono"; src:url("/fonts/GeistMono-SemiBold.woff2") format("woff2"); font-weight:600; font-style:normal; font-display:swap; }
 
 /* ── DARK (default) ── */
 :root, [data-theme="dark"] {
@@ -134,6 +137,10 @@ body {
 ::-webkit-scrollbar-thumb:hover { background:#2c3d63; background-clip:content-box; }
 
 button, input, select, textarea { font-family:inherit; }
+/* La negrita del navegador es 700, y ninguna de las dos familias lo tiene: el
+   tope es 600 (SemiBold). Sin esto <b>, <strong>, <th> y los <h*> piden un peso
+   que no existe. */
+b, strong, th, h1, h2, h3, h4, h5, h6 { font-weight:600; }
 .t150 { transition:all 150ms ease-in-out; }
 .tcol { transition:color 150ms ease, background 150ms ease, border-color 150ms ease; }
 

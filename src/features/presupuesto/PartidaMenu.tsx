@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useEscapeClose } from '../../hooks/useEscapeClose';
 import { Icon } from '../../components';
 import { flattenContainers } from '../../core/tree';
 import type { Partida } from '../../core/types';
@@ -43,6 +44,7 @@ export function PartidaMenu({
     document.addEventListener('mousedown', onDoc);
     return () => document.removeEventListener('mousedown', onDoc);
   }, [open]);
+  useEscapeClose(open, () => setOpen(false));
 
   const isCur = (chId: string, subId: string | null) =>
     chId === chapterId && (subId ?? null) === (p.sub ?? null);

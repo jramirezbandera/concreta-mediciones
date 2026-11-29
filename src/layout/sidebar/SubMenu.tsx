@@ -1,5 +1,6 @@
 /* ---------- Menú ⋮ de un contenedor del árbol (T-17: edición profunda) ----- */
 import { useEffect, useRef, useState } from 'react';
+import { useEscapeClose } from '../../hooks/useEscapeClose';
 import { Icon } from '../../components';
 import { flattenContainers, subtreeIds } from '../../core/tree';
 import type { Chapter, SubChapter } from '../../core/types';
@@ -40,6 +41,7 @@ export function SubMenu({
     document.addEventListener('mousedown', onDoc);
     return () => document.removeEventListener('mousedown', onDoc);
   }, [onClose]);
+  useEscapeClose(true, onClose);
 
   // Destinos de "Mover a": cualquier contenedor FUERA del propio subárbol
   // (un nodo no puede colgar de sí mismo); el padre actual sale deshabilitado.

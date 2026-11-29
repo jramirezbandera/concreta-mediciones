@@ -1,0 +1,351 @@
+# Auditoría de UI — hallazgos, propuestas y fases
+
+Fecha: 2026-11-29. Hecha sobre la obra de ejemplo (`core/seed`, «Reforma vivienda C/ Mayor 14») en 390, 600, 820, 1024 y 1440 px de ancho, tema oscuro y claro, más un barrido del CSS (55 hojas, 13.669 líneas). Capturas en `docs/auditoria-ui/`.
+
+**Lo que no se ha mirado con datos:** el visor de planos con un plano cargado, Ofertas con ofertas, Referencia con una base, y los anejos (residuos, calidad, seguridad) con su estudio empezado. De esas pantallas solo se ha visto el estado vacío. La fase 6 incluye pasarlas por el mismo examen.
+
+Cada fase de abajo está pensada para una sesión y deja la app coherente al acabar (un push a main despliega).
+
+---
+
+## 1. Resumen
+
+La base es buena: hay tokens, una escala tipográfica, contraste revisado y un `DESIGN.md`. Lo que falla es lo que se ha construido encima:
+
+1. **El modo compacto es una sola receta para todo.** Por debajo de 780 px de ancho útil la tabla pasa a tarjetas, tanto en un móvil de 390 como en un escritorio de 1440 con el panel de Planos abierto. Las tarjetas están pensadas para 390 y a 500–750 px quedan vacías y altas.
+2. **No hay primitivas de menú, botón ni pestañas.** 15 ficheros montan su propio menú y 19 hojas pintan su propio panel flotante. Por eso cada menú se ve distinto.
+3. **La tipografía tiene tres vicios:** negrita sintética en todas las cifras, mayúsculas espaciadas de 9–10 px por todas partes y monoespaciada usada para texto corrido.
+4. **Hay un repertorio de recursos de plantilla** que se repite sin que aporte: estado vacío de icono en cuadro + título + párrafo centrado + botón azul, tarjeta dentro de tarjeta, bloques con borde discontinuo para «añadir», píldoras, iconos en cuadro redondeado.
+5. **Hay cuatro fallos de maquetación** que son errores, no gusto (apartado 2).
+
+---
+
+## 2. Fallos de maquetación (errores)
+
+| # | Qué pasa | Dónde | Evidencia |
+|---|---|---|---|
+| E1 | A 1024–1100 px la marca se queda en 5 px de ancho y el selector de obra se monta encima de la pestaña «Importar» | `layout/TopBar.tsx`, `TopBar.module.css` | `03-ancho-1024-barra-y-tarjetas.png`. Medido: `.brand` de x=14 a x=19, `.tabs` empieza en x=27 |
+| E2 | Certificaciones entre 780 y 880 px de ancho útil: la tabla mide 880 de mínimo pero no pasa a tarjetas hasta 780. La columna «A origen» (el importe) queda fuera de pantalla | `certificaciones/CertificacionesView.tsx` (`COMPACT_WIDTH = 780`), `Certificaciones.module.css:305` (`min-width: 880px`) | `05-certificaciones-tablet-cortada.png`. Pasa en tablet vertical y en escritorio de ~1070–1170 px con la barra lateral |
+| E3 | En la tabla de certificaciones las filas de subcapítulo («1.1 EXCAVACIONES») arrancan pegadas al borde, sin la sangría de las demás filas | `certificaciones/CertTable.tsx` | Visible en todas las capturas de certificaciones en tabla |
+| E4 | Todas las cifras en «negrita» son negrita sintética. `Geist Mono` solo se sirve en 400 y 500 (`public/fonts`), y el CSS pide 600 en 214 reglas y 700 en 10. El navegador la engorda y las cifras salen emborronadas | `styles/tokens.css` (`@font-face`), todas las hojas | Medido: entre 27 y 43 elementos por pantalla con monoespaciada a peso ≥ 600 |
+
+Menores, del mismo tipo:
+
+- El aviso «Guardado» sale encima de la barra de estado, tapando el PEC.
+- El buscador dice «(Ctrl K)» en el móvil, y el asistente «(Ctrl+Enter = enviar)».
+- Al abrir un modal, el foco va al botón de cerrar y este queda con el anillo azul, como si fuera el botón destacado (`10-modal-datos-obra.png`).
+- El nombre de la obra se corta a 1440 px («Reforma vivienda C/ M…») mientras la etiqueta «MEDICIONES» ocupa sitio a su lado.
+- Por verificar con ratón real: abriendo los menús por script, un desplegable abierto se queda visible debajo de un modal y no se cierra con Escape si el foco no está dentro.
+
+---
+
+## 3. Partidas en ancho reducido (móvil, tablet y pantalla partida)
+
+### 3.1 La tarjeta de partida
+
+`presupuesto/PartidaCard.tsx`. Captura `01-tarjetas-movil.png`.
+
+**Qué está mal**
+
+- Mide ~107 px para cinco datos. En un móvil caben tres partidas y media; un capítulo de 30 partidas son nueve pantallas.
+- Tres filas, cada una con su relleno, y dos controles en esquinas opuestas (el desplegable arriba a la izquierda, el menú arriba a la derecha).
+- La fila de cálculo es `124,65 m³ ˅ ×• 18,42 € ········ 2.296,05`. El «×•» junta el signo de multiplicar con el punto que avisa de que el precio está fijado a mano: no se lee. La línea de puntos hasta el importe es un recurso de índice de libro.
+- El importe pesa más que el título, y es justo lo que el usuario no edita.
+- Cada tarjeta lleva borde, radio y fondo propios; la activa añade borde azul y resplandor.
+- Entre 480 y 780 px (tablet con barra lateral, o escritorio con Planos, Asistente o Referencia abiertos) la tarjeta se estira: el título a la izquierda, el importe a 600 px a la derecha, y la misma altura. `03-…` y `04-pantalla-partida-con-planos.png`.
+
+**Propuesta**
+
+Tres disposiciones según el ancho útil del contenedor (ya se mide con `useElementWidth`), no dos:
+
+| Ancho útil | Disposición |
+|---|---|
+| ≥ 780 | Tabla actual |
+| 520–779 | **Tabla compacta**: mismas filas, menos columnas. El código pasa debajo del número (ya lo está), la unidad se une a la cantidad («124,65 m³»), se quita la barra de peso. Cabe con holgura: la tabla completa ya entra a 820 |
+| < 520 | **Fila de dos líneas**, sin caja por partida |
+
+La fila de dos líneas:
+
+```
+1.1.1  Excavación en zanjas a máquina          2.296,05
+       E02EM030 · 124,65 m³ × 18,42 €                 ⋮
+```
+
+- Separador de 1 px entre filas, sin borde ni radio por elemento. Altura objetivo 56–64 px (el doble de partidas por pantalla).
+- Tocar la fila la despliega; el menú «⋮» es el único control aparte.
+- Cantidad y precio siguen siendo editables al tocarlos.
+- El aviso de «precio fijado a mano» pasa a ser un subrayado de puntos en el precio (ya existe) y nada más.
+
+### 3.2 «Añadir partida a 1.1»
+
+En compacto es un bloque de borde discontinuo a todo el ancho, de la altura de media tarjeta, repetido bajo cada subcapítulo. Un capítulo con seis subcapítulos tiene seis.
+
+**Propuesta:** un botón «+» en la cabecera del subcapítulo (a la derecha, junto al importe) y, al final de la lista, una fila de texto como la de la tabla de escritorio. Sin borde discontinuo.
+
+### 3.3 La partida desplegada
+
+Captura `02-tarjeta-desplegada-movil.png` (móvil) y la tabla de escritorio.
+
+- Cuatro niveles de caja anidados: fila → panel → caja de pestañas → tabla con su borde.
+- «MEDIR POR Volumen ˅» es un desplegable con etiqueta en mayúsculas pegada dentro.
+- En móvil cada línea de medición son dos filas: casilla + comentario + parcial + ✕, y debajo cuatro campos. La cabecera «UDS LONGITUD ANCHURA ALTURA» va a 9 px y casi no se ve.
+
+**Propuesta:** quitar la caja de la tabla interior y la de las pestañas (pestañas de subrayado, apartado 6.3). En móvil, cabecera de columnas legible (11 px, sin mayúsculas) y fija una sola vez, no por línea.
+
+### 3.4 La tarjeta de certificación
+
+`certificaciones/CertCard.tsx`. Captura `06-certificaciones-tarjeta-movil.png`.
+
+- ~170 px por partida. Lleva dentro una mini tabla con borde (UD. / OFERTADA / PRECIO €) y debajo campo + barra + % + una casilla sin etiqueta.
+- Lo único que se hace aquí en móvil es escribir lo ejecutado. Eso es lo que debe mandar; lo ofertado y el precio son contexto.
+
+**Propuesta**
+
+```
+1.1.1  Excavación en zanjas a máquina          1.102,07
+       [ 59,83 ] de 124,65 m³  ▬▬▬▬░░  48 %   ☐ 100 %
+```
+
+Misma fila de dos líneas que el presupuesto. El precio unitario sale al desplegar. La casilla lleva su etiqueta.
+
+---
+
+## 4. Menús
+
+Capturas `07-menu-mas-movil.png`, `08-menu-partida-movil.png`, `09-dos-menus-dos-estilos.png`.
+
+**Qué está mal**
+
+- **Cada menú es de su padre.** El de obras va en redonda de 13 px con iconos; el de unidades, en monoespaciada con el código en negrita; el de capítulo, más pequeño; el de partida, con las acciones corrientes en azul; el «Más» del móvil, con filas de 16 px.
+- **El azul no significa nada.** En el menú de partida son azules «Bajar», «Copiar partida» y «Duplicar con medición». En el de obras, «Nueva obra» y «Trabajar con Claude…». En «Más», nada.
+- **En móvil son desplegables de escritorio.** El de partida trae dentro el árbol entero de capítulos bajo «MOVER A», con desplazamiento dentro del desplegable.
+- **El «Más» del móvil mezcla cuatro cosas sin separar:** vistas (Ofertas, Anejos), paneles (Referencia, Planos), acciones (Importar partidas, Descargar copia) y ajustes (Modo claro, Ayuda). Arriba, deshacer y rehacer como dos iconos sueltos.
+- 21 valores distintos de `z-index`, del 1 al 600, sin escala.
+
+**Propuesta**
+
+Una primitiva `Menu` (y `Sheet` para compacto) en `components/`, con estas reglas:
+
+- Una tipografía: redonda, 13 px. Monoespaciada solo para un código en columna inicial (unidades).
+- Altura de fila fija: 32 px con ratón, 44 px con dedo.
+- Color: todo neutro. Azul solo para la marca del elemento seleccionado. Rojo solo para lo destructivo, al final y tras un separador.
+- Rótulos de grupo y separadores con criterio (navegar / hacer / ajustar).
+- En compacto, hoja inferior en vez de desplegable anclado. «Mover a…» abre un segundo nivel dentro de la hoja.
+- Cierre con Escape y con clic fuera, y uno solo abierto a la vez, resuelto en la primitiva.
+- Tokens de capa: `--z-sticky`, `--z-popover`, `--z-drawer`, `--z-modal`, `--z-toast`.
+
+---
+
+## 5. Navegación y marco
+
+### 5.1 Barra superior
+
+- En escritorio hay entre 9 y 13 botones de solo icono a la derecha. Varios no se entienden: «+» es «importar partidas desde .bc3», la bandeja con punto naranja es «descargar copia», el edificio es «datos de la obra», el mapa es «planos», las columnas son «referencia».
+- La distribución va por umbrales fijos (`ROOMY_W = 1500`), y por eso se rompe entre medias (E1).
+
+**Propuesta:** izquierda, logo + selector de obra con ancho mínimo garantizado. Centro, vistas. Derecha: deshacer/rehacer, los tres paneles (Planos, Referencia, Asistente) como grupo con texto desde 1280 px, un menú «⋯» con lo demás (datos de la obra, copia, tema, ayuda, importar partidas) y «Exportar». Lo que no quepa cae al menú midiendo el ancho real, no por umbral.
+
+### 5.2 Vistas en móvil
+
+- La barra inferior enseña 4 de las 6 vistas. «Importar», que se usa una vez por obra y la sustituye, ocupa el primer hueco. Ofertas y Anejos están en el menú «Más» de arriba.
+- En Anejos u Ofertas no hay ninguna pestaña activa abajo.
+- Etiquetas abreviadas: «Presup.», «Certif.».
+
+**Propuesta:** Presupuesto · Certificaciones · Resumen · Más. «Más» abre una hoja con Ofertas, Anejos y el resto. «Importar» deja de ser una vista de primer nivel: va al selector de obra («Nueva obra desde .bc3») y al estado vacío. En escritorio, lo mismo: sale de las pestañas.
+
+### 5.3 Barra lateral
+
+- Los totales están tres veces: tarjeta «Resumen» de la barra lateral, barra de estado (PEM y PEC) y la vista Resumen. En el cajón del móvil, dos: la tarjeta y la franja PEM/Total de debajo (`13-cajon-movil.png`).
+- La tarjeta ocupa ~240 px. A 768 px de alto quedan siete capítulos visibles.
+- La barra lateral de capítulos se queda puesta en Ofertas, Anejos e Importar, donde no hace nada.
+- Los importes van abreviados («26,3k», «6,6k», y «0,0k» en la obra vacía).
+
+**Propuesta:** la tarjeta pasa a un pie de dos líneas (PEM y Total) que se despliega al pulsar; K e IVA dentro. Fuera del cajón del móvil. La barra lateral se oculta en las vistas que no van por capítulos. Importes completos o, si no caben, sin decimales («26.292»), nunca «k».
+
+---
+
+## 6. Tipografía y formato de textos
+
+### 6.1 Pesos y familias
+
+- **Negrita sintética** (E4). O se añade `GeistMono-SemiBold.woff2` o las cifras se quedan en 500. Recomendación: añadir el fichero y dejar 600 solo para totales; importes de fila a 500.
+- 10 usos de peso 700, que no existe en ninguna de las dos familias.
+- **Monoespaciada para prosa:** la barra de estado entera («8 capítulos · 9 partidas · 19 líneas de medición»), «5 partidas · 25,2% del PEM», los nombres de unidad («metro lineal», «partida alzada»), «59,6% ejec.». Regla: monoespaciada para cifras y códigos; las palabras, en redonda.
+
+### 6.2 Mayúsculas espaciadas
+
+Es la marca más clara de plantilla. 17 reglas con `text-transform: uppercase` más `.caps` y `.sec-head`, a 9–10 px y con 14 espaciados distintos entre letras.
+
+Dónde: cabeceras de columna, rótulos de sección, **todas las etiquetas de campo de los modales** («DENOMINACIÓN», «REF. CATASTRAL», «NIF / CIF»), «IMPORTE», «LÍQUIDO A ABONAR», «MEDIR POR», «CANTIDAD TOTAL», «OBRA COMPLETA», «MEDICIONES», «RESUMEN», «CAPÍTULOS», «MOVER A», «TOTAL C/ IVA». Y **los títulos de subcapítulo**, que son texto del usuario y salen forzados a mayúsculas («EXCAVACIONES»).
+
+**Propuesta:** mayúsculas solo en cabeceras de columna de tabla y en un único estilo de rótulo de sección. Etiquetas de campo en minúscula, 12 px, color secundario. Nunca sobre texto del usuario. Un solo espaciado.
+
+### 6.3 Tamaños
+
+- La escala tiene ocho pasos, pero hay 38 elementos a 9 px en una pantalla de certificaciones en móvil, y reglas a 8 y 8,5 px.
+- Quedan medios píxeles (8,5 · 9,5 · 10,5 · 11,5 · 12,5) en unas 30 reglas y estilos en línea.
+
+**Propuesta:** suelo de 11 px para cualquier texto que se lea; 10 px solo en distintivos. Sin medios píxeles.
+
+### 6.4 Formato de cifras
+
+- «€»: lo llevan los totales de cabecera, no los importes de fila, y las filas de capítulo unas veces sí y otras no.
+- Porcentajes: «25,2%», «48,0 %» y «(19,0%)» conviven.
+- Abreviaturas: «PEC s/ IVA», «TOTAL C/ IVA», «ejec.», «Presup.», «Certif.», «26,3k».
+- El punto medio «·» se usa de separador universal: en la barra de estado, en títulos («Adjunta el PDF · Calibra con una cota · Mide»), en cabeceras («Nº · CÓDIGO»), en nombres de panel («Referencia · copiar partidas»).
+
+**Propuesta,** en `presupuesto/format.ts` como única puerta: importes siempre con dos decimales; «€» solo en totales; porcentaje con espacio fino y un decimal; sin «k». El punto medio, solo entre datos de una misma línea de metadatos.
+
+### 6.5 Textos
+
+- La ayuda habla de «rebaja o alza de adjudicación»: la app es de obra privada.
+- «Emitir» parece una píldora desactivada, no un botón.
+- Títulos que son instrucciones encadenadas («Adjunta el PDF · Calibra con una cota · Mide»).
+
+---
+
+## 7. Consistencia de componentes
+
+| Qué | Hoy | Propuesta |
+|---|---|---|
+| Radios | Nueve valores entre 4 y 12 px (6: 94 usos, 8: 44, 9: 38, 7: 35, 5: 31, 4: 27, 12: 15, 10: 13, 11: 9) | Tres tokens: 4 (distintivos), 6 (controles), 10 (contenedores), más píldora |
+| Altura de controles | 22, 24, 26, 28, 30, 32, 34, 36, 40 | Tres: 28, 32 y 44 (táctil) |
+| Botones | Relleno azul, borde fino, texto azul, píldora, chips de formato. Solo existe `GhostBtn` | Un `Button` con tres variantes (principal, secundario, texto) y dos tamaños |
+| Pestañas | Cinco estilos: subrayado (barra superior), píldora segmentada (A origen / Esta certificación), píldora con icono (Anejos), píldora con contador (Medición 2), relleno azul (Ayuda) | Dos: subrayado para cambiar de vista o de sección; segmentado para alternar un modo |
+| Colores sueltos | `#fff` ×13, `#f59e0b` ×4, `#30a46c` ×3, `#2563eb` ×2, `#0284c7` (el acento antiguo), y `#2c3d63` en la barra de desplazamiento, que es oscuro también en tema claro | Todo por token |
+| Estilos en línea | 187 `style={{…}}` en componentes | Solo valores calculados (anchos, posiciones) |
+| `!important` | 15 en `tokens.css`, en reglas de hover atadas a clases globales heredadas del prototipo (`.add-partida`, `.ref-row`, `.part-menu-btn`…) | Llevarlas a su módulo |
+
+---
+
+## 8. Recursos de plantilla
+
+Lo que hace que la app parezca generada, con qué hacer en cada caso:
+
+1. **Estado vacío clónico.** Icono en cuadro redondeado + título en negrita + párrafo centrado de cuatro líneas + botón azul, sobre la rejilla de puntos. Idéntico en Presupuesto vacío, Ofertas, Residuos, Referencia y Planos (`11-estado-vacio.png`). Importar repite el icono de subir dos veces.
+   → Dos variantes: **primera vez** (una sola, la de la obra vacía, con su ilustración propia si se quiere) y **en línea** (una frase y un botón, alineados a la izquierda donde irá el contenido, sin icono ni caja).
+2. **Icono en cuadro redondeado** como adorno: estados vacíos, cabecera de cada modal, cada fila de Exportar, «Toda la obra», selector de fuente de Referencia.
+   → Quitarlo donde no distingue nada. En Exportar las filas se distinguen por el título.
+3. **Antetítulo en mayúsculas azules + título grande** («RESUMEN DE PRESUPUESTO / Reforma vivienda…», `12-resumen.png`).
+   → Solo el título.
+4. **Tarjeta dentro de tarjeta** con borde de 1 px y radio 9–12: la hoja del Resumen dentro de la página, la tabla de medición dentro del panel dentro de la fila, la mini tabla dentro de la tarjeta de certificación.
+   → Un nivel de caja como máximo; lo demás, separadores y espacio.
+5. **Bloques de borde discontinuo** para «añadir» (apartado 3.2).
+6. **Píldoras para todo:** «Emitir», «Ajusta», K, las sugerencias del asistente, los distintivos.
+   → Píldora solo para estados y filtros. Las acciones son botones.
+7. **Cuadraditos de color** delante de PEM, GG+BI, IVA en el Resumen, como leyenda de un gráfico que no está en esa hoja. Y siete «?» de ayuda, uno por fila.
+   → Quitar los cuadraditos de la hoja; dejarlos en la barra lateral, donde sí hay barra apilada. Un solo «?» por bloque.
+8. **Línea de puntos** entre concepto e importe (Resumen, tarjetas).
+   → Fuera; alinear a la derecha basta.
+9. **Resplandor y borde azul lateral** en el elemento activo.
+   → Solo el fondo de selección.
+10. **Lista de pasos con círculos numerados y vistos** en la ayuda. Es el menos grave; se puede dejar.
+
+La rejilla de puntos es firma de Concreta según `DESIGN.md`: se mantiene, pero solo como fondo de la obra vacía, no de cada estado vacío.
+
+---
+
+## 9. Fases
+
+Orden recomendado: 0 → 1 → 2 → 3 → 4 → 5 → 6 → 7. Las fases 2 a 6 dependen de la 1. La 2 es la que más se nota y la que pidió el usuario primero.
+
+Verificación común a todas: capturas a 390, 600, 820, 1024, 1100 y 1440 px, en oscuro y claro, comparadas con las de `docs/auditoria-ui/`; `npm test` y `npm run lint` en verde.
+
+### Fase 0 — Fallos de maquetación
+
+Sin rediseño. Corta.
+
+- E1: barra superior a 1024–1100 (ancho mínimo de la marca y del selector de obra).
+- E2: zona muerta 780–880 de certificaciones (un solo umbral para tabla y tarjetas, o bajar el mínimo de la tabla).
+- E3: sangría de las filas de subcapítulo en `CertTable`.
+- E4: añadir `GeistMono-SemiBold.woff2` y su `@font-face`; quitar los pesos 700.
+- Menores del apartado 2 (aviso «Guardado», textos de atajo en táctil, foco inicial del modal, nombre de obra cortado).
+- Verificar con ratón real el cierre de desplegables bajo un modal.
+
+Ficheros: `layout/TopBar.*`, `certificaciones/CertificacionesView.tsx`, `CertTable.tsx`, `Certificaciones.module.css`, `styles/tokens.css`, `public/fonts/`, `layout/Toast.module.css`, `components/Modal.tsx`.
+
+Hecho cuando: ningún solape ni columna cortada en los seis anchos; ningún elemento con peso que la fuente no tenga.
+
+**Hecha (2026-11-29).** Comparativas antes/después en `docs/auditoria-ui/fase-0/`. Lo que conviene saber para las fases siguientes:
+
+- E1: la barra superior tiene ahora cinco umbrales en `TopBar.tsx` (`SNUG_W` 1180, `TIGHT_W` 1300, `WORDMARK_W` 1380, `ROOMY_W` 1600, `KICKER_W` 1700), medidos sobre el caso peor. Sigue siendo reparto por umbral: la fase 4 lo sustituye por medir el ancho real. Entre 1024 y 1179 las pestañas van con etiqueta corta («Presup.», «Certif.») y por debajo de 1300 «Exportar» va solo con icono.
+- E2: un solo umbral, 880 px, para tabla y tarjetas de certificaciones. Las tarjetas salen ahora también entre 780 y 880 (fase 2).
+- E4: `GeistMono-SemiBold.woff2` es del paquete npm `geist` 1.7.0, la misma versión que el resto de `public/fonts`. No queda ningún 700; `<b>`, `<strong>`, `<th>` y los `<h*>` se quedan en 600 desde `tokens.css`.
+- Textos de atajo en táctil: el buscador y el asistente ya los quitaban con `isTouchOnly()` (puntero grueso sin hover). La auditoría los vio porque se hizo estrechando una ventana de escritorio, que sí tiene teclado. Sin cambio.
+- Desplegables, verificado con clics reales: el selector de obra, el menú de capítulo y el IVA no cerraban con Escape, y «?» abría la Ayuda encima de cualquier desplegable abierto. Arreglado con `hooks/useEscapeClose.ts` en los siete menús que solo cerraban con clic fuera. La primitiva `Menu` de la fase 1 debería absorberlo.
+- El foco inicial del `Modal` va al panel, no al botón de cerrar.
+
+### Fase 1 — Tokens y primitivas
+
+Sin cambio visible grande; prepara el resto.
+
+- Tokens nuevos en `tokens.css`: radios (3 + píldora), alturas de control (3), capas (`--z-*`).
+- Primitivas en `components/`: `Button`, `Menu` + `Sheet`, `Tabs` (subrayado) y `Segmented`. Con sus pruebas y su entrada en el Sandbox (`#sandbox`).
+- Reglas escritas en `docs/DESIGN.md`: política de mayúsculas, suelo de tamaño, cuándo monoespaciada, formato de cifras, uso del azul en menús, niveles de caja.
+- Sustitución mecánica de radios y alturas por tokens (sin tocar diseño).
+
+Hecho cuando: las primitivas están en el Sandbox en ambos temas y `DESIGN.md` recoge las reglas.
+
+### Fase 2 — Partidas en ancho reducido
+
+La queja principal. Si se hace larga, partir en 2a (presupuesto) y 2b (certificaciones).
+
+- Tres disposiciones por ancho útil (apartado 3.1): tabla, tabla compacta (520–779), fila de dos líneas (< 520).
+- Nueva fila de partida y de certificación (3.1 y 3.4).
+- «Añadir partida» (3.2).
+- Partida desplegada en compacto: líneas de medición y justificación de precio (3.3).
+
+Ficheros: `presupuesto/PresupuestoView.tsx`, `Partidas.tsx`, `PartidaCard.tsx`, `PartidasCards.tsx`, `MedCards.tsx`, `PriceJustifCards.tsx`, `Presupuesto.module.css`; `certificaciones/CertCard.tsx`, `CertChapterCards.tsx`, `CertificacionesView.tsx`, `Certificaciones.module.css`.
+
+Hecho cuando: en móvil caben al menos seis partidas por pantalla; con Planos abierto a 1440 se ve tabla compacta, no tarjetas; se sigue pudiendo editar cantidad, precio y ejecutado en los tres modos.
+
+### Fase 3 — Menús
+
+- Migrar a `Menu`/`Sheet` los 15 menús: `ObraSwitcher`, `TopBar` («Más»), `PartidaMenu`, `sidebar/ChapterMenu` y `SubMenu`, `UdSelect`, `IvaSelect`, `TypeSelect`, `MedFormaSelect`, `MedOrigen`, `MedSelectionBar`, `DetailPanel`, `BuscarPartidas`, `CertSummary`, y los de planos (`CapasCad`, `PlanosPanel`, `ZonasPlano`).
+- Regla de color y de grupos (apartado 4).
+- Hoja inferior en compacto; «Mover a…» en segundo nivel.
+- Reordenar el «Más» del móvil.
+- Pasar los `z-index` a tokens.
+
+Hecho cuando: no queda ningún panel flotante con estilos propios; todos cierran con Escape y con clic fuera.
+
+### Fase 4 — Navegación y marco
+
+- Barra superior reorganizada, con desbordamiento por medida (5.1).
+- Barra inferior: Presupuesto · Certificaciones · Resumen · Más (5.2).
+- «Importar» sale de las vistas de primer nivel.
+- Barra lateral: pie de totales compacto, fuera del cajón móvil, oculta en vistas sin capítulos, importes sin «k» (5.3).
+- Barra de estado: en redonda, sin repetir lo que ya está en la barra lateral.
+
+Ficheros: `layout/TopBar.*`, `BottomTabBar.*`, `Sidebar.*`, `sidebar/ResumenCard.tsx`, `StatusBar.*`, `MobileSummaryBar.*`, `Drawer.*`, `App.tsx`.
+
+Hecho cuando: ningún botón de la barra es ambiguo sin pasar el ratón; en móvil siempre hay una pestaña activa; los totales salen una vez por pantalla.
+
+### Fase 5 — Tipografía y textos
+
+Barrido por las 55 hojas.
+
+- Purga de mayúsculas espaciadas (6.2); etiquetas de campo en minúscula.
+- Monoespaciada solo en cifras y códigos (6.1).
+- Suelo de 11 px y fin de los medios píxeles (6.3).
+- Formato único de importes, «€» y porcentajes en `format.ts` (6.4).
+- Correcciones de texto (6.5).
+
+Hecho cuando: `grep` de `uppercase` solo da las cabeceras de tabla y el rótulo de sección; ningún `font-size` por debajo de 10 px; ningún texto del usuario forzado a mayúsculas.
+
+### Fase 6 — Estados vacíos, modales y pantallas sin revisar
+
+- `EmptyState` con dos variantes y sustitución en las seis pantallas (apartado 8.1).
+- Fuera los iconos en cuadro y los antetítulos (8.2, 8.3).
+- Modales: `ObraModal` (formulario), `ExportModal` (matriz listado × formato en vez de 30 botones), `AyudaCenter`.
+- Hoja del Resumen: un solo nivel de caja, sin cuadraditos ni línea de puntos (8.4, 8.7, 8.8).
+- **Repetir esta auditoría con datos** en lo que no se ha visto: visor de planos con plano, Ofertas con ofertas, Referencia con base, y los tres anejos. Añadir los hallazgos a este documento y corregir lo que encaje con las primitivas.
+
+Hecho cuando: no quedan dos estados vacíos iguales por plantilla y las cuatro pantallas pendientes están revisadas.
+
+### Fase 7 — Limpieza
+
+- Estilos en línea: de 187 a solo los calculados.
+- `!important` y clases globales de hover de `tokens.css` a sus módulos.
+- Colores sueltos a tokens.
+- Guardar el juego de capturas final como referencia para regresiones.

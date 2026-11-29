@@ -3,7 +3,7 @@
 Fuente de verdad visual. Portado verbatim de `design_handoff_concreta_mediciones/concreta/tokens.css` + README del handoff. Todo el trabajo de UI calibra contra esto. Las 7 capturas en `design_handoff_concreta_mediciones/screenshots/` son la referencia hi-fi.
 
 ## Identidad
-Marca **Concreta** (mismo sistema que "Concreta FEM3D"). Tema **oscuro por defecto** + claro. Tipografía **Geist Sans** (400/500/600) para UI, **Geist Mono** (400/500) para números/códigos, siempre con `font-variant-numeric: tabular-nums`. Acento sky-blue. Estética de herramienta profesional densa pero legible, no SaaS genérico.
+Marca **Concreta** (mismo sistema que "Concreta FEM3D"). Tema **oscuro por defecto** + claro. Tipografía **Geist Sans** (400/500/600) para UI, **Geist Mono** (400/500/600) para números/códigos, siempre con `font-variant-numeric: tabular-nums`. Acento sky-blue. Estética de herramienta profesional densa pero legible, no SaaS genérico.
 
 ## Tokens — DARK (defecto)
 `--bg-primary #0b1220` · `--bg-surface #111a2d` · `--bg-elevated #1a2540` · `--border-main #22304d` · `--border-sub #1a2540` · `--text-primary #f8fafc` · `--text-secondary #94a3b8` · `--text-disabled #475569` · `--accent #38bdf8` · `--accent-hover #0ea5e9` · `--on-accent #04121f` · `--state-ok #22c55e` · `--state-warn #f59e0b` (retención, P.C.) · `--state-danger #ef4444` (error/destructivo: fallo de guardado, error de import, confirmaciones de borrado) · `--state-mat #2dd4bf` (MAT) · `--state-mq #a78bfa` (MQ, BC3, BASE) · `--state-neutral #64748b` · `--dot #22304d`.

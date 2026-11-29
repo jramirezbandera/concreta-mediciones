@@ -55,7 +55,7 @@
 .anadido > span::before {
   content: '+ ';
   color: var(--state-ok);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .anadir {

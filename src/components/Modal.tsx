@@ -23,7 +23,7 @@ export interface ModalProps {
    * descarte lo escrito; ahí solo cierran Esc o el botón de cancelar.
    */
   closeOnOverlay?: boolean;
-  /** Control que recibe el foco al abrir (por defecto, el primero del panel).
+  /** Control que recibe el foco al abrir (por defecto, el panel mismo).
    *  Un diálogo que puede cambiar dinero lo pone en «Cancelar». */
   initialFocus?: RefObject<HTMLElement | null>;
   children: ReactNode;
@@ -64,8 +64,14 @@ export function Modal({
     const prevFocus = document.activeElement as HTMLElement | null;
     const focusables = () =>
       Array.from(panelRef.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? []);
-    // Enfoca el control pedido, o el primero del panel (o el panel mismo).
-    (initialFocus?.current ?? focusables()[0] ?? panelRef.current)?.focus();
+    // Enfoca el control pedido; si no, el panel mismo (tabIndex -1, sin anillo).
+    // Antes iba al primer control, que es siempre el botón de cerrar: abierto con
+    // teclado se quedaba con el anillo azul, como si fuera el botón destacado, y
+    // un Enter de más cerraba el diálogo. Desde el panel, Tab entra por el cierre.
+    // Si algo de dentro ya tiene el foco (un `autoFocus`), se respeta.
+    const panelEl = panelRef.current;
+    if (initialFocus?.current) initialFocus.current.focus();
+    else if (panelEl && !panelEl.contains(document.activeElement)) panelEl.focus();
 
     function onKey(e: KeyboardEvent) {
       if (e.key === 'Escape') {
@@ -87,7 +93,8 @@ export function Modal({
       const active = document.activeElement;
       const inside = panel.contains(active);
       if (e.shiftKey) {
-        if (active === first || !inside) {
+        // Desde el panel (foco inicial) Shift+Tab se saldría hacia atrás.
+        if (active === first || active === panel || !inside) {
           e.preventDefault();
           last.focus();
         }

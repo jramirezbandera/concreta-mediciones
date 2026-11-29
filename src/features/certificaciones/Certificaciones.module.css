@@ -301,6 +301,7 @@
 .tableWrap {
   min-width: 0;
 }
+/* Mismo número que COMPACT_WIDTH en CertificacionesView.tsx: por debajo, tarjetas. */
 .table {
   min-width: 880px;
 }

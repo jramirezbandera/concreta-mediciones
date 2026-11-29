@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useEscapeClose } from '../hooks/useEscapeClose';
 import { Icon } from './Icon';
 import styles from './IvaSelect.module.css';
 
@@ -26,6 +27,7 @@ export function IvaSelect({ rate, onChange, align = 'left' }: IvaSelectProps) {
     document.addEventListener('mousedown', onDoc);
     return () => document.removeEventListener('mousedown', onDoc);
   }, [open]);
+  useEscapeClose(open, () => setOpen(false));
 
   return (
     <span ref={ref} className={styles.wrap}>

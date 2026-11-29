@@ -7,6 +7,7 @@
    Conectado: lee `useSessionStore` y llama a la orquestación de `persist/sync`.
    =========================================================================== */
 import { useEffect, useRef, useState } from 'react';
+import { useEscapeClose } from '../hooks/useEscapeClose';
 import { Icon } from '../components/Icon';
 import { Modal } from '../components/Modal';
 import { useBreakpoint } from '../hooks/useBreakpoint';
@@ -71,6 +72,10 @@ export function ObraSwitcher() {
     document.addEventListener('mousedown', onDoc);
     return () => document.removeEventListener('mousedown', onDoc);
   }, []);
+  useEscapeClose(open, () => {
+    setOpen(false);
+    setConfirmId(null);
+  });
 
   // Enfoca el input del prompt. Este efecto (del padre) corre DESPUÉS del que el
   // Modal usa para enfocar su botón de cierre, así que gana y deja el cursor listo.

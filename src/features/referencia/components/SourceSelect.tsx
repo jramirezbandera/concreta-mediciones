@@ -1,5 +1,6 @@
 /* ---------- selector de fuente ------------------------------------------- */
 import { useEffect, useRef, useState } from 'react';
+import { useEscapeClose } from '../../../hooks/useEscapeClose';
 import { Icon } from '../../../components';
 import styles from '../Referencia.module.css';
 
@@ -35,6 +36,7 @@ export function SourceSelect({
     document.addEventListener('mousedown', onDoc);
     return () => document.removeEventListener('mousedown', onDoc);
   }, []);
+  useEscapeClose(open, () => setOpen(false));
   // Sin fuentes (arranque limpio: ni bases precargadas ni otras obras): la lista
   // puede estar vacía, así que `cur` puede ser undefined → placeholder, sin crash.
   const cur = sources.find((s) => s.id === curId) ?? sources[0];

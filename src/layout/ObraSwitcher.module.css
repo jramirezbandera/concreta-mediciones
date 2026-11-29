@@ -37,8 +37,9 @@
   white-space: nowrap;
   min-width: 0;
 }
-/* Teléfono y tablet: el icono de carpeta cede su sitio al nombre de la obra. */
-@media (max-width: 1023px) {
+/* Teléfono, tablet y escritorio justo (TIGHT_W de TopBar.tsx): el icono de
+   carpeta cede su sitio al nombre de la obra. */
+@media (max-width: 1299px) {
   .trigger > svg:first-child {
     display: none;
   }
