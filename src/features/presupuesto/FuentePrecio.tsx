@@ -83,7 +83,7 @@ export function FuentePrecioPie({ p, chapterId }: { p: Partida; chapterId: strin
 
   return (
     <div className={styles.jFuente}>
-      <span className={`caps ${styles.jFootLabel}`}>De dónde sale el precio</span>
+      <span className={`${styles.jFootLabel}`}>De dónde sale el precio</span>
       {dada ? (
         <>
           <select
@@ -103,7 +103,7 @@ export function FuentePrecioPie({ p, chapterId }: { p: Partida; chapterId: strin
                 ? 'Qué oferta: empresa y fecha…'
                 : 'Quién lo ha dado, o de dónde sale…'
             }
-            style={{ fontSize: 12.5, color: 'var(--text-secondary)', flex: 1, minWidth: 120 }}
+            style={{ fontSize: 13, color: 'var(--text-secondary)', flex: 1, minWidth: 120 }}
             onCommit={(v) => poner(f.tipo as FuenteDada, v)}
           />
         </>

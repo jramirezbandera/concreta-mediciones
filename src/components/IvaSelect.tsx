@@ -1,3 +1,4 @@
+import { fmtPct } from '../core/money';
 import { Icon } from './Icon';
 import { Menu } from './Menu';
 import styles from './IvaSelect.module.css';
@@ -29,7 +30,7 @@ export function IvaSelect({ rate, onChange, align = 'left' }: IvaSelectProps) {
       minWidth={196}
       items={OPTS.map(([r, label]) => ({
         id: String(r),
-        code: `${Math.round(r * 100)}%`,
+        code: fmtPct(r * 100, 0),
         label,
         selected: Math.abs(r - rate) < 0.001,
         onSelect: () => onChange(r),
@@ -42,7 +43,7 @@ export function IvaSelect({ rate, onChange, align = 'left' }: IvaSelectProps) {
           title="Cambiar tipo de IVA"
           style={{ background: open ? 'var(--bg-surface)' : 'transparent' }}
         >
-          IVA {Math.round(rate * 100)}%
+          IVA {fmtPct(rate * 100, 0)}
           <Icon name="chevronDown" size={12} style={{ color: 'var(--text-disabled)' }} />
         </button>
       )}

@@ -69,7 +69,7 @@ describe('ResumenView (F7.1) — hoja editable', () => {
     render(<ResumenView compact={false} />);
     expect(screen.getByText(/declaran un CI del/)).toBeInTheDocument();
     expect(useObraStore.getState().rates.ci).toBe(0); // aún no se ha tocado nada
-    fireEvent.click(screen.getByRole('button', { name: /Aplicar 3,0%/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Aplicar 3,0\s%/ }));
     expect(useObraStore.getState().rates.ci).toBe(0.03);
     // Aplicado, el ofrecimiento desaparece (ya no hay nada que ofrecer).
     expect(screen.queryByText(/declaran un CI del/)).not.toBeInTheDocument();

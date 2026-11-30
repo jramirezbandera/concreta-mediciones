@@ -123,7 +123,7 @@ El rojo (`--state-danger`) es solo para lo destructivo y para errores. En un men
 
 ### Mayúsculas
 
-- Solo en dos sitios: las cabeceras de columna de una tabla (`.ctable th`) y el rótulo de sección (`.sec-head`). Con un único espaciado entre letras por estilo.
+- Solo en dos sitios: las cabeceras de columna de una tabla (`.ctable th` y las de las tablas de medición y de precio descompuesto) y el rótulo de sección (`.sec-head`). Las dos a 11 px y 600, con un único espaciado entre letras: `--caps-tracking` (0,06 em). La clase `.caps` queda para los impresos.
 - Nunca sobre texto del usuario: un título de capítulo o de subcapítulo se muestra como se escribió.
 - Las etiquetas de campo van en minúscula, 12 px, color secundario.
 - Los rótulos de grupo de un menú, las pestañas y los botones, en minúscula con mayúscula inicial.
@@ -137,14 +137,15 @@ El rojo (`--state-danger`) es solo para lo destructivo y para errores. En un men
 
 ### Tamaños de texto
 
-- Suelo de 11 px (`--fs-caption`) para cualquier texto que se lea. 10 px (`--fs-badge`) solo en distintivos.
+- Suelo de 11 px (`--fs-caption`) para cualquier texto que se lea. 10 px (`--fs-badge`) solo en distintivos. El token de 9 px (`--fs-micro`) ya no existe.
 - Sin medios píxeles: los tamaños salen de la escala `--fs-*`.
 
 ### Formato de cifras
 
 - Importes con dos decimales, formato español (miles con punto, decimales con coma). Nunca abreviados («26,3k»). Donde no caben los decimales (la fila de un capítulo en la barra lateral), euros enteros: «26.292».
 - «€» solo en totales, no en los importes de fila.
-- Porcentajes con un decimal y espacio antes del signo: «48,0 %».
+- Porcentajes con un decimal y espacio fino irrompible antes del signo: «48,0 %». Siempre con `fmtPct` (`core/money.ts`), nunca `fmtNum(x) + '%'`.
+- Sin abreviaturas en la interfaz: «sin IVA», «con IVA», «ejecutado», «costes indirectos». Las únicas que quedan son las etiquetas cortas de las pestañas, último escalón de la barra superior.
 - El punto medio «·» separa datos de una misma línea de metadatos. No une instrucciones ni hace de título.
 
 ### Niveles de caja

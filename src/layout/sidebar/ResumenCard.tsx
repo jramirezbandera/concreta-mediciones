@@ -1,7 +1,7 @@
 /* ---------- Pie de totales (composición del presupuesto) ------------------ */
 import { useMemo, useState } from 'react';
 import { EditableNum, Icon, IvaSelect } from '../../components';
-import { fmtCents, fmtNum, type Cents } from '../../core/money';
+import { fmtCents, fmtNum, fmtPct, type Cents } from '../../core/money';
 import { costesDirectos as cdCore, pem as pemCore } from '../../core/totales';
 import {
   selectCostesDirectos,
@@ -114,18 +114,18 @@ export function ResumenCard({ compact, abierto = false }: { compact: boolean; ab
             <div className={styles.resRow}>
               {/* 1 dec, como GG+BI: un «3%» que en realidad es 2,5 % engaña. */}
               <span className={styles.resLabel}>
-                Costes indirectos ({fmtNum(rates.ci * 100, 1)} %)
+                Costes indirectos ({fmtPct(rates.ci * 100, 1)})
               </span>
               <span className={`mono ${styles.resVal}`}>{fmtCents(ci)}</span>
             </div>
           )}
           <div className={styles.resRow}>
             {/* 1 dec (B-09): Math.round decía «20%» aplicando 19,5 %. */}
-            <span className={styles.resLabel}>GG + BI ({fmtNum((gg + bi) * 100, 1)} %)</span>
+            <span className={styles.resLabel}>GG + BI ({fmtPct((gg + bi) * 100, 1)})</span>
             <span className={`mono ${styles.resVal}`}>{fmtCents(ggbi)}</span>
           </div>
           <div className={styles.resRow}>
-            <span className={styles.resLabel}>PEC s/ IVA</span>
+            <span className={styles.resLabel}>PEC sin IVA</span>
             <span className={`mono ${styles.resVal}`}>{fmtCents(pec)}</span>
           </div>
           <div className={styles.resRow}>

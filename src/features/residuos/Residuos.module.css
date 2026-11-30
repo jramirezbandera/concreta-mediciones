@@ -45,9 +45,8 @@
   margin-bottom: var(--sp-16);
 }
 .kicker {
-  font-size: var(--fs-caption);
+  font-size: var(--fs-table);
   font-weight: 600;
-  letter-spacing: 0.11em;
   color: var(--accent);
   margin-bottom: var(--sp-6);
 }
@@ -115,7 +114,7 @@
   box-shadow: var(--shadow-panel);
 }
 .tabCount {
-  font-size: var(--fs-micro);
+  font-size: var(--fs-badge);
   padding: 0 5px;
   border-radius: var(--radius-lg);
   background: color-mix(in srgb, var(--state-warn) 16%, transparent);
@@ -226,11 +225,9 @@
 }
 .chapHead {
   margin: var(--sp-16) 0 var(--sp-6);
-  font-size: var(--fs-caption);
+  font-size: var(--fs-table);
   font-weight: 600;
   color: var(--text-secondary);
-  text-transform: uppercase;
-  letter-spacing: 0.09em;
 }
 .row {
   border-bottom: 1px solid var(--border-sub);
@@ -301,7 +298,7 @@
   height: 18px;
   padding: 0 7px;
   border-radius: var(--radius-pill);
-  font-size: var(--fs-micro);
+  font-size: var(--fs-badge);
   font-weight: 600;
   letter-spacing: 0.03em;
   white-space: nowrap;

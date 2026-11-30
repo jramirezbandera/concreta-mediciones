@@ -14,9 +14,8 @@
 }
 
 .kicker {
-  font-size: var(--fs-caption);
+  font-size: var(--fs-table);
   font-weight: 600;
-  letter-spacing: 0.11em;
   color: var(--accent);
   margin-bottom: var(--sp-6);
 }

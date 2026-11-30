@@ -57,9 +57,10 @@
   --fs-title:   15px; /* títulos de panel (15–16) */
   --fs-body:    13px; /* cuerpo y UI por defecto (13–14) */
   --fs-table:   12px; /* tabla densa, etiquetas (11.5–12.5) */
-  --fs-caption: 11px; /* barra de estado, sub-labels, mono (10.5–11) */
-  --fs-badge:   10px; /* badges de recurso (9.5–10) */
-  --fs-micro:    9px; /* micro-etiquetas caps (8.5–9) */
+  --fs-caption: 11px; /* suelo de lo que se lee: barra de estado, sub-labels */
+  --fs-badge:   10px; /* solo distintivos (MAT, «Cerrada», contadores) */
+  /* Espaciado único de las mayúsculas (cabeceras de tabla y rótulo de sección). */
+  --caps-tracking: .06em;
 
   /* Escala de espaciado (T-16): rejilla 2/4. Solo se tokenizan los valores YA en
      rejilla (cero cambio visual); los sueltos intencionales (7/9/11/14) se dejan
@@ -143,7 +144,7 @@ body {
 
 .mono { font-family:"Geist Mono", ui-monospace, monospace; font-variant-numeric:tabular-nums; font-feature-settings:"tnum" 1; }
 .tnum { font-variant-numeric:tabular-nums; }
-.caps { text-transform:uppercase; letter-spacing:.09em; }
+.caps { text-transform:uppercase; letter-spacing:var(--caps-tracking); }
 
 /* dot-grid — firma visual de Concreta */
 .dot-grid {
@@ -168,9 +169,10 @@ b, strong, th, h1, h2, h3, h4, h5, h6 { font-weight:600; }
 
 ::selection { background:color-mix(in srgb, var(--accent) 28%, transparent); }
 
-/* section header (10px caps) */
+/* Rótulo de sección: el único estilo de rótulo en mayúsculas, con las cabeceras
+   de tabla (DESIGN.md, «Mayúsculas»). */
 .sec-head {
-  font-size: var(--fs-badge); font-weight:600; text-transform:uppercase; letter-spacing:.11em;
+  font-size: var(--fs-caption); font-weight:600; text-transform:uppercase; letter-spacing:var(--caps-tracking);
   /* Texto informativo (etiquetas de sección): --secondary pasa AA (6,8:1);
      --disabled daba 2,3:1 y fallaba incluso el umbral UI. */
   color:var(--text-secondary);
@@ -187,7 +189,7 @@ b, strong, th, h1, h2, h3, h4, h5, h6 { font-weight:600; }
 /* check table base */
 .ctable { width:100%; border-collapse:collapse; }
 .ctable th {
-  font-weight:600; font-size: var(--fs-badge); letter-spacing:.09em; text-transform:uppercase;
+  font-weight:600; font-size: var(--fs-caption); letter-spacing:var(--caps-tracking); text-transform:uppercase;
   /* Cabeceras de columna: info real → --secondary (AA); --disabled fallaba. */
   color:var(--text-secondary); padding:11px 8px; border-bottom:1px solid var(--border-main);
   background:var(--bg-surface); white-space:nowrap;

@@ -32,9 +32,9 @@
   grid-column: 1 / -1;
 }
 .fLabel {
-  font-size: var(--fs-micro);
-  font-weight: 600;
-  color: var(--text-disabled);
+  font-size: var(--fs-table);
+  font-weight: 500;
+  color: var(--text-secondary);
 }
 
 .input {

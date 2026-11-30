@@ -38,6 +38,19 @@ export function fmtEur(n: number | null | undefined, dec = 2): string {
   return `${fmtNum(n, dec)} €`;
 }
 
+/** Espacio fino irrompible: separa la cifra de su «%» sin partir la línea. */
+export const ESPACIO_FINO = ' ';
+
+/**
+ * Porcentaje en formato español, con un decimal por defecto y espacio fino antes
+ * del signo: «48,0 %» (DESIGN.md, «Formato de cifras»). `n` ya va en tanto por
+ * ciento (48, no 0,48). Cadena vacía para `null`/`NaN`, como `fmtNum`.
+ */
+export function fmtPct(n: number | null | undefined, dec = 1): string {
+  const s = fmtNum(n, dec);
+  return s ? `${s}${ESPACIO_FINO}%` : '';
+}
+
 /**
  * Parsea un número escrito en formato español a `number`.
  * Quita espacios y separadores de miles (punto) y convierte la coma decimal

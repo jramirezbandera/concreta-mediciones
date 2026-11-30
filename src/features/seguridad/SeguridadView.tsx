@@ -85,7 +85,7 @@ export function SeguridadView({
       <div className={styles.page}>
         <div className={styles.head}>
           <div>
-            <div className={`caps ${styles.kicker}`}>Estudio de seguridad y salud</div>
+            <div className={`${styles.kicker}`}>Estudio de seguridad y salud</div>
             <h1 className={styles.title}>{obraName}</h1>
           </div>
           <div className={styles.totals}>

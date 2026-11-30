@@ -10,7 +10,7 @@
 /* fuente del precio: banco, Junta, tecleado o pendiente */
 .fuente {
   display: block;
-  font-size: var(--fs-micro);
+  font-size: var(--fs-caption);
   color: var(--text-secondary);
   white-space: nowrap;
 }

@@ -32,10 +32,8 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: var(--fs-micro);
+  font-size: var(--fs-badge);
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   color: var(--state-warn);
 }
 

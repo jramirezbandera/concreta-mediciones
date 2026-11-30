@@ -81,7 +81,7 @@ export function AjustaModal({
     >
       <div className={styles.ajustaBody}>
         <label className={styles.ajustaField}>
-          <span className={`caps ${styles.ajustaLabel}`}>PEM objetivo</span>
+          <span className={`${styles.ajustaLabel}`}>PEM objetivo</span>
           <span className={styles.ajustaInputWrap}>
             <input
               className={`mono ${styles.ajustaInput}`}

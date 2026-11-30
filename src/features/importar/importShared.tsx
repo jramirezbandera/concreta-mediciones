@@ -8,7 +8,7 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { Icon } from '../../components';
 import { type Bc3ImportResult } from '../../core/bc3import';
-import { fmtCents, fmtNum, toEur } from '../../core/money';
+import { fmtCents, fmtNum, fmtPct, toEur } from '../../core/money';
 import { isTouchOnly } from '../../hooks/touchOnly';
 import styles from './Importar.module.css';
 
@@ -105,7 +105,7 @@ export function Bc3ErrorCard({ error, diag }: { error: string; diag: string[] })
 function Stat({ label, value, accent }: { label: string; value: string; accent?: boolean }) {
   return (
     <div className={styles.stat}>
-      <div className={`caps ${styles.statLabel}`}>{label}</div>
+      <div className={`${styles.statLabel}`}>{label}</div>
       <div className={`mono ${styles.statVal} ${accent ? styles.accent : ''}`}>{value}</div>
     </div>
   );
@@ -146,7 +146,7 @@ export function Bc3ResultSummary({
         {/* El CI del ~K entra como línea «Costes indirectos» en cada partida
             (K queda en 1). Se muestra el % si lo hay. */}
         {r.ciPct > 0 ? (
-          <Stat label="Costes indir." value={`${fmtNum(r.ciPct, 2)} %`} />
+          <Stat label="Costes indirectos" value={`${fmtPct(r.ciPct, 2)}`} />
         ) : (
           <Stat label="Coef. K" value={`×${fmtNum(r.coefK, 4)}`} />
         )}

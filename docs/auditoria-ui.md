@@ -380,6 +380,20 @@ Barrido por las 55 hojas.
 
 Hecho cuando: `grep` de `uppercase` solo da las cabeceras de tabla y el rótulo de sección; ningún `font-size` por debajo de 10 px; ningún texto del usuario forzado a mayúsculas.
 
+**Hecha (2026-11-30).** Capturas en `docs/auditoria-ui/fase-5/` (Presupuesto, Certificaciones y Resumen a 1440 en oscuro; Presupuesto y Certificaciones a 390 en claro). Lo que conviene saber para las fases siguientes:
+
+- **Mayúsculas:** `grep uppercase` en la interfaz da solo `.sec-head`, `.ctable th`, `.medTh` y `.jTh` (cabeceras de las tablas de medición y de precio descompuesto), más `.caps`, que solo usan los impresos (`features/print`, sin tocar: es otro mundo tipográfico). Todos con `--caps-tracking` (0,06 em) y a 11 px. Fuera `caps` de 22 componentes: etiquetas de campo de `ObraModal`, `DireccionFacultativaEditor`, el nombre de obra nueva, «PEM objetivo», «Líquido a abonar», «Importe», los antetítulos de las vistas (que la fase 6 quita), los rótulos de las estadísticas de importación, la franja PEM/Total del móvil, y los distintivos del asistente («solo lectura», «Tú», «Asistente», «Firmada»). Las etiquetas de campo van a 12 px, 500 y en secundario (antes 9–10 px en gris apagado).
+- **Texto del usuario:** los títulos de subcapítulo de Presupuesto, Certificaciones y Referencia, las filas de subcapítulo de Ofertas y los capítulos del estudio de residuos salen como se escribieron. Los de las tablas suben a 13 px.
+- **Tamaños:** sin `--fs-micro` (9 px): sus cuatro usos pasan a 11 px (`.fuente` de calidad, `.fichero` de ofertas) o a 10 px los distintivos (contador de pestaña y chip de residuos). Sin medios píxeles (quedaban 12,5 y 11,5 en línea, en `FuentePrecio`, `PriceJustif`, `CertSummary` y el Sandbox).
+- **Monoespaciada:** las palabras salen de la mono en «25,2 % del PEM», «59,6 % ejecutado», «Obra completa», «% del PEM» de la banda de capítulo y la franja PEM/Total del móvil. No se han revisado uno a uno los 311 `mono` de la interfaz: solo los que daba la auditoría y los que mezclan cifra y palabra en una línea.
+- **Pesos:** importes de fila a 500 (tabla de presupuesto, abono de certificación, filas del precio descompuesto y ajustes); subtotales y totales siguen a 600.
+- **Porcentajes:** `fmtPct(n, dec = 1)` en `core/money.ts` («48,0 %», con espacio fino irrompible U+202F). 30 sitios pasados a él, incluido el selector de IVA («IVA 10 %»). Fuera «ejec.», «% PEM», «s/ IVA», «c/ IVA», «Costes indir.».
+- **«€»:** fuera de las bandas de capítulo de «Toda la obra» (eran filas); se queda en totales.
+- **Punto medio:** fuera como título o unión de instrucciones: «Adjunta el plano, calíbralo con una cota y mide» (visor de planos), «Referencia» (antes «Referencia · copiar partidas»), «Nº / código» en las cabeceras, «Mediciones: marca las líneas ejecutadas», el título de `ContraChip`. Siguen los «·» entre datos de una misma línea y en las pistas de teclado del visor.
+- **Textos (6.5):** fuera «rebaja o alza de adjudicación» de la ayuda y «baja de adjudicación» del prompt del asistente. «Emitir» y «Reabrir» son la primitiva `Button` (secundario y de texto, pequeños): antes «Emitir» parecía una píldora desactivada.
+- **Sin tocar, a propósito:** los impresos y las exportaciones (`features/print`, `features/exportar`: siguen con «Nº · Código» y sus mayúsculas), los «·» de las pistas del visor y las etiquetas abreviadas de las pestañas (último escalón de la barra).
+- No comprobado en navegador: las pantallas de la fase 6 (anejos con su estudio empezado, Ofertas con ofertas, Referencia con base, el visor con un plano). Los cambios de texto de esas pantallas están cubiertos solo por las pruebas.
+
 ### Fase 6 — Estados vacíos, modales y pantallas sin revisar
 
 - `EmptyState` con dos variantes y sustitución en las seis pantallas (apartado 8.1).

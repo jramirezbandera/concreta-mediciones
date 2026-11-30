@@ -66,8 +66,8 @@
   flex-shrink: 0;
 }
 .chImpLabel {
-  font-size: var(--fs-badge);
-  font-weight: 600;
+  font-size: var(--fs-table);
+  font-weight: 500;
   color: var(--text-secondary);
   white-space: nowrap;
 }
@@ -300,7 +300,7 @@
 .importeNum {
   text-align: right;
   font-size: var(--fs-body);
-  font-weight: 600;
+  font-weight: 500; /* importe de fila: el 600, para totales */
   color: var(--text-primary);
 }
 .weightTrack {
@@ -339,7 +339,7 @@
   color: var(--accent);
 }
 .subTitle {
-  font-size: var(--fs-table);
+  font-size: var(--fs-body);
   font-weight: 600;
   color: var(--text-primary);
 }
@@ -532,11 +532,11 @@
 }
 .medTh {
   padding: var(--sp-10) var(--sp-10);
-  font-size: var(--fs-badge);
+  font-size: var(--fs-caption);
   font-weight: 600;
-  letter-spacing: 0.08em;
+  letter-spacing: var(--caps-tracking);
   text-transform: uppercase;
-  color: var(--text-disabled);
+  color: var(--text-secondary);
   white-space: nowrap;
   text-align: right;
 }
@@ -1034,11 +1034,11 @@
 }
 .jTh {
   padding: 9px var(--sp-10);
-  font-size: var(--fs-badge);
+  font-size: var(--fs-caption);
   font-weight: 600;
-  letter-spacing: 0.08em;
+  letter-spacing: var(--caps-tracking);
   text-transform: uppercase;
-  color: var(--text-disabled);
+  color: var(--text-secondary);
   white-space: nowrap;
   text-align: left;
 }
@@ -1070,7 +1070,7 @@
   text-align: right;
   padding-right: 14px;
   font-size: var(--fs-table);
-  font-weight: 600;
+  font-weight: 500; /* importe de fila: el 600, para totales */
   color: var(--text-primary);
 }
 .jCIRead {
@@ -1107,9 +1107,9 @@
   gap: 9px;
 }
 .jFootLabel {
-  font-size: var(--fs-badge);
-  font-weight: 600;
-  color: var(--text-disabled);
+  font-size: var(--fs-table);
+  font-weight: 500;
+  color: var(--text-secondary);
 }
 .jFootVal {
   font-size: var(--fs-title);

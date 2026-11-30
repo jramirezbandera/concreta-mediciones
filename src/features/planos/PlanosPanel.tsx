@@ -532,7 +532,7 @@ function PlanosLista({
       }}
     >
       <Icon name="plano" size={22} />
-      <p className={styles.soltarTitulo}>Adjunta el PDF · Calibra con una cota · Mide</p>
+      <p className={styles.soltarTitulo}>Adjunta el plano, calíbralo con una cota y mide</p>
       <p className={styles.franjaTexto}>
         Suelta aquí el plano o elígelo: un PDF, o el dibujo en DWG o DXF, que llega con su escala. El fichero se queda en este
         navegador; en la obra solo va su huella.

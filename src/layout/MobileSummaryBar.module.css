@@ -24,7 +24,7 @@
   gap: var(--sp-6);
 }
 .label {
-  font-size: var(--fs-micro);
+  font-size: var(--fs-caption);
   color: var(--text-secondary);
 }
 .sep {

@@ -188,7 +188,7 @@ export function DatosSs({ e }: { e: EntradaDocumentoEss }) {
                 Plazo × trabajadores = {entero(cotaJornadas(m)!)}, más de 500: declara las jornadas
                 de la obra (Σ trabajadores × días).
                 {medidas &&
-                  ` Los descompuestos pagan ${entero(medidas.jornadas)} jornadas de mano de obra${medidas.pemConMo < medidas.pemTotal ? ` (solo el ${entero((medidas.pemConMo / medidas.pemTotal) * 100)} % del PEM tiene descompuesto)` : ''}.`}
+                  ` Los descompuestos pagan ${entero(medidas.jornadas)} jornadas de mano de obra${medidas.pemConMo < medidas.pemTotal ? ` (solo el ${entero((medidas.pemConMo / medidas.pemTotal) * 100)} % del PEM tiene descompuesto)` : ''}.`}
               </span>
               {medidas && (
                 <button

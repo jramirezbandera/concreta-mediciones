@@ -264,7 +264,7 @@ export function ObraSwitcher() {
           }
         >
           <label className={styles.nameField}>
-            <span className={`caps ${styles.nameLabel}`}>Nombre de la obra</span>
+            <span className={`${styles.nameLabel}`}>Nombre de la obra</span>
             <input
               ref={nameInputRef}
               className={styles.nameInput}

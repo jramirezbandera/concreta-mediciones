@@ -1,5 +1,5 @@
 import { EditableNum } from '../../components';
-import { fmtNum, round2 } from '../../core/money';
+import { fmtPct, round2 } from '../../core/money';
 import { certPctState } from './certPctState';
 import styles from './Certificaciones.module.css';
 
@@ -32,7 +32,7 @@ export function PctBar({ pct, onCommitPct }: { pct: number; onCommitPct?: (pct: 
           <span className={`mono ${styles.pctPct} ${stCls}`}>%</span>
         </span>
       ) : (
-        <span className={`mono ${styles.pctNum} ${stCls}`}>{fmtNum(pct, dec)}%</span>
+        <span className={`mono ${styles.pctNum} ${stCls}`}>{fmtPct(pct, dec)}</span>
       )}
     </div>
   );

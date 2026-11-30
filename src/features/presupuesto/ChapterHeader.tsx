@@ -1,6 +1,6 @@
 import { Fragment } from 'react';
 import { EditableText } from '../../components';
-import { fmtCents, fmtNum, type Cents } from '../../core/money';
+import { fmtCents, fmtPct, type Cents } from '../../core/money';
 import styles from './Presupuesto.module.css';
 
 /** Cabecera del contenedor activo (capítulo o sub AISLADO, jerarquía N
@@ -66,7 +66,9 @@ export function ChapterHeader({
               {count} {count === 1 ? 'partida' : 'partidas'}
             </span>
             <span className={styles.chDot}>·</span>
-            <span className={`mono ${styles.chPct}`}>{fmtNum(pct, 1)}% del PEM</span>
+            <span className={styles.chPct}>
+              <span className="mono">{fmtPct(pct, 1)}</span> del PEM
+            </span>
           </div>
           {onRename ? (
             <EditableText
@@ -82,7 +84,7 @@ export function ChapterHeader({
           )}
         </div>
         <div className={styles.chRight}>
-          <div className={`caps ${styles.chImpLabel}`}>Importe</div>
+          <div className={`${styles.chImpLabel}`}>Importe</div>
           <div className={`mono ${styles.chImporte}`}>{fmtCents(importe)}</div>
         </div>
       </div>

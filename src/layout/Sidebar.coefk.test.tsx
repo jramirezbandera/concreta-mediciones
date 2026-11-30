@@ -90,11 +90,11 @@ describe('Sidebar — pie de totales (auditoría de UI, fase 4)', () => {
     expect(screen.getByText('PEM')).toBeInTheDocument();
     expect(screen.getByText('Total')).toBeInTheDocument();
     expect(screen.queryByLabelText('Coeficiente K')).toBeNull();
-    expect(screen.queryByText('PEC s/ IVA')).toBeNull();
+    expect(screen.queryByText('PEC sin IVA')).toBeNull();
     const boton = screen.getByRole('button', { name: /Ver el desglose/ });
     expect(boton).toHaveAttribute('aria-expanded', 'false');
     fireEvent.click(boton);
-    expect(screen.getByText('PEC s/ IVA')).toBeInTheDocument();
+    expect(screen.getByText('PEC sin IVA')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Ocultar el desglose' })).toHaveAttribute('aria-expanded', 'true');
   });
 

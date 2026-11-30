@@ -23,9 +23,9 @@
   }
 }
 .label {
-  font-size: var(--fs-badge);
-  font-weight: 600;
-  color: var(--text-disabled);
+  font-size: var(--fs-table);
+  font-weight: 500;
+  color: var(--text-secondary);
   margin-bottom: var(--sp-4);
 }
 .side {

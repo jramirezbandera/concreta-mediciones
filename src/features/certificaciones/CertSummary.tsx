@@ -1,6 +1,6 @@
 import { EditableNum, EditableText, Icon, IvaSelect, Menu } from '../../components';
 import { ajusteEsRetencion, type CertChapterRow, type CertTotals } from '../../core/certificacion';
-import { fmtCents, fmtNum, pctToRate, round2, toEur, type Cents } from '../../core/money';
+import { fmtCents, fmtNum, fmtPct, pctToRate, round2, toEur, type Cents } from '../../core/money';
 import { useObraStore } from '../../store';
 import { certPctState } from './certPctState';
 import styles from './Certificaciones.module.css';
@@ -96,7 +96,7 @@ export function CertSummary({
         )}
         {totals.ciOrigen > 0 && (
           <Row
-            label={`Costes indirectos (${fmtNum(ci * 100, 1)}%)`}
+            label={`Costes indirectos (${fmtPct(ci * 100, 1)})`}
             value={totals.ciOrigen}
             color={CI_COLOR}
           />
@@ -118,8 +118,8 @@ export function CertSummary({
                   style={{ width: `${Math.min(100, totals.pctGlobal)}%` }}
                 />
               </div>
-              <span className="mono" style={{ fontSize: 11.5, color: gColor, fontWeight: 600 }}>
-                {fmtNum(totals.pctGlobal, 1)}%
+              <span className="mono" style={{ fontSize: 12, color: gColor, fontWeight: 600 }}>
+                {fmtPct(totals.pctGlobal, 1)}
               </span>
             </div>
           );
@@ -129,7 +129,7 @@ export function CertSummary({
       <div className={styles.sumDivider} />
       <div className={styles.sumGroup}>
         {/* fmtNum a 1 dec (B-09): Math.round decía «20%» aplicando 19,5 %. */}
-        <Row label={`GG + BI (${fmtNum((gg + bi) * 100, 1)}%)`} value={totals.ggbiOrigen} color={GGBI_COLOR} />
+        <Row label={`GG + BI (${fmtPct((gg + bi) * 100, 1)})`} value={totals.ggbiOrigen} color={GGBI_COLOR} />
         <Row label="PEC a origen" value={totals.pecOrigen} strong />
         <Row label="Certificación anterior" value={totals.pecPrev} color="var(--text-disabled)" />
         <Row label="Importe esta certificación" value={totals.pecEsta} strong />
@@ -309,7 +309,7 @@ export function CertSummary({
 
       <div className={styles.liqFinal}>
         <div>
-          <div className={`caps ${styles.liqFinalLabel}`}>Líquido a abonar</div>
+          <div className={`${styles.liqFinalLabel}`}>Líquido a abonar</div>
           <div className={styles.liqFinalSub}>esta certificación</div>
         </div>
         <span className={`mono ${styles.liqFinalVal}`}>{fmtCents(totals.liquido)}</span>
@@ -368,7 +368,7 @@ export function CertChapterSummary({ rows }: { rows: CertChapterRow[] }) {
                 de {fmtNum(toEur(r.budget - r.baja))}
               </div>
             </div>
-            <span className={`mono ${styles.chapSumPct} ${stCls}`}>{fmtNum(r.pct, 0)}%</span>
+            <span className={`mono ${styles.chapSumPct} ${stCls}`}>{fmtPct(r.pct, 0)}</span>
           </div>
         );
       })}

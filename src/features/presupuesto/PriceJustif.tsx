@@ -101,7 +101,7 @@ export function PriceJustif({ p, chapterId }: { p: Partida; chapterId: string })
                         value={desc}
                         ariaLabel="Concepto del recurso"
                         placeholder="Concepto…"
-                        style={{ fontSize: 12.5, color: 'var(--text-secondary)', flex: 1 }}
+                        style={{ fontSize: 13, color: 'var(--text-secondary)', flex: 1 }}
                         onCommit={(v) => guard.recurso(i, 'desc', v)}
                       />
                     )}
@@ -173,7 +173,7 @@ export function PriceJustif({ p, chapterId }: { p: Partida; chapterId: string })
           <Icon name="plus" size={14} /> Añadir concepto
         </button>
         <div className={styles.jFootRight}>
-          <span className={`caps ${styles.jFootLabel}`}>Precio descompuesto</span>
+          <span className={`${styles.jFootLabel}`}>Precio descompuesto</span>
           <span className={`mono ${styles.jFootVal}`}>{fmtNum(descomp)} €</span>
         </div>
       </div>

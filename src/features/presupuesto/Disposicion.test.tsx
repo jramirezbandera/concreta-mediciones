@@ -32,7 +32,7 @@ describe('Presupuesto: tres disposiciones por ancho útil (auditoría de UI, fas
   it('desde 780 px, la tabla completa', () => {
     ancho.px = 1100;
     render(<PresupuestoView compact={false} />);
-    expect(screen.getByText('Nº · Código')).toBeInTheDocument();
+    expect(screen.getByText('Nº / código')).toBeInTheDocument();
     expect(screen.getByText('Ud.')).toBeInTheDocument();
     expect(document.querySelectorAll('thead th')).toHaveLength(7);
   });
@@ -40,7 +40,7 @@ describe('Presupuesto: tres disposiciones por ancho útil (auditoría de UI, fas
   it('entre 480 y 779 px, tabla compacta: una columna menos y la unidad con la cantidad', () => {
     ancho.px = 600;
     render(<PresupuestoView compact={false} />);
-    expect(screen.queryByText('Nº · Código')).toBeNull();
+    expect(screen.queryByText('Nº / código')).toBeNull();
     expect(screen.queryByText('Ud.')).toBeNull();
     expect(document.querySelectorAll('thead th')).toHaveLength(6);
     // Sigue siendo una tabla, con el código, la unidad y el título a mano.

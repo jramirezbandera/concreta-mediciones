@@ -5,7 +5,7 @@
 export function ContraChip({ small = false }: { small?: boolean }) {
   return (
     <span
-      title="Precio contradictorio · no incluido en el presupuesto inicial"
+      title="Precio contradictorio: no incluido en el presupuesto inicial"
       style={{
         flexShrink: 0,
         display: 'inline-flex',

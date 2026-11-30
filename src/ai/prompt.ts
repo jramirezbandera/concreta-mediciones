@@ -26,8 +26,8 @@ navegador (IndexedDB); no hay servidor.
   partidas». Admite VARIOS a la vez (el Generador de Precios de CYPE descarga
   una partida por archivo).
 - Exportar: PDF, Excel (con fórmulas vivas) y Word.
-- Coeficiente K: escala global de precios (la baja de adjudicación) para cuadrar
-  el PEM a una cifra objetivo.
+- Coeficiente K: escala global de precios para cuadrar el PEM a una cifra
+  objetivo (la pactada con el constructor, por ejemplo).
 - Certificación: se fija la cantidad ejecutada (a origen o de esta cert), por
   partida o marcando líneas; hay retención de garantía y contradictorios (P.C.).
 - Deshacer/Rehacer global con Ctrl+Z / Ctrl+Y. Referencia: panel para copiar

@@ -56,7 +56,7 @@ export const STEPS: OnboardingStep[] = [
     : []),
   {
     title: 'Ajusta el presupuesto',
-    desc: 'Cuadra el PEM a tu cifra objetivo con el coeficiente K (rebaja o alza de adjudicación).',
+    desc: 'Cuadra el PEM a tu cifra objetivo con el coeficiente K (para ajustar los precios a la cifra pactada con el constructor).',
     done: 'coefK',
   },
   {

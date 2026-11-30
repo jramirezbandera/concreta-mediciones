@@ -88,7 +88,7 @@ export function RefPartidaRow({
           {desc && <p className={styles.partDesc}>{desc}</p>}
           {p.items.length > 0 && (
             <div className={styles.descomp}>
-              <div className={`caps ${styles.descompHead}`}>Descomposición</div>
+              <div className={`${styles.descompHead}`}>Descomposición</div>
               {p.items.map((it, i) => (
                 <div key={i} className={styles.descompRow}>
                   <Badge type={it.type} />

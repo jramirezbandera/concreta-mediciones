@@ -103,10 +103,8 @@
 }
 .privacyTitle {
   display: block;
-  font-size: var(--fs-badge);
+  font-size: var(--fs-table);
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.11em;
   color: var(--text-secondary);
   margin-bottom: 5px;
 }

@@ -3,6 +3,7 @@ import {
   fmtCents,
   fmtEur,
   fmtNum,
+  fmtPct,
   importeCents,
   parseEsNumber,
   pctCents,
@@ -202,5 +203,17 @@ describe('dinero en céntimos', () => {
   it('fmtCents formatea en euros español', () => {
     expect(fmtCents(2842018)).toBe('28.420,18 €');
     expect(fmtCents(0)).toBe('0,00 €');
+  });
+});
+
+describe('fmtPct (auditoría de UI, 6.4)', () => {
+  it('un decimal por defecto y espacio fino irrompible antes del signo', () => {
+    expect(fmtPct(25.23)).toBe('25,2\u202f%');
+    expect(fmtPct(48)).toBe('48,0\u202f%');
+    expect(fmtPct(10, 0)).toBe('10\u202f%');
+  });
+  it('vacío si no hay número, como fmtNum', () => {
+    expect(fmtPct(null)).toBe('');
+    expect(fmtPct(Number.NaN)).toBe('');
   });
 });

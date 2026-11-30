@@ -8,7 +8,7 @@ import {
   extraCalc,
   extrasCantidad,
 } from '../../core/certificacion';
-import { fmtCents, fmtNum, sumCents, toEur, type Cents } from '../../core/money';
+import { fmtCents, fmtNum, fmtPct, sumCents, toEur, type Cents } from '../../core/money';
 import { partidaImporte } from '../../core/medicion';
 import { findNode, subtreeIds } from '../../core/tree';
 import type { SubChapter } from '../../core/types';
@@ -160,7 +160,7 @@ export function CertificacionesView({
             <EstadoCert />
           </div>
           <div>
-            <div className={`caps ${styles.liqLabel}`}>Líquido a abonar</div>
+            <div className={`${styles.liqLabel}`}>Líquido a abonar</div>
             <div className={`mono ${styles.liqVal}`}>{fmtCents(totals.liquido)}</div>
           </div>
         </div>
@@ -194,7 +194,7 @@ export function CertificacionesView({
                   : undefined
               }
             >
-              Ejecución global <span className="mono">{fmtNum(totals.pctGlobal, 1)}%</span>
+              Ejecución global <span className="mono">{fmtPct(totals.pctGlobal, 1)}</span>
             </span>
           </div>
         </div>
@@ -285,10 +285,10 @@ export function CertificacionesView({
               <span className={styles.chapTitle}>{band.title}</span>
               <div className={styles.chapRight}>
                 <span
-                  className={`mono ${styles.chapPct} ${stCls}`}
+                  className={`${styles.chapPct} ${stCls}`}
                   title={st === 'over' ? 'Sobre-certificado: supera el 100 % del presupuesto' : undefined}
                 >
-                  {fmtNum(pct, 1)}% ejec.
+                  <span className="mono">{fmtPct(pct, 1)}</span> ejecutado
                 </span>
                 <span className={`mono ${styles.chapImporte}`}>{fmtNum(toEur(totalByMode))}</span>
               </div>

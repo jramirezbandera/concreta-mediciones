@@ -12,7 +12,7 @@ import styles from './Ofertas.module.css';
 function fmtDesv(d: number | null): string {
   if (d == null) return '';
   const s = fmtNum(Math.abs(d), 1);
-  return `${d > 0 ? '+' : d < 0 ? '−' : ''}${s} %`;
+  return `${d > 0 ? '+' : d < 0 ? '−' : ''}${s} %`;
 }
 
 function desvClass(d: number | null): string {
@@ -122,7 +122,7 @@ export function OfertasView({ compact, onGoPresupuesto }: { compact: boolean; on
       <div className={styles.page}>
         <div className={styles.head}>
           <div>
-            <div className={`caps ${styles.kicker}`}>Comparativo de ofertas</div>
+            <div className={`${styles.kicker}`}>Comparativo de ofertas</div>
             <h1 className={styles.title}>{obraName}</h1>
             <p className={styles.sub}>Ejecución material, con las cantidades de tu presupuesto.</p>
           </div>
@@ -149,7 +149,7 @@ export function OfertasView({ compact, onGoPresupuesto }: { compact: boolean; on
 
         <div className={styles.cards}>
           <div className={`${styles.card} ${styles.cardPres}`}>
-            <div className={`caps ${styles.cardKicker}`}>Presupuesto</div>
+            <div className={`${styles.cardKicker}`}>Presupuesto</div>
             <div className={`mono ${styles.cardTotal}`}>{fmtCents(cmp.pem)}</div>
             <div className={styles.cardMeta}>PEM</div>
           </div>

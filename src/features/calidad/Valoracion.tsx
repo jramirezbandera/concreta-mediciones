@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Icon } from '../../components';
-import { fmtCents, fmtNum } from '../../core/money';
+import { fmtCents, fmtNum, fmtPct } from '../../core/money';
 import { calcularPlanCalidad } from '../../core/pcc/calculo';
 import { partidasControl } from '../../core/pcc/capitulo';
 import { emitidoDe } from '../../core/pcc/emitido';
@@ -324,7 +324,7 @@ export function Valoracion({ r, datos }: { r: PlanCalidad; datos: PlanCalidadDat
         )}
         {r.porcentaje && (
           <p className={styles.nota}>
-            {fmtNum(r.porcentaje.valor, 2)} % del PEM sin el capítulo de control ({fmtCents(r.porcentaje.basePem)}). Es un dato: ninguna norma fija un mínimo.
+            {fmtPct(r.porcentaje.valor, 2)} del PEM sin el capítulo de control ({fmtCents(r.porcentaje.basePem)}). Es un dato: ninguna norma fija un mínimo.
           </p>
         )}
       </section>

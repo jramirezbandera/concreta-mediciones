@@ -6,7 +6,7 @@
    anclado al segmento, en el lienzo (`CampoMetros`).
    =========================================================================== */
 import { useEffect, useRef } from 'react';
-import { fmtNum } from '../../core/money';
+import { fmtPct } from '../../core/money';
 import { leerCota, type EstadoCiclo } from '../../core/planoCiclo';
 import { DESVIACION_TOPE } from '../../core/planoGeom';
 import { BotonAyuda } from './BotonAyuda';
@@ -15,7 +15,7 @@ import styles from './Planos.module.css';
 
 type Calibrando = Extract<EstadoCiclo, { fase: 'calibrando' }>;
 
-const pct = (f: number) => `${fmtNum(f * 100, 1)} %`;
+const pct = (f: number) => `${fmtPct(f * 100, 1)}`;
 
 /** Campo de la distancia real, anclado al segmento en el lienzo. */
 export function CampoMetros({

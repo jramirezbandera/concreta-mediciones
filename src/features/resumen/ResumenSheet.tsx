@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { EditableNum, Icon, InfoTip, IvaSelect } from '../../components';
 import type { ResumenListado } from '../../core/listado';
-import { fmtCents, fmtNum, pctToRate } from '../../core/money';
+import { fmtCents, fmtNum, fmtPct, pctToRate } from '../../core/money';
 import type { Rates } from '../../core/types';
 import styles from './Resumen.module.css';
 
@@ -110,7 +110,7 @@ export function ResumenSheet({
             <span className={`mono ${styles.chapCode}`}>{r.code}</span>
             <span className={styles.chapTitle}>{r.title}</span>
             <span className={styles.leader} />
-            <span className={`mono ${styles.chapPct}`}>{fmtNum(r.pct, 1)}%</span>
+            <span className={`mono ${styles.chapPct}`}>{fmtPct(r.pct, 1)}</span>
             <span className={`mono ${styles.chapImp}`}>{fmtNum(r.importe / 100)}</span>
           </div>
         ))}
@@ -136,7 +136,7 @@ export function ResumenSheet({
               <Icon name="help" size={13} />
               <span className={styles.ciHintText}>
                 Las partidas importadas declaran un CI del{' '}
-                <b className="mono">{fmtNum(ciPropuesto, 1)}%</b> en su banco de origen; este
+                <b className="mono">{fmtPct(ciPropuesto, 1)}</b> en su banco de origen; este
                 presupuesto aún no lo aplica.
               </span>
               <button
@@ -144,7 +144,7 @@ export function ResumenSheet({
                 className={styles.ciApply}
                 onClick={() => onRates?.({ ci: pctToRate(ciPropuesto) })}
               >
-                Aplicar {fmtNum(ciPropuesto, 1)}%
+                Aplicar {fmtPct(ciPropuesto, 1)}
               </button>
               <button
                 type="button"
@@ -182,7 +182,7 @@ export function ResumenSheet({
         />
         <div className={`${styles.totalRow} ${styles.strong}`}>
           <span className={styles.totalLabel}>
-            Presupuesto de Ejecución por Contrata (s/ IVA)
+            Presupuesto de Ejecución por Contrata (sin IVA)
             <InfoTip term="PEC">{AYUDA.pec}</InfoTip>
           </span>
           <span className={`mono ${styles.totalVal}`}>{fmtCents(pec)}</span>

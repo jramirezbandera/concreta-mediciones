@@ -50,8 +50,8 @@
   color: var(--text-secondary);
 }
 .liqLabel {
-  font-size: var(--fs-badge);
-  font-weight: 600;
+  font-size: var(--fs-table);
+  font-weight: 500;
   color: var(--text-secondary);
   white-space: nowrap;
   text-align: right;
@@ -289,7 +289,7 @@
   width: 116px;
   padding-right: var(--sp-20);
   font-size: var(--fs-body);
-  font-weight: 600;
+  font-weight: 500; /* importe de fila: el 600, para totales */
   color: var(--text-primary);
 }
 /* ---- precios contradictorios (F4.4) ------------------------------------- */
@@ -371,7 +371,7 @@
   color: var(--accent);
 }
 .subTitle {
-  font-size: var(--fs-table);
+  font-size: var(--fs-body);
   font-weight: 600;
   color: var(--text-primary);
 }
@@ -477,10 +477,8 @@
   border-bottom: 1px solid var(--border-main);
 }
 .detailLabel {
-  font-size: var(--fs-badge);
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: var(--fs-table);
+  font-weight: 500;
   color: var(--text-secondary);
   margin-bottom: var(--sp-6);
 }
@@ -1021,7 +1019,7 @@
 }
 .ajusteImporte {
   font-size: var(--fs-table);
-  font-weight: 600;
+  font-weight: 500; /* importe de fila: el 600, para totales */
   flex-shrink: 0;
   white-space: nowrap;
 }
@@ -1090,8 +1088,8 @@
   justify-content: space-between;
 }
 .liqFinalLabel {
-  font-size: var(--fs-badge);
-  font-weight: 600;
+  font-size: var(--fs-table);
+  font-weight: 500;
   color: var(--text-secondary);
 }
 .liqFinalSub {
@@ -1567,39 +1565,6 @@ button.cFilaPos {
   color: var(--state-ok);
   background: color-mix(in srgb, var(--state-ok) 12%, transparent);
   white-space: nowrap;
-}
-.estadoBtn {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-4);
-  padding: var(--sp-4) var(--sp-10);
-  border: 1px solid var(--border-main);
-  border-radius: 8px;
-  background: var(--bg-surface);
-  color: var(--text-primary);
-  font: inherit;
-  font-size: var(--fs-caption);
-  font-weight: 600;
-  cursor: pointer;
-}
-.estadoBtn:hover:not(:disabled) {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-.estadoBtn:disabled,
-.estadoLink:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-.estadoLink {
-  border: 0;
-  padding: 0;
-  background: transparent;
-  color: var(--accent);
-  font: inherit;
-  font-size: var(--fs-caption);
-  cursor: pointer;
-  text-decoration: underline;
 }
 .emitidaAviso {
   display: flex;

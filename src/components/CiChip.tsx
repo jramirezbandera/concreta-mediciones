@@ -1,4 +1,4 @@
-import { fmtNum } from '../core/money';
+import { fmtPct } from '../core/money';
 
 /**
  * Chip de costes indirectos de origen: una partida importada de una base (.bc3 de
@@ -9,7 +9,7 @@ import { fmtNum } from '../core/money';
 export function CiChip({ pct, small = false }: { pct: number; small?: boolean }) {
   return (
     <span
-      title={`Costes indirectos de la base de origen: ${fmtNum(pct, 1)}% (no incluido en el precio unitario, como en CYPE)`}
+      title={`Costes indirectos de la base de origen: ${fmtPct(pct, 1)} (no incluido en el precio unitario, como en CYPE)`}
       style={{
         flexShrink: 0,
         display: 'inline-flex',
@@ -25,7 +25,7 @@ export function CiChip({ pct, small = false }: { pct: number; small?: boolean })
         color: 'var(--accent)',
       }}
     >
-      CI {fmtNum(pct, 1)}%
+      CI {fmtPct(pct, 1)}
     </span>
   );
 }

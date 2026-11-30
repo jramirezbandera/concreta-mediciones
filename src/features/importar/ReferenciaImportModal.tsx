@@ -318,7 +318,7 @@ export function ReferenciaImportModal({
                         {bajando.progreso === null
                           ? 'Preparando la descarga…'
                           : bajando.progreso.fraccion !== null
-                            ? `Descargando… ${Math.round(bajando.progreso.fraccion * 100)} %`
+                            ? `Descargando… ${Math.round(bajando.progreso.fraccion * 100)} %`
                             : `Descargando… ${mb(bajando.progreso.leidos)}`}
                       </span>
                       <button type="button" className={styles.linkBtn} onClick={cancelarDescarga}>

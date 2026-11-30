@@ -59,11 +59,8 @@
   color: var(--text-secondary);
 }
 .ro {
-  font-family: 'Geist Mono', monospace;
-  font-size: var(--fs-micro);
+  font-size: var(--fs-badge);
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
   color: var(--state-warn);
   background: color-mix(in srgb, var(--state-warn) 13%, transparent);
   border-radius: var(--radius-sm);
@@ -90,10 +87,8 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: var(--fs-micro);
+  font-size: var(--fs-caption);
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
   color: var(--text-secondary);
 }
 .msg {

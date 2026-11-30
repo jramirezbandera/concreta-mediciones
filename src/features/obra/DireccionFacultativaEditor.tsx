@@ -30,7 +30,7 @@ export function DireccionFacultativaEditor({ compact }: { compact?: boolean }) {
       {agentes.map((a) => (
         <div key={a.id} className={`${styles.dfRow} ${compact ? styles.dfRowCompact : ''}`}>
           <label className={styles.dfField}>
-            <span className={`caps ${styles.fLabel}`}>Rol</span>
+            <span className={`${styles.fLabel}`}>Rol</span>
             <input
               className={styles.input}
               list="df-roles"
@@ -40,7 +40,7 @@ export function DireccionFacultativaEditor({ compact }: { compact?: boolean }) {
             />
           </label>
           <label className={styles.dfField}>
-            <span className={`caps ${styles.fLabel}`}>Nombre</span>
+            <span className={`${styles.fLabel}`}>Nombre</span>
             <input
               className={styles.input}
               value={a.nombre}
@@ -49,7 +49,7 @@ export function DireccionFacultativaEditor({ compact }: { compact?: boolean }) {
             />
           </label>
           <label className={styles.dfColegiado}>
-            <span className={`caps ${styles.fLabel}`}>Nº colegiado</span>
+            <span className={`${styles.fLabel}`}>Nº colegiado</span>
             <input
               className={styles.input}
               value={a.colegiado ?? ''}

@@ -30,7 +30,7 @@ function SubHeaderRow({
       <td colSpan={dense ? 4 : 5}>
         <div className={styles.subLabel} style={{ paddingLeft: 14 + (depth - 1) * 16 }}>
           <span className={`mono ${styles.subCode}`}>{sub.code}</span>
-          <span className={`caps ${styles.subTitle}`}>{sub.title}</span>
+          <span className={`${styles.subTitle}`}>{sub.title}</span>
         </div>
       </td>
       <td className={`mono ${styles.subImporte}`}>{fmtNum(toEur(importe))}</td>
@@ -90,7 +90,7 @@ export function PartidasTable({
         <table className={`ctable ${styles.table} ${dense ? styles.dense : ''}`}>
           <thead className={sticky ? styles.sticky : undefined}>
             <tr>
-              <th className={styles.thNum}>{dense ? 'Nº' : 'Nº · Código'}</th>
+              <th className={styles.thNum}>{dense ? 'Nº' : 'Nº / código'}</th>
               <th className={styles.thDesc}>Descripción</th>
               {!dense && <th className={styles.thUd}>Ud.</th>}
               <th className={styles.thQty}>Cantidad</th>

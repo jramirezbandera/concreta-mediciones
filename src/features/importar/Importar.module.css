@@ -172,9 +172,9 @@
   background: var(--bg-primary);
 }
 .statLabel {
-  font-size: var(--fs-micro);
-  font-weight: 600;
-  color: var(--text-disabled);
+  font-size: var(--fs-table);
+  font-weight: 500;
+  color: var(--text-secondary);
   margin-bottom: 3px;
 }
 .statVal {
@@ -310,9 +310,7 @@
   margin: 0;
   font-size: var(--fs-table);
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--text-disabled);
+  color: var(--text-secondary);
 }
 .base {
   display: flex;

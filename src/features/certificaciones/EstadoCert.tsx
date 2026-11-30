@@ -1,4 +1,4 @@
-import { Icon } from '../../components';
+import { Button, Icon } from '../../components';
 import { useObraStore, useToastStore } from '../../store';
 import { getDomainRevision, undo } from '../../store/temporal';
 import styles from './Certificaciones.module.css';
@@ -26,9 +26,11 @@ export function EstadoCert() {
   if (!cur.emitidaAt) {
     const pendiente = certs.slice(0, curCert).find((c) => !c.emitidaAt);
     return (
-      <button
-        type="button"
-        className={`tcol ${styles.estadoBtn}`}
+      // Un botón de verdad (`Button`): con su borde fino parecía una píldora
+      // desactivada (auditoría de UI, 6.5).
+      <Button
+        size="sm"
+        icon="check"
         disabled={Boolean(pendiente)}
         title={
           pendiente
@@ -39,8 +41,8 @@ export function EstadoCert() {
           if (emitir(curCert)) aviso(`Certificación nº ${cur.num} emitida: ya no cambia`);
         }}
       >
-        <Icon name="check" size={14} /> Emitir
-      </button>
+        Emitir
+      </Button>
     );
   }
 
@@ -54,9 +56,9 @@ export function EstadoCert() {
       >
         <Icon name="check" size={12} /> Emitida el {fecha(cur.emitidaAt)}
       </span>
-      <button
-        type="button"
-        className={`tcol ${styles.estadoLink}`}
+      <Button
+        variant="text"
+        size="sm"
         disabled={Boolean(posterior)}
         title={posterior ? `Reabre antes la certificación nº ${posterior.num}` : 'Vuelve a borrador para corregirla; queda en su historial'}
         onClick={() => {
@@ -64,7 +66,7 @@ export function EstadoCert() {
         }}
       >
         Reabrir
-      </button>
+      </Button>
     </span>
   );
 }

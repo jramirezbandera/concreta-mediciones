@@ -666,7 +666,7 @@ describe('estados del visor', () => {
     });
     await screen.findByRole('application');
     act(() => undo());
-    expect(await screen.findByText('Adjunta el PDF · Calibra con una cota · Mide')).toBeInTheDocument();
+    expect(await screen.findByText('Adjunta el plano, calíbralo con una cota y mide')).toBeInTheDocument();
   });
 });
 

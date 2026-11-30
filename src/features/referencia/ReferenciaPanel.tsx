@@ -267,7 +267,7 @@ export function ReferenciaPanel({ onImport }: { onImport: () => void }) {
             <Icon name={open ? 'chevronDown' : 'chevron'} size={14} />
           </button>
           <span className={`mono ${styles.chapCode}`}>{node.code}</span>
-          <span className={`caps ${styles.chapTitle}`}>{node.title}</span>
+          <span className={`${styles.chapTitle}`}>{node.title}</span>
           <span className={styles.chapCount}>{subtreeCount.get(node.id) ?? 0}</span>
           <button
             type="button"
@@ -316,7 +316,7 @@ export function ReferenciaPanel({ onImport }: { onImport: () => void }) {
     <div className={styles.panel}>
       <div className={styles.head}>
         <div className={styles.headTop}>
-          <span className={`sec-head ${styles.headTitle}`}>Referencia · copiar partidas</span>
+          <span className={`sec-head ${styles.headTitle}`}>Referencia</span>
           <button
             type="button"
             onClick={() => setRefMax()}

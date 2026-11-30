@@ -88,7 +88,7 @@ export function ResiduosView({ compact, onGoPresupuesto }: { compact: boolean; o
       <div className={styles.page}>
         <div className={styles.head}>
           <div>
-            <div className={`caps ${styles.kicker}`}>Estudio de gestión de residuos</div>
+            <div className={`${styles.kicker}`}>Estudio de gestión de residuos</div>
             <h1 className={styles.title}>{obraName}</h1>
           </div>
           <div className={styles.totals}>

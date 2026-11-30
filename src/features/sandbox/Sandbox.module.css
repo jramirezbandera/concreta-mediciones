@@ -88,11 +88,9 @@
 }
 
 .cellLabel {
-  font-size: var(--fs-badge);
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.09em;
-  color: var(--text-disabled);
+  font-size: var(--fs-table);
+  font-weight: 500;
+  color: var(--text-secondary);
 }
 
 .numCell {

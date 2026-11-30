@@ -1,6 +1,6 @@
 import { Icon, Menu, type MenuEntry } from '../../components';
 import { certSnapshotOf, certTotals, prevDataOf } from '../../core/certificacion';
-import { fmtCents, fmtNum } from '../../core/money';
+import { fmtCents, fmtPct } from '../../core/money';
 import { useObraStore } from '../../store';
 import styles from './Certificaciones.module.css';
 
@@ -35,7 +35,7 @@ export function CertSelector() {
     return {
       id: c.id,
       label: `Certificación nº ${c.num}`,
-      detail: `${c.period || 'sin periodo'} · ${fmtNum(tot.pctGlobal, 0)} % ejecutado${c.emitidaAt ? ' · emitida' : ''}`,
+      detail: `${c.period || 'sin periodo'} · ${fmtPct(tot.pctGlobal, 0)} ejecutado${c.emitidaAt ? ' · emitida' : ''}`,
       hint: fmtCents(tot.liquido),
       selected: i === curCert,
       onSelect: () => setCurCert(i),

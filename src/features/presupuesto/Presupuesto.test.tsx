@@ -153,7 +153,7 @@ describe('PresupuestoView (F2.1 lectura + F2.2 detalle)', () => {
 
   it('en compacto (<780) la tabla conmuta a tarjetas (F2.5)', () => {
     render(<PresupuestoView compact={true} />);
-    expect(screen.queryByText('Nº · Código')).toBeNull(); // sin cabecera de tabla
+    expect(screen.queryByText('Nº / código')).toBeNull(); // sin cabecera de tabla
     expect(screen.getByText('E02EM030')).toBeInTheDocument(); // la partida sigue ahí
     // tarjetas con su línea de cálculo (cantidad ud × precio € ···· importe)
     expect(screen.getAllByRole('button', { name: 'Precio unitario' }).length).toBeGreaterThan(0);
@@ -161,7 +161,7 @@ describe('PresupuestoView (F2.1 lectura + F2.2 detalle)', () => {
 
   it('escritorio mantiene la tabla (cabecera de columnas presente)', () => {
     render(<PresupuestoView compact={false} />);
-    expect(screen.getByText('Nº · Código')).toBeInTheDocument();
+    expect(screen.getByText('Nº / código')).toBeInTheDocument();
   });
 
   it('obra SIN capítulos → estado vacío "Empieza tu primera obra" con CTAs (F8.3)', () => {

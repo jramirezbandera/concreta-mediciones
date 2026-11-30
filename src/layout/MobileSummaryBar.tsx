@@ -21,18 +21,18 @@ export function MobileSummaryBar({ pem, total, onOpen }: MobileSummaryBarProps) 
   return (
     <button
       type="button"
-      className={`mono no-print ${styles.bar}`}
+      className={`no-print ${styles.bar}`}
       onClick={onOpen}
       aria-label="Ver el resumen del presupuesto y ajustar el coeficiente K"
     >
       <span className={styles.item}>
-        <span className={`caps ${styles.label}`}>PEM</span>
-        {fmtCents(pem)}
+        <span className={styles.label}>PEM</span>
+        <span className="mono">{fmtCents(pem)}</span>
       </span>
       <span className={styles.sep}>·</span>
       <span className={styles.item}>
-        <span className={`caps ${styles.label}`}>Total</span>
-        <span className={styles.total}>{fmtCents(total)}</span>
+        <span className={`${styles.label}`}>Total</span>
+        <span className={`mono ${styles.total}`}>{fmtCents(total)}</span>
       </span>
       <Icon name="chevron" size={13} className={styles.chev} />
     </button>

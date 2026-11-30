@@ -29,7 +29,7 @@ describe('Certificaciones: tres disposiciones por ancho útil (auditoría de UI,
   it('desde 880 px, la tabla completa de ocho columnas', () => {
     ancho.px = 1000;
     render(<CertificacionesView compact={false} />);
-    expect(screen.getByText('Nº · Código')).toBeInTheDocument();
+    expect(screen.getByText('Nº / código')).toBeInTheDocument();
     expect(screen.getByText('Ofertada')).toBeInTheDocument();
     expect(document.querySelectorAll('thead th')).toHaveLength(8);
   });
@@ -37,7 +37,7 @@ describe('Certificaciones: tres disposiciones por ancho útil (auditoría de UI,
   it('entre 480 y 879 px, tabla compacta de cinco columnas con lo ofertado bajo el campo', () => {
     ancho.px = 700;
     render(<CertificacionesView compact={false} />);
-    expect(screen.queryByText('Nº · Código')).toBeNull();
+    expect(screen.queryByText('Nº / código')).toBeNull();
     expect(screen.queryByText('Ofertada')).toBeNull();
     expect(document.querySelectorAll('thead th')).toHaveLength(5);
     expect(screen.getByText('de 124,65 m³')).toBeInTheDocument();

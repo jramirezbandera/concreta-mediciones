@@ -16,7 +16,7 @@ import {
 import { groupsForFocus } from '../../core/grouping';
 import { rollupByDepth } from '../../core/tree';
 import { lineParcial } from '../../core/medicion';
-import { fmtNum, round2, sumCents, toEur, type Cents } from '../../core/money';
+import { fmtNum, fmtPct, round2, sumCents, toEur, type Cents } from '../../core/money';
 import type { CertExtra, LineaCertificada, MedLine, Partida, Chapter } from '../../core/types';
 import { useObraStore, type CertMode } from '../../store';
 import { PctBar } from './PctBar';
@@ -78,7 +78,7 @@ export function CertDetail({ p, precio }: { p: Partida; precio?: number }) {
       <div className={styles.detailLabel}>Descripción</div>
       <p className={styles.detailDesc}>{p.desc || '—'}</p>
       <div className={styles.detailLabel}>
-        {cerrada ? 'Mediciones · partida cerrada' : 'Mediciones · marca las líneas ejecutadas'}
+        {cerrada ? 'Mediciones (partida cerrada)' : 'Mediciones: marca las líneas ejecutadas'}
       </div>
       {med.length > 0 || deletedMarked.length > 0 ? (
         <div className={styles.detailMed}>
@@ -192,7 +192,7 @@ export function CerradaTag({ p, ejecutada, pct }: { p: Partida; ejecutada: numbe
         title={`${cerradaLabel(ejecutada)}: lo que falta sale del presupuesto vigente`}
       >
         <Icon name="ban" size={11} />
-        {ejecutada > 0 ? `Cerrada · ${fmtNum(pct, 0)} %` : 'No se ejecuta'}
+        {ejecutada > 0 ? `Cerrada · ${fmtPct(pct, 0)}` : 'No se ejecuta'}
       </span>
       <button
         type="button"
@@ -231,7 +231,7 @@ export function CertHead({ mode, dense = false }: { mode: CertMode; dense?: bool
     <table className={`ctable ${styles.table}`}>
       <thead>
         <tr>
-          <th className={styles.thNum}>Nº · Código</th>
+          <th className={styles.thNum}>Nº / código</th>
           <th style={{ textAlign: 'left' }}>Descripción</th>
           <th className={styles.cUd}>Ud.</th>
           <th className={styles.thRight} style={{ width: 92 }}>
@@ -674,7 +674,7 @@ export function CertChapterTable({
                       arrancaba pegado al borde. */}
                   <div className={styles.subLabel} style={{ paddingLeft: 14 + (g.depth - 1) * 16 }}>
                     <span className={`mono ${styles.subCode}`}>{g.sub.code}</span>
-                    <span className={`caps ${styles.subTitle}`}>{g.sub.title}</span>
+                    <span className={`${styles.subTitle}`}>{g.sub.title}</span>
                   </div>
                 </td>
                 <td className={`mono ${styles.subImporte}`}>{fmtNum(toEur(g.rollup))}</td>

@@ -1,6 +1,6 @@
 import { Fragment, useState } from 'react';
 import { Icon } from '../../components';
-import { fmtCents, fmtNum } from '../../core/money';
+import { fmtCents, fmtNum, fmtPct } from '../../core/money';
 import { lerConAsterisco, todasLasOperaciones, type EstudioRcd, type EstudioRcdDatos } from '../../core/rcd';
 import { flattenContainers } from '../../core/tree';
 import { useObraStore, useToastStore } from '../../store';
@@ -290,7 +290,7 @@ export function Estimacion({ r, datos }: { r: EstudioRcd; datos: EstudioRcdDatos
             </tbody>
             <tfoot>
               <tr>
-                <td colSpan={3}>Total{r.coste.pctPem != null ? ` · ${fmtNum(r.coste.pctPem, 2)} % del PEM` : ''}</td>
+                <td colSpan={3}>Total{r.coste.pctPem != null ? ` · ${fmtPct(r.coste.pctPem, 2)} del PEM` : ''}</td>
                 <td className={`${styles.r} mono`}>{fmtCents(r.coste.importe ?? 0)}</td>
               </tr>
             </tfoot>
@@ -328,7 +328,7 @@ export function Estimacion({ r, datos }: { r: EstudioRcd; datos: EstudioRcdDatos
             )}
             <p className={styles.nota}>
               {r.coste.modo === 'precios' && r.coste.importe != null
-                ? `Total: ${fmtCents(r.coste.importe)}${r.coste.pctPem != null ? ` (${fmtNum(r.coste.pctPem, 2)} % del PEM)` : ''}.`
+                ? `Total: ${fmtCents(r.coste.importe)}${r.coste.pctPem != null ? ` (${fmtPct(r.coste.pctPem, 2)} del PEM)` : ''}.`
                 : 'Enlaza el capítulo de gestión de residuos del presupuesto para que el estudio y el presupuesto digan lo mismo, o pon el precio de cada código.'}
             </p>
             {r.porCodigo.some((f) => f.t > 0) && (
@@ -409,7 +409,7 @@ export function Estimacion({ r, datos }: { r: EstudioRcd; datos: EstudioRcdDatos
               <span className="mono">{fmtCents(r.fianza.minimoAndalucia.importe)}</span>
               <span className={styles.sub}>
                 {r.fianza.minimoAndalucia.reparto
-                  .map((x) => `${x.pct} % de ${fmtCents(x.base)} (${x.supuesto === 'derribo' ? 'derribo' : x.supuesto === 'excavacion' ? 'excavación' : 'obra nueva'})`)
+                  .map((x) => `${x.pct} % de ${fmtCents(x.base)} (${x.supuesto === 'derribo' ? 'derribo' : x.supuesto === 'excavacion' ? 'excavación' : 'obra nueva'})`)
                   .join(' + ')}
               </span>
               <label className={styles.check}>

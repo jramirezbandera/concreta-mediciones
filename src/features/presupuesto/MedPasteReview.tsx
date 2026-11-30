@@ -30,13 +30,13 @@ function FormasSection({ prep }: { prep: PegadoPreparado }) {
     <section className={styles.section}>
       <div className={styles.sides}>
         <div>
-          <div className={`caps ${styles.label}`}>Origen</div>
+          <div className={`${styles.label}`}>Origen</div>
           <div className={styles.side}>
             {origen ? lado(origen.code, origen.forma, origen.ud) : 'Texto pegado (hoja de cálculo)'}
           </div>
         </div>
         <div>
-          <div className={`caps ${styles.label}`}>Destino</div>
+          <div className={`${styles.label}`}>Destino</div>
           <div className={styles.side}>{lado(destino.code, destino.forma, destino.ud)}</div>
         </div>
       </div>

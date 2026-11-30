@@ -52,9 +52,9 @@
   gap: var(--sp-6);
 }
 .nameLabel {
-  font-size: var(--fs-micro);
-  font-weight: 600;
-  color: var(--text-disabled);
+  font-size: var(--fs-table);
+  font-weight: 500;
+  color: var(--text-secondary);
 }
 .nameInput {
   height: 34px;

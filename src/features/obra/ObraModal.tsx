@@ -111,7 +111,7 @@ export function ObraModal({ open, onClose, compact }: ObraModalProps) {
                 key={path}
                 className={`${styles.field} ${full && !compact ? styles.full : ''}`}
               >
-                <span className={`caps ${styles.fLabel}`}>{label}</span>
+                <span className={`${styles.fLabel}`}>{label}</span>
                 <input
                   className={styles.input}
                   value={getPath(obra, path)}
@@ -130,7 +130,7 @@ export function ObraModal({ open, onClose, compact }: ObraModalProps) {
         <div className={`${styles.grid} ${compact ? styles.one : ''}`}>
           {EDIFICIO.map(([k, label, unidad, dec, min]) => (
             <label key={k} className={styles.field}>
-              <span className={`caps ${styles.fLabel}`}>{label}</span>
+              <span className={`${styles.fLabel}`}>{label}</span>
               <CampoNum ariaLabel={label} unidad={unidad} dec={dec} min={min} placeholder="—" value={edificio[k]} onCommit={(v) => setEdificio({ [k]: v })} />
             </label>
           ))}

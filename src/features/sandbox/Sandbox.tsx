@@ -196,7 +196,7 @@ export function Sandbox({ onBack }: { onBack: () => void }) {
             </GhostBtn>
           )}
           {created.length > 0 && (
-            <span style={{ fontSize: 12.5, color: 'var(--text-secondary)' }}>
+            <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
               Creados: {created.join(', ')}
             </span>
           )}

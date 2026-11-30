@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { EmptyAction, EmptyState, Icon } from '../../components';
-import { fmtCents, fmtNum } from '../../core/money';
+import { fmtCents, fmtPct } from '../../core/money';
 import { useObraStore, useToastStore } from '../../store';
 import { exportDocxPcc } from '../exportar';
 import { hoyIso } from '../residuos/formato';
@@ -82,7 +82,7 @@ export function CalidadView({ compact, onGoPresupuesto }: { compact: boolean; on
       <div className={styles.page}>
         <div className={styles.head}>
           <div>
-            <div className={`caps ${styles.kicker}`}>Plan de control de calidad</div>
+            <div className={`${styles.kicker}`}>Plan de control de calidad</div>
             <h1 className={styles.title}>{obraName}</h1>
           </div>
           <div className={styles.totals}>
@@ -92,7 +92,7 @@ export function CalidadView({ compact, onGoPresupuesto }: { compact: boolean; on
             </div>
             {r.porcentaje && (
               <div className={styles.total}>
-                <span className={`mono ${styles.totalVal}`}>{fmtNum(r.porcentaje.valor, 2)} %</span>
+                <span className={`mono ${styles.totalVal}`}>{fmtPct(r.porcentaje.valor, 2)}</span>
                 <span className={styles.totalLbl}>del PEM</span>
               </div>
             )}

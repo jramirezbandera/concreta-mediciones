@@ -22,9 +22,8 @@
   margin-bottom: var(--sp-16);
 }
 .kicker {
-  font-size: var(--fs-caption);
+  font-size: var(--fs-table);
   font-weight: 600;
-  letter-spacing: 0.11em;
   color: var(--accent);
   margin-bottom: var(--sp-6);
 }
@@ -115,9 +114,8 @@
   box-shadow: 0 0 0 1px var(--state-ok), var(--shadow-panel);
 }
 .cardKicker {
-  font-size: var(--fs-caption);
+  font-size: var(--fs-table);
   font-weight: 600;
-  letter-spacing: 0.11em;
   color: var(--text-secondary);
   padding: var(--sp-4) 0;
 }
@@ -195,7 +193,7 @@
   gap: var(--sp-4);
 }
 .fichero {
-  font-size: var(--fs-micro);
+  font-size: var(--fs-caption);
   color: var(--text-secondary);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -267,8 +265,6 @@
   color: var(--text-secondary);
   font-size: var(--fs-caption);
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 .table tfoot td {
   font-weight: 600;

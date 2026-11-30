@@ -1,5 +1,5 @@
 import { CompactHeaderBar, EditableText, Icon } from '../../components';
-import { fmtCents, fmtNum, type Cents } from '../../core/money';
+import { fmtCents, fmtNum, fmtPct, toEur, type Cents } from '../../core/money';
 import type { Disposicion } from '../../hooks/disposicion';
 import { selectChapterTotals, selectPem, selectTotalConIva, useObraStore } from '../../store';
 import { Partidas } from './Partidas';
@@ -33,14 +33,14 @@ export function AllChapters({
       <div className={styles.allHeader}>
         <div style={{ minWidth: 0 }}>
           <div className={styles.chMeta}>
-            <span className={`mono caps ${styles.allChip}`}>Obra completa</span>
+            <span className={styles.allChip}>Obra completa</span>
             <span className={styles.chCount}>{chapters.length} capítulos</span>
           </div>
           <h1 className={styles.chTitle}>{denominacion}</h1>
         </div>
         <div className={styles.chRight}>
-          <div className={`caps ${styles.chImpLabel}`}>
-            {compact ? 'Total c/ IVA' : 'PEM · Total c/ IVA'}
+          <div className={`${styles.chImpLabel}`}>
+            {compact ? 'Total con IVA' : 'PEM y total con IVA'}
           </div>
           {!compact && <div className={`mono ${styles.allPemSmall}`}>{fmtCents(pem)}</div>}
           <div className={`mono ${styles.chImporte}`}>{fmtCents(total)}</div>
@@ -49,7 +49,7 @@ export function AllChapters({
       {/* Móvil: la cabecera deja de ser fija (≈74px menos de cromo) y, al salir
           por arriba, queda esta barra de una línea con el total. */}
       {compact && (
-        <CompactHeaderBar watch="all" title="Toda la obra" sub="Total c/ IVA" value={fmtCents(total)} />
+        <CompactHeaderBar watch="all" title="Toda la obra" sub="Total con IVA" value={fmtCents(total)} />
       )}
 
       {chapters.map((ch) => {
@@ -74,8 +74,12 @@ export function AllChapters({
                 </span>
               )}
               <div className={styles.bandRight}>
-                {!compact && <span className={`mono ${styles.bandPct}`}>{fmtNum(pct, 1)}% PEM</span>}
-                <span className={`mono ${styles.bandImporte}`}>{fmtCents(imp)}</span>
+                {!compact && (
+                  <span className={styles.bandPct}>
+                    <span className="mono">{fmtPct(pct, 1)}</span> del PEM
+                  </span>
+                )}
+                <span className={`mono ${styles.bandImporte}`}>{fmtNum(toEur(imp))}</span>
               </div>
             </div>
             {ps.length > 0 ? (

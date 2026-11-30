@@ -45,7 +45,7 @@ export function ResumenView({ compact }: { compact: boolean }) {
     <div className={`fadeUp dot-grid ${styles.view} ${compact ? styles.compact : ''}`}>
       <div className={styles.page}>
         <div>
-          <div className={`caps ${styles.kicker}`}>Resumen de presupuesto</div>
+          <div className={`${styles.kicker}`}>Resumen de presupuesto</div>
           <h1 className={styles.title}>{obraName}</h1>
         </div>
 
