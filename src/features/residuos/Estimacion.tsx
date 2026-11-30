@@ -409,7 +409,7 @@ export function Estimacion({ r, datos }: { r: EstudioRcd; datos: EstudioRcdDatos
               <span className="mono">{fmtCents(r.fianza.minimoAndalucia.importe)}</span>
               <span className={styles.sub}>
                 {r.fianza.minimoAndalucia.reparto
-                  .map((x) => `${x.pct} % de ${fmtCents(x.base)} (${x.supuesto === 'derribo' ? 'derribo' : x.supuesto === 'excavacion' ? 'excavación' : 'obra nueva'})`)
+                  .map((x) => `${x.pct}\u202f% de ${fmtCents(x.base)} (${x.supuesto === 'derribo' ? 'derribo' : x.supuesto === 'excavacion' ? 'excavación' : 'obra nueva'})`)
                   .join(' + ')}
               </span>
               <label className={styles.check}>

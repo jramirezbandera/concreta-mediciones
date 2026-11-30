@@ -12,7 +12,7 @@ import styles from './Ofertas.module.css';
 function fmtDesv(d: number | null): string {
   if (d == null) return '';
   const s = fmtNum(Math.abs(d), 1);
-  return `${d > 0 ? '+' : d < 0 ? '−' : ''}${s} %`;
+  return `${d > 0 ? '+' : d < 0 ? '−' : ''}${s}\u202f%`;
 }
 
 function desvClass(d: number | null): string {
