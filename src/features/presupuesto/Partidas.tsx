@@ -1,18 +1,23 @@
 import type { Cents } from '../../core/money';
 import type { Chapter, Partida } from '../../core/types';
+import type { Disposicion } from '../../hooks/disposicion';
 import { PartidasCards } from './PartidasCards';
 import { PartidasTable } from './PartidasTable';
 
-/** Conmuta tabla (desktop) ↔ tarjetas (compacto, <780). */
+/** Elige la disposición de las partidas: tabla, tabla compacta (menos columnas)
+ *  o filas de dos líneas. La decide `PresupuestoView` por el ancho útil. */
 export function Partidas({
-  compact,
+  disp,
+  lista = disp === 'filas',
   chapter,
   partidas,
   chapterTotal,
   focus,
   sticky,
 }: {
-  compact: boolean;
+  disp: Disposicion;
+  /** El detalle de la partida desplegada va en lista: no caben sus tablas. */
+  lista?: boolean;
   chapter: Chapter;
   partidas: Partida[];
   chapterTotal: Cents;
@@ -20,7 +25,7 @@ export function Partidas({
   focus?: string | null;
   sticky?: boolean;
 }) {
-  return compact ? (
+  return disp === 'filas' ? (
     <PartidasCards chapter={chapter} partidas={partidas} focus={focus} />
   ) : (
     <PartidasTable
@@ -29,6 +34,8 @@ export function Partidas({
       chapterTotal={chapterTotal}
       focus={focus}
       sticky={sticky}
+      dense={disp === 'compacta'}
+      lista={lista}
     />
   );
 }

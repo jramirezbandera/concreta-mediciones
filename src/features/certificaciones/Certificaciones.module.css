@@ -103,14 +103,14 @@
   align-items: center;
   gap: 3px;
   padding: 3px;
-  border-radius: 9px;
+  border-radius: var(--radius-lg);
   background: var(--bg-primary);
   border: 1px solid var(--border-main);
 }
 .segBtn {
-  height: 28px;
+  height: var(--control-sm);
   padding: 0 var(--sp-12);
-  border-radius: 7px;
+  border-radius: var(--radius-md);
   border: 0;
   cursor: pointer;
   font-family: inherit;
@@ -127,10 +127,6 @@
   box-shadow: var(--shadow-panel);
 }
 
-/* ---------- selector de certificación ------------------------------------ */
-.selWrap {
-  position: relative;
-}
 .selBtn {
   display: inline-flex;
   align-items: center;
@@ -146,95 +142,6 @@
   font-weight: 600;
   color: var(--text-primary);
 }
-.selPop {
-  position: absolute;
-  top: 40px;
-  left: 0;
-  width: 300px;
-  z-index: 200;
-  padding: var(--sp-6);
-  border-radius: 11px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-main);
-  box-shadow: var(--shadow-float);
-}
-.selHead {
-  padding: var(--sp-6) var(--sp-10);
-}
-.selItem {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  padding: var(--sp-8) var(--sp-10);
-  border-radius: 8px;
-  border: 0;
-  cursor: pointer;
-  background: transparent;
-  text-align: left;
-  font-family: inherit;
-}
-.selItem:hover {
-  background: var(--accent-soft);
-}
-.selItem.on {
-  background: var(--accent-soft);
-}
-.selNum {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
-  flex-shrink: 0;
-  background: var(--bg-elevated);
-  color: var(--text-secondary);
-  font-size: var(--fs-table);
-  font-weight: 600;
-}
-.selItem.on .selNum {
-  background: var(--accent);
-  color: var(--on-accent);
-}
-.selBody {
-  flex: 1;
-  min-width: 0;
-}
-.selTitle {
-  display: block;
-  font-size: var(--fs-table);
-  font-weight: 500;
-  color: var(--text-primary);
-}
-.selItem.on .selTitle {
-  color: var(--accent);
-}
-.selSub {
-  display: block;
-  font-size: var(--fs-caption);
-  color: var(--text-secondary);
-}
-.selLiq {
-  font-size: var(--fs-table);
-  font-weight: 600;
-  flex-shrink: 0;
-  color: var(--text-secondary);
-}
-.selItem.on .selLiq {
-  color: var(--accent);
-}
-.selDivider {
-  height: 1px;
-  background: var(--border-sub);
-  margin: 5px var(--sp-8);
-}
-.selAdd {
-  color: var(--accent);
-}
-.selAdd .selNum {
-  background: var(--accent-soft);
-  color: var(--accent);
-}
 
 /* ---------- banda de capítulo + tabla ------------------------------------ */
 .chapBand {
@@ -249,7 +156,7 @@
 .chapCode {
   font-size: var(--fs-caption);
   padding: var(--sp-2) 7px;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   background: var(--bg-surface);
   border: 1px solid var(--border-main);
   color: var(--text-secondary);
@@ -395,7 +302,7 @@
   gap: var(--sp-4);
   flex-shrink: 0;
   padding: 1px var(--sp-6) 1px 5px;
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   font-size: var(--fs-badge);
   font-weight: 600;
   letter-spacing: 0.03em;
@@ -414,7 +321,7 @@
   justify-content: center;
   padding: var(--sp-2);
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text-disabled);
   cursor: pointer;
@@ -486,14 +393,14 @@
 .pctTrack {
   width: 52px;
   height: 4px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   overflow: hidden;
   background: var(--border-main);
   flex-shrink: 0;
 }
 .pctFill {
   height: 100%;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--accent);
 }
 .pctFill.full {
@@ -585,7 +492,7 @@
   margin: 0 0 14px;
 }
 .detailMed {
-  border-radius: 9px;
+  border-radius: var(--radius-lg);
   border: 1px solid var(--border-main);
   background: var(--bg-surface);
   overflow: hidden;
@@ -621,7 +528,7 @@
 }
 .chevBtn:focus-visible {
   outline: none;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   box-shadow: var(--ring-accent);
 }
 .pctCellInner {
@@ -642,7 +549,7 @@
   height: 18px;
   padding: 0;
   border: 1.5px solid var(--border-main);
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   background: var(--bg-surface);
   color: #fff;
   cursor: pointer;
@@ -685,7 +592,7 @@
   flex: 1;
   min-width: 0;
   padding: 2px var(--sp-6);
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   font-size: var(--fs-badge);
   font-weight: 600;
   white-space: nowrap;
@@ -700,7 +607,7 @@
   flex-shrink: 0;
   padding: var(--sp-2);
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text-disabled);
   cursor: pointer;
@@ -754,7 +661,7 @@
   flex-shrink: 0;
   padding: var(--sp-4) var(--sp-10);
   border: 1px solid var(--border-main);
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   background: var(--bg-surface);
   font-size: var(--fs-table);
   font-weight: 500;
@@ -791,9 +698,9 @@
   display: inline-flex;
   align-items: center;
   gap: var(--sp-6);
-  height: 28px;
+  height: var(--control-sm);
   padding: 0 var(--sp-12);
-  border-radius: 7px;
+  border-radius: var(--radius-md);
   border: 1px solid var(--border-main);
   background: var(--bg-surface);
   color: var(--text-secondary);
@@ -830,7 +737,7 @@
 .mcCancel {
   padding: var(--sp-8) var(--sp-16);
   border: 1px solid var(--border-main);
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--text-secondary);
   font-size: var(--fs-body);
@@ -846,7 +753,7 @@
   gap: 7px;
   padding: var(--sp-8) 18px;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   background: var(--state-ok);
   /* Texto oscuro sobre verde (idioma de botón relleno del sistema, como .done):
      blanco sobre --state-ok fallaba contraste AA (~2,3:1). */
@@ -904,7 +811,7 @@
    Sin sombra, borde fino (--border-sub) y mismo fondo que el panel de capítulos
    → los dos leen igual, agrupan sin gritar (densidad de app UI). */
 .summary {
-  border-radius: 11px;
+  border-radius: var(--radius-lg);
   border: 1px solid var(--border-sub);
   background: var(--bg-surface);
   padding: var(--sp-16);
@@ -971,13 +878,13 @@
 .globalBarTrack {
   flex: 1;
   height: 6px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   overflow: hidden;
   background: var(--border-main);
 }
 .globalBarFill {
   height: 100%;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--accent);
 }
 .globalBarFill.full {
@@ -991,7 +898,7 @@
   align-items: center;
   gap: var(--sp-2);
   padding: 1px var(--sp-4);
-  border-radius: 5px;
+  border-radius: var(--radius-md);
   background: var(--bg-surface);
   border: 1px solid var(--border-main);
 }
@@ -1005,7 +912,7 @@
   flex-direction: column;
   gap: var(--sp-6);
   padding: 7px var(--sp-8);
-  border-radius: 7px;
+  border-radius: var(--radius-md);
   background: var(--bg-surface);
   border: 1px solid var(--border-main);
 }
@@ -1042,7 +949,7 @@
   align-items: center;
   gap: 3px;
   padding: 1px var(--sp-4);
-  border-radius: 5px;
+  border-radius: var(--radius-md);
   background: var(--bg-elevated);
   border: 1px solid var(--border-main);
 }
@@ -1060,14 +967,14 @@
   gap: 1px;
   padding: 1px;
   border: 1px solid var(--border-main);
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   background: var(--bg-surface);
 }
 .segToggle button {
   min-width: 19px;
   padding: 1px var(--sp-6);
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text-disabled);
   font-size: var(--fs-table);
@@ -1126,7 +1033,7 @@
   height: 22px;
   flex-shrink: 0;
   border: none;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text-disabled);
   cursor: pointer;
@@ -1154,48 +1061,6 @@
 }
 .ajusteAdd:hover {
   color: color-mix(in srgb, var(--accent) 80%, var(--text-primary));
-}
-/* fixed: el resumen puede vivir en un contenedor con scroll que recortaría un
-   popover absoluto; la posición se calcula desde el rect del trigger. */
-.ajusteMenu {
-  position: fixed;
-  width: 244px;
-  z-index: 400;
-  padding: 5px;
-  border-radius: 9px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-main);
-  box-shadow: var(--shadow-float);
-}
-.ajusteMenuItem {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 1px;
-  padding: var(--sp-6) 9px;
-  border-radius: 6px;
-  border: 0;
-  cursor: pointer;
-  background: transparent;
-  text-align: left;
-  font-family: inherit;
-}
-.ajusteMenuItem:not(:disabled):hover {
-  background: var(--bg-elevated);
-}
-.ajusteMenuItem:disabled {
-  cursor: not-allowed;
-  opacity: 0.45;
-}
-.ajusteMenuTitle {
-  font-size: var(--fs-table);
-  font-weight: 500;
-  color: var(--text-primary);
-}
-.ajusteMenuSub {
-  font-size: var(--fs-caption);
-  color: var(--text-disabled);
 }
 
 .retAcum {
@@ -1242,7 +1107,7 @@
 }
 
 .chapSummary {
-  border-radius: 11px;
+  border-radius: var(--radius-lg);
   border: 1px solid var(--border-sub);
   background: var(--bg-surface);
   overflow: hidden;
@@ -1260,7 +1125,7 @@
 .chapSumCode {
   font-size: var(--fs-caption);
   padding: var(--sp-2) var(--sp-6);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   background: var(--bg-elevated);
   border: 1px solid var(--border-main);
   color: var(--text-secondary);
@@ -1281,13 +1146,13 @@
 .chapSumTrack {
   margin-top: 5px;
   height: 4px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   overflow: hidden;
   background: var(--border-main);
 }
 .chapSumFill {
   height: 100%;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--accent);
 }
 .chapSumFill.full {
@@ -1326,7 +1191,7 @@
 }
 
 /* ====================================================================== */
-/* Tarjetas móvil (compacto, <780) — F4.5                                 */
+/* Ancho reducido (auditoría de UI, fase 2): tabla compacta y filas        */
 /* ====================================================================== */
 .compact .header {
   padding-left: var(--gutter-compact);
@@ -1346,167 +1211,336 @@
   padding-left: var(--gutter-compact);
   padding-right: var(--gutter-compact);
 }
-.cards {
-  padding: var(--sp-12) var(--gutter-compact);
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-10);
+/* ---- tabla compacta (ancho útil 480–879): cinco columnas ------------------- */
+/* Nº · Descripción · Ejecutada · % avance · Importe. La unidad y lo ofertado
+   van bajo el campo de lo ejecutado («de 124,65 m³») y el precio sale al
+   desplegar. Anchos fijos: 58 + 96 + 120 + 88 = 362; a 480 px quedan 118 para
+   la descripción. */
+.table.dense {
+  min-width: 0;
 }
-.cardsSubHead {
+.dense .thNum,
+.dense .cNum {
+  width: 58px;
+  padding-left: 14px;
+  padding-right: var(--sp-4);
+}
+.dense .cDesc {
+  padding-right: var(--sp-8);
+}
+.dense .descInner {
+  flex-wrap: wrap;
+  row-gap: var(--sp-2);
+}
+.dense .cDesc .code {
+  margin-top: var(--sp-2);
+}
+.dense .cExec {
+  width: 96px;
+}
+.dense .cPct {
+  width: 120px;
+  padding-left: var(--sp-4);
+  padding-right: var(--sp-4);
+}
+.dense .cAbono {
+  width: 88px;
+  padding-left: var(--sp-4);
+  padding-right: var(--sp-10);
+}
+.dense .subImporte {
+  padding-right: var(--sp-10);
+}
+.dense .pctTrack {
+  width: 26px;
+}
+.dense .pctCellInner {
+  gap: var(--sp-6);
+}
+.dense .pctBar {
+  gap: var(--sp-4);
+}
+/* «de 124,65 m³» bajo el campo de lo ejecutado (y la unidad de un contradictorio). */
+.execDe {
+  margin-top: var(--sp-2);
+  text-align: right;
+  white-space: nowrap;
+  font-family: 'Geist', system-ui, sans-serif;
+  font-size: var(--fs-caption);
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+.dense .execLocked {
+  padding-right: var(--sp-8);
+}
+/* Precio de un contradictorio en el hueco del % (no tiene avance). */
+.pctPrecio {
   display: flex;
   align-items: center;
-  gap: 9px;
-  padding: var(--sp-10) var(--sp-2) 0;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+  font-size: var(--fs-table);
+  color: var(--text-secondary);
 }
-.cardsSubHead.first {
-  padding-top: var(--sp-2);
+
+/* ---- partida desplegada en estrecho: un solo nivel, filetes ---------------- */
+.compact .detail {
+  padding: var(--sp-10) var(--gutter-compact) var(--sp-12);
 }
-.cardsSubCode {
+.compact .detailLabel {
+  font-size: var(--fs-caption);
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.compact .detailMed {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  overflow: visible;
+}
+/* Cada línea: «☐ comentario ······ parcial» y debajo sus dimensiones. */
+.compact .detailMedRow {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  column-gap: var(--sp-8);
+  row-gap: var(--sp-2);
+  align-items: center;
+  padding: var(--sp-6) 0;
+}
+.compact .detailMedRow.lineOn {
+  background: transparent;
+}
+.compact .detailMedDims {
+  grid-column: 2;
+  grid-row: 2;
+  font-size: var(--fs-caption);
+}
+.compact .detailMedParcial {
+  grid-column: 3;
+  grid-row: 1;
+  width: auto;
+}
+.detailPrecio {
+  margin: 0 0 var(--sp-10);
+  font-size: var(--fs-table);
+  color: var(--text-secondary);
+}
+.detailPrecio :global(.mono) {
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+/* ---- filas de dos líneas (ancho útil < 480) -------------------------------- */
+.filas {
+  display: flex;
+  flex-direction: column;
+}
+/* Cabecera de subcapítulo: la misma banda que en la tabla. El título es texto
+   del usuario: se muestra como se escribió, sin mayúsculas. */
+.filasSubHead {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+  padding: var(--sp-8) var(--gutter-compact);
+  background: var(--bg-elevated);
+  border-bottom: 1px solid var(--border-main);
+}
+.cFila + .filasSubHead {
+  border-top: 1px solid var(--border-main);
+  margin-top: -1px;
+}
+.filasSubCode {
+  flex-shrink: 0;
   font-size: var(--fs-table);
   font-weight: 600;
   color: var(--accent);
 }
-.cardsSubTitle {
-  font-size: var(--fs-caption);
+.filasSubTitle {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-table);
   font-weight: 600;
-  color: var(--text-secondary);
+  color: var(--text-primary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.cardsSubImporte {
-  margin-left: auto;
+.filasSubImporte {
+  flex-shrink: 0;
   font-size: var(--fs-table);
   font-weight: 600;
+  color: var(--text-primary);
+}
+/* «Añadir precio contradictorio»: fila de texto, como en la tabla. */
+.filasAdd {
+  padding-left: var(--gutter-compact);
+  border-bottom: 1px solid var(--border-sub);
+}
+.chapEmptyAdd {
+  width: auto;
+  margin-left: calc(-1 * var(--sp-16));
+}
+
+/* La partida: sin borde, radio ni sombra; un filete la separa de la siguiente. */
+.cFila {
+  border-bottom: 1px solid var(--border-sub);
+}
+.cFila.extraCard {
+  background: color-mix(in srgb, var(--state-warn) 5%, transparent);
+}
+/* Rejilla: [nº] [título …] [importe] y, debajo, la línea de lo ejecutado a
+   todo el ancho: es lo que se rellena aquí, así que es lo que más sitio tiene. */
+.cFilaHead {
+  cursor: pointer;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  column-gap: var(--sp-8);
+  row-gap: var(--sp-6);
+  align-items: start;
+  padding: var(--sp-8) var(--gutter-compact);
+}
+.cFilaHead.sinDespliegue {
+  cursor: default;
+}
+.cFila.open > .cFilaHead {
+  background: var(--accent-soft);
+}
+.cFilaPos {
+  min-width: 34px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  font-size: var(--fs-table);
+  font-weight: 500;
+  line-height: 18px;
   color: var(--text-secondary);
 }
-.cardsAdd {
+button.cFilaPos {
+  cursor: pointer;
+}
+.cFilaPos:focus-visible {
+  outline: none;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--ring-accent);
+}
+.cFilaTitle {
+  min-width: 0;
+  font-size: var(--fs-body);
+  line-height: 18px;
+}
+.cFilaTitle.clamp {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.cFilaTitle .cardTitle {
+  font-weight: 500;
+  color: var(--text-primary);
+}
+.cFilaCode {
+  font-size: var(--fs-caption);
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+.cFilaAbono {
+  white-space: nowrap;
+  text-align: right;
+  font-size: var(--fs-body);
+  font-weight: 500;
+  line-height: 18px;
+  color: var(--text-primary);
+}
+.cFilaExec {
+  grid-column: 1 / -1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+  cursor: default;
+}
+.cFilaField {
+  flex-shrink: 0;
+  width: 84px; /* el campo no encoge al ancho de la cifra */
+  font-size: var(--fs-table);
+}
+.cFilaLocked {
+  display: block;
+  padding: 3px var(--sp-6);
+  text-align: right;
+  color: var(--text-secondary);
+}
+.cFilaDe {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-caption);
+  color: var(--text-secondary);
+}
+.cFilaDe :global(.mono) {
+  font-size: var(--fs-table);
+}
+/* La barra se queda con lo que sobre; el % y la casilla no encogen. */
+.cFilaExec .pctBarWrap {
+  flex: 1 1 0;
+  min-width: 72px;
+}
+.cFilaExec .pctTrack {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 12px;
+}
+.cFilaExec .pctCellInner {
+  flex: 1;
+  min-width: 0;
+}
+.cFilaOp {
+  flex-shrink: 0;
+  font-size: var(--fs-table);
+  color: var(--text-disabled);
+}
+.cFilaPrecio {
+  flex-shrink: 0;
+  min-width: 56px;
+  font-size: var(--fs-table);
+}
+.cFilaDel {
+  margin-left: auto;
+}
+/* Casilla «100 %» con su etiqueta: un solo botón (la caja es `.completeCheck`). */
+.completeBtn {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: 7px;
-  height: 40px;
-  border-radius: 9px;
-  border: 1px dashed var(--border-main);
-  cursor: pointer;
+  gap: var(--sp-4);
+  flex-shrink: 0;
+  padding: 0;
+  border: 0;
   background: transparent;
-  color: var(--state-warn);
-  font-size: var(--fs-body);
-  font-weight: 500;
-  font-family: inherit;
-}
-.card {
-  border-radius: 11px;
-  border: 1px solid var(--border-main);
-  background: var(--bg-surface);
-  overflow: hidden;
-  box-shadow: var(--shadow-panel);
-}
-.card.open {
-  border-color: color-mix(in srgb, var(--accent) 45%, var(--border-main));
-}
-.extraCard {
-  border-color: color-mix(in srgb, var(--state-warn) 35%, var(--border-main));
-  background: color-mix(in srgb, var(--state-warn) 4%, var(--bg-surface));
-}
-.cardHead {
-  padding: var(--sp-12) 13px 13px;
-}
-.card:not(.extraCard) .cardHead {
   cursor: pointer;
-}
-.cardTop {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-}
-.cardId {
-  min-width: 0;
-  flex: 1;
-  display: flex;
-  align-items: baseline;
-  gap: var(--sp-8);
-}
-.cardPos {
-  font-size: var(--fs-table);
-  font-weight: 600;
-  color: var(--text-secondary);
-}
-.cardCode {
   font-size: var(--fs-caption);
   color: var(--text-secondary);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
-.cardAbono {
-  font-size: var(--fs-title);
-  font-weight: 600;
-  color: var(--text-primary);
-  flex-shrink: 0;
+.completeBtn:hover .completeCheck {
+  border-color: var(--state-ok);
 }
-.cardTitleRow {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--sp-8);
-  margin-top: 9px;
-  padding-left: var(--sp-24);
+.completeBtn:focus-visible {
+  outline: none;
 }
-.card .cardTitle {
-  font-size: var(--fs-body);
-  line-height: 1.4;
-  color: var(--text-primary);
+.completeBtn:focus-visible .completeCheck {
+  box-shadow: var(--ring-accent);
 }
-.cardStats {
-  display: flex;
-  align-items: stretch;
-  margin-top: 11px;
-  margin-left: var(--sp-24);
-  border: 1px solid var(--border-sub);
-  border-radius: 8px;
-  background: var(--bg-primary);
-  overflow: hidden;
+@media (pointer: coarse) {
+  .cFilaExec :global([data-editcell]) {
+    padding-top: var(--sp-6);
+    padding-bottom: var(--sp-6);
+  }
 }
-.cStat {
-  flex: 1;
-  min-width: 0;
-  padding: 7px var(--sp-10);
-  border-right: 1px solid var(--border-sub);
-}
-.cStat.last {
-  border-right: 0;
-}
-/* Celdas numéricas (Ofertada, Precio) a la derecha, como en Presupuesto. */
-.cStat:not(:first-child) {
-  text-align: right;
-}
-.cStatLabel {
-  font-size: var(--fs-micro);
-  font-weight: 600;
-  color: var(--text-secondary);
-  margin-bottom: var(--sp-2);
-}
-.cStatVal {
-  font-size: var(--fs-table);
-  font-weight: 500;
-  color: var(--text-primary);
-}
-.cardExec {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-12);
-  margin-top: var(--sp-10);
-  margin-left: var(--sp-24);
-}
-.cExecField {
-  flex-shrink: 0;
-  min-width: 96px; /* el campo (EditableNum field) no encoge al ancho de la cifra */
-}
-.cardExec .pctBar {
-  flex: 1;
-}
-.cardDetail {
-  border-top: 1px solid var(--border-main);
+.cardDetail .detail {
+  border-bottom: 0;
 }
 
 /* Emitir certificaciones (T-2). El fieldset desactiva lo editable sin caja propia. */
@@ -1527,7 +1561,7 @@
   align-items: center;
   gap: var(--sp-4);
   padding: 2px var(--sp-8);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font-size: var(--fs-caption);
   font-weight: 600;
   color: var(--state-ok);

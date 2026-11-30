@@ -78,6 +78,28 @@
      de capítulo, listas de tarjetas, franjas y hojas. Antes convivían 10/12/14/16
      y los bordes no casaban entre bloques. */
   --gutter-compact: var(--sp-16);
+
+  /* Radios (auditoría de UI, fase 1): tres pasos y la píldora. Había nueve
+     valores entre 4 y 12 px. Reglas de uso en docs/DESIGN.md. */
+  --radius-sm:    4px;  /* distintivos, etiquetas, casillas */
+  --radius-md:    6px;  /* controles: botones, campos, filas de menú */
+  --radius-lg:   10px;  /* contenedores: paneles, desplegables, tarjetas */
+  --radius-pill: 999px; /* estados y filtros */
+
+  /* Alturas de control: había nueve, de 22 a 40 px. */
+  --control-sm:    28px; /* denso: dentro de tablas y barras de herramientas */
+  --control-md:    32px; /* por defecto */
+  --control-touch: 44px; /* mínimo con dedo (pointer: coarse) */
+
+  /* Capas. Cada nivel tapa a los anteriores; dentro de un nivel manda el orden
+     del DOM. Había 21 valores sueltos, del 1 al 600. */
+  --z-raised:    1;   /* un elemento sobre sus vecinos, dentro de su bloque */
+  --z-sticky:   20;   /* cabeceras y barras pegadas al desplazar */
+  --z-drawer:   60;   /* cajón lateral y su velo */
+  --z-popover: 400;   /* desplegables, menús, listas de opciones */
+  --z-sheet:   450;   /* hoja inferior (el menú en compacto) y su velo */
+  --z-modal:   500;   /* diálogos */
+  --z-toast:   600;   /* avisos: siempre encima, también de un diálogo */
 }
 
 /* ── LIGHT (toggle) ── */
@@ -158,7 +180,7 @@ b, strong, th, h1, h2, h3, h4, h5, h6 { font-weight:600; }
 .badge {
   display:inline-flex; align-items:center; gap:5px;
   font-family:"Geist Mono",monospace; font-size: var(--fs-badge); font-weight:600;
-  padding:1px 6px 1px 5px; border-radius:4px; letter-spacing:.02em; white-space:nowrap;
+  padding:1px 6px 1px 5px; border-radius:var(--radius-sm); letter-spacing:.02em; white-space:nowrap;
 }
 .badge .dot { width:5px; height:5px; border-radius:50%; }
 
@@ -199,7 +221,7 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 
 /* icon button (topbar) */
 .icon-btn { display:inline-flex; align-items:center; justify-content:center; width:30px; height:30px;
-  border-radius:6px; border:0; background:none; cursor:pointer; color:var(--text-secondary); }
+  border-radius:var(--radius-md); border:0; background:none; cursor:pointer; color:var(--text-secondary); }
 .icon-btn:hover { color:var(--text-primary); background:var(--bg-elevated); }
 .icon-btn:disabled { opacity:.35; cursor:default; }
 .icon-btn:disabled:hover { color:var(--text-secondary); background:none; }
@@ -218,7 +240,7 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
     top: 50%;
     left: 50%;
     width: 44px;
-    height: 44px;
+    height: var(--control-touch);
     transform: translate(-50%, -50%);
   }
 }

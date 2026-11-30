@@ -17,7 +17,7 @@
   min-width: 0;
   padding: 3px 7px;
   border: 1px solid transparent;
-  border-radius: 7px;
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--text-primary);
   font-size: var(--fs-body);
@@ -45,161 +45,6 @@
   }
 }
 
-.menu {
-  position: absolute;
-  top: calc(100% + 6px);
-  left: 0;
-  z-index: 40;
-  min-width: 260px;
-  max-width: 340px;
-  padding: 5px;
-  border: 1px solid var(--border-main);
-  border-radius: 11px;
-  background: var(--bg-elevated);
-  box-shadow: var(--shadow-float);
-}
-
-.row {
-  display: flex;
-  align-items: center;
-  border-radius: 7px;
-}
-.row:hover {
-  background: var(--bg-surface);
-}
-.row.on {
-  background: var(--accent-soft);
-}
-.rowMain {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-8);
-  flex: 1;
-  min-width: 0;
-  padding: var(--sp-8) var(--sp-6) var(--sp-8) var(--sp-8);
-  border: none;
-  background: transparent;
-  color: var(--text-primary);
-  font-size: var(--fs-body);
-  text-align: left;
-  cursor: pointer;
-}
-.rowCheck {
-  display: inline-flex;
-  width: 14px;
-  flex-shrink: 0;
-  color: var(--accent);
-}
-.rowName {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  min-width: 0;
-}
-
-.del {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  margin-right: var(--sp-4);
-  border: none;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--text-disabled);
-  cursor: pointer;
-  flex-shrink: 0;
-}
-.del:hover {
-  background: var(--bg-primary);
-  color: var(--state-danger); /* borrar es destructivo → rojo (DESIGN.md) */
-}
-
-.confirm {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-4);
-  margin-right: var(--sp-4);
-  flex-shrink: 0;
-}
-.confirmYes {
-  padding: var(--sp-4) 9px;
-  border: none;
-  border-radius: 6px;
-  background: var(--state-danger); /* acción destructiva (DESIGN.md: danger = borrado) */
-  color: #fff;
-  font-size: var(--fs-table);
-  cursor: pointer;
-}
-.confirmNo {
-  padding: var(--sp-4) var(--sp-8);
-  border: 1px solid var(--border-sub);
-  border-radius: 6px;
-  background: transparent;
-  color: var(--text-secondary);
-  font-size: var(--fs-table);
-  cursor: pointer;
-}
-
-.empty {
-  padding: var(--sp-10) var(--sp-10) var(--sp-8);
-  color: var(--text-disabled);
-  font-size: var(--fs-table);
-}
-
-.divider {
-  height: 1px;
-  margin: 5px var(--sp-2);
-  background: var(--border-sub);
-}
-
-.new {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-8);
-  width: 100%;
-  padding: var(--sp-8);
-  border: none;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--accent);
-  font-size: var(--fs-body);
-  text-align: left;
-  cursor: pointer;
-}
-.new:hover {
-  background: var(--accent-soft);
-}
-/* Las acciones de carpeta y Claude: el acento queda para «Nueva obra». */
-.new.accion {
-  color: var(--text-primary);
-}
-.new.accion .newIcon {
-  color: var(--text-secondary);
-}
-/* Obra en carpeta, en la lista. */
-.rowCarpeta {
-  display: inline-flex;
-  margin-left: auto;
-  padding-left: var(--sp-6);
-  color: var(--text-disabled);
-  flex-shrink: 0;
-}
-/* Elegir entre las obras de una carpeta. */
-.elegir {
-  display: grid;
-  gap: var(--sp-2);
-}
-
-.newIcon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 14px;
-  flex-shrink: 0;
-}
-
 /* Prompt de nombre de la nueva obra (reusa el Modal compartido). */
 .nameField {
   display: flex;
@@ -216,7 +61,7 @@
   width: 100%;
   box-sizing: border-box;
   padding: 0 var(--sp-10);
-  border-radius: 7px;
+  border-radius: var(--radius-md);
   border: 1px solid var(--border-main);
   background: var(--bg-primary);
   color: var(--text-primary);
@@ -232,7 +77,7 @@
 .nameCancel {
   height: 34px;
   padding: 0 14px;
-  border-radius: 7px;
+  border-radius: var(--radius-md);
   border: 1px solid var(--border-sub);
   background: transparent;
   color: var(--text-secondary);
@@ -242,7 +87,7 @@
 .nameCreate {
   height: 34px;
   padding: 0 var(--sp-16);
-  border-radius: 7px;
+  border-radius: var(--radius-md);
   border: 0;
   background: var(--accent);
   color: var(--on-accent);
@@ -250,4 +95,10 @@
   font-weight: 600;
   font-family: inherit;
   cursor: pointer;
+}
+
+.borrarTexto {
+  margin: 0;
+  font-size: var(--fs-body);
+  color: var(--text-secondary);
 }

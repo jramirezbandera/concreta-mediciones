@@ -39,7 +39,7 @@
 .chCodeChip {
   font-size: var(--fs-caption);
   padding: var(--sp-2) 7px;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   background: var(--bg-elevated);
   color: var(--text-secondary);
   border: 1px solid var(--border-main);
@@ -238,7 +238,7 @@
 }
 .chevBtn:focus-visible {
   outline: none;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   box-shadow: var(--ring-accent);
 }
 .chevIcon.open {
@@ -308,13 +308,13 @@
   margin-left: auto;
   width: 64px;
   height: 3px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   overflow: hidden;
   background: var(--border-main);
 }
 .weightFill {
   height: 100%;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--accent) 60%, var(--bg-elevated));
 }
 .cMenu {
@@ -391,7 +391,7 @@
   background: var(--bg-surface);
   position: sticky;
   top: 0;
-  z-index: 20;
+  z-index: var(--z-sticky);
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
@@ -403,7 +403,7 @@
 .allChip {
   font-size: var(--fs-caption);
   padding: var(--sp-2) 7px;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   background: var(--bg-elevated);
   color: var(--text-secondary);
   border: 1px solid var(--border-main);
@@ -428,7 +428,7 @@
 .bandCode {
   font-size: var(--fs-caption);
   padding: var(--sp-2) 7px;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   background: var(--bg-surface);
   border: 1px solid var(--border-main);
   color: var(--text-secondary);
@@ -492,50 +492,11 @@
   gap: var(--sp-16);
   margin-bottom: 14px;
 }
-.seg {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  padding: 3px;
-  border-radius: 9px;
-  background: var(--bg-primary);
-  border: 1px solid var(--border-main);
-}
-.segBtn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--sp-6);
-  height: 30px;
-  padding: 0 14px;
-  border-radius: 7px;
-  border: 0;
-  cursor: pointer;
-  font-family: inherit;
-  font-size: var(--fs-table);
-  font-weight: 500;
-  background: transparent;
-  color: var(--text-secondary);
-}
-.segBtn:hover {
-  color: var(--text-primary);
-}
-.segBtn.on {
-  background: var(--bg-surface);
-  color: var(--text-primary);
-  font-weight: 600;
-  box-shadow: var(--shadow-panel);
-}
-.segCount {
-  font-size: var(--fs-caption);
-  padding: 1px var(--sp-6);
-  border-radius: 20px;
-  background: var(--bg-elevated);
-  color: var(--text-disabled);
-}
-.segBtn.on .segCount {
-  background: var(--accent-soft);
-  color: var(--accent);
+/* Pestañas de subrayado (primitiva `Tabs`): ocupan el ancho y el selector de
+   forma o la cantidad quedan a su derecha. */
+.detailTabs {
+  flex: 1;
+  min-width: 0;
 }
 .detailQty {
   display: flex;
@@ -544,8 +505,8 @@
   flex-shrink: 0;
 }
 .detailQtyLabel {
-  font-size: var(--fs-badge);
-  font-weight: 600;
+  font-size: var(--fs-caption);
+  font-weight: 500;
   color: var(--text-secondary);
 }
 .detailQtyVal {
@@ -560,14 +521,10 @@
 
 /* ---- tabla de medición ---- */
 .medWrap {
-  border-radius: 9px;
+  border-radius: var(--radius-lg);
   border: 1px solid var(--border-main);
   background: var(--bg-surface);
   overflow: hidden;
-}
-/* El aviso «Ver en plano» de la última línea no se corta en el borde. */
-.medWrap:has(.origenPop) {
-  overflow: visible;
 }
 .medTable {
   width: 100%;
@@ -628,7 +585,7 @@
   place-items: center;
   width: 22px;
   height: 22px;
-  border-radius: 5px;
+  border-radius: var(--radius-md);
   border: 0;
   cursor: pointer;
   background: transparent;
@@ -737,7 +694,7 @@
   flex-shrink: 0;
   padding: 1px var(--sp-6);
   border: 1px dashed var(--accent);
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   color: var(--accent);
   font-size: var(--fs-badge);
   font-weight: 600;
@@ -754,7 +711,7 @@
   margin-top: var(--sp-8);
   padding: var(--sp-8) var(--sp-8) var(--sp-8) var(--sp-12);
   border: 1px solid color-mix(in srgb, var(--state-danger) 55%, var(--border-main));
-  border-radius: 9px;
+  border-radius: var(--radius-lg);
   background: color-mix(in srgb, var(--state-danger) 10%, var(--bg-surface));
   color: var(--text-primary);
   font-size: var(--fs-table);
@@ -776,7 +733,7 @@
   width: 26px;
   height: 26px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--text-secondary);
   cursor: pointer;
@@ -811,7 +768,7 @@
   margin-top: var(--sp-8);
   padding: var(--sp-6) var(--sp-8) var(--sp-6) 14px;
   border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border-main));
-  border-radius: 9px;
+  border-radius: var(--radius-lg);
   background: var(--bg-surface);
   box-shadow: var(--shadow-float);
 }
@@ -845,7 +802,7 @@
   height: 30px;
   padding: 0 var(--sp-10);
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--text-secondary);
   font-family: inherit;
@@ -875,55 +832,9 @@
 /* Compacto: botones de icono con 44px de área táctil que no se solapan. */
 .medBarCompact .medBarBtn {
   min-width: 44px;
-  min-height: 44px;
+  min-height: var(--control-touch);
 }
-.medBarMore {
-  position: relative;
-}
-.medBarMenu {
-  position: absolute;
-  right: 0;
-  bottom: calc(100% + 6px);
-  z-index: 20;
-  display: flex;
-  flex-direction: column;
-  min-width: 190px;
-  padding: var(--sp-4);
-  border: 1px solid var(--border-main);
-  border-radius: 9px;
-  background: var(--bg-surface);
-  box-shadow: var(--shadow-float);
-}
-.medBarMenuItem {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-8);
-  min-height: 44px;
-  padding: 0 var(--sp-12);
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--text-primary);
-  font-family: inherit;
-  font-size: var(--fs-body);
-  text-align: left;
-  cursor: pointer;
-}
-.medBarMenuItem:hover:not(:disabled) {
-  background: var(--bg-elevated);
-}
-.medBarMenuItem.medBarDanger {
-  color: var(--state-danger);
-}
-.medBarMenuItem:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-.medBarMenuSep {
-  height: 1px;
-  margin: var(--sp-4) 0;
-  background: var(--border-sub);
-}
+
 .medFoot {
   display: flex;
   align-items: center;
@@ -943,7 +854,7 @@
   gap: var(--sp-6);
   height: 30px;
   padding: 0 11px;
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   font-size: var(--fs-table);
   font-weight: 500;
   border: 0;
@@ -987,7 +898,7 @@
 
 /* ---- descripción ---- */
 .descBox {
-  border-radius: 9px;
+  border-radius: var(--radius-lg);
   border: 1px solid var(--border-main);
   background: var(--bg-surface);
   padding: 18px 22px;
@@ -996,7 +907,7 @@
 /* ---- celdas editables de medición ---- */
 .medCellBtn {
   width: 100%;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   padding: 3px var(--sp-6);
   margin: -2px 0;
   border: 0;
@@ -1022,7 +933,7 @@
 }
 .medCellInput {
   width: 100%;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   padding: 3px var(--sp-6);
   margin: -2px 0;
   outline: none;
@@ -1035,7 +946,7 @@
 }
 .medComment {
   display: block;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   padding: 3px 7px;
   margin: -3px -7px;
   cursor: text;
@@ -1066,7 +977,7 @@
 }
 .medCommentInput {
   width: 100%;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   padding: 3px 7px;
   margin: -2px 0;
   outline: none;
@@ -1099,16 +1010,6 @@
   background: var(--state-neutral);
   transform: translateY(-50%);
 }
-/* Mismo punto en la tarjeta móvil (el stat no es `position:relative`: va en
-   flujo, pegado a la cifra). */
-.overrideDotCard {
-  flex-shrink: 0;
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--state-neutral);
-}
-
 /* Etiqueta sólo para lector de pantalla: el `title` de una celda no se anuncia,
    y el color (accent = precio ligado a su justificación) no puede ser la ÚNICA
    señal (§6 a11y). */
@@ -1185,7 +1086,7 @@
   gap: 3px;
   flex-shrink: 0;
   padding: 1px var(--sp-6) 1px var(--sp-4);
-  border-radius: 20px;
+  border-radius: var(--radius-pill);
   font-size: var(--fs-badge);
   font-weight: 600;
   background: var(--accent-soft);
@@ -1274,7 +1175,7 @@
 .jFuenteSel {
   height: 24px;
   padding: 0 6px;
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   border: 1px solid var(--border-main);
   background: var(--bg-surface);
   color: var(--text-primary);
@@ -1286,7 +1187,7 @@
   gap: 5px;
   margin-left: auto;
   padding: 4px 9px;
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   border: 1px solid var(--border-main);
   background: var(--bg-surface);
   color: var(--text-secondary);
@@ -1298,7 +1199,7 @@
   border-color: var(--accent);
 }
 .jFuenteCard {
-  border-radius: 9px;
+  border-radius: var(--radius-lg);
   border: 1px solid var(--border-main);
   overflow: hidden;
 }
@@ -1306,18 +1207,12 @@
   border-top: 0;
 }
 
-/* ===========================================================================
-   F2.4 — menú ⋮ de partida, filas "Añadir partida" y alta en estados vacíos.
-   =========================================================================== */
-.menuWrap {
-  position: relative;
-}
 .menuBtn {
   display: grid;
   place-items: center;
   width: 26px;
   height: 26px;
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   border: 0;
   cursor: pointer;
   background: transparent;
@@ -1327,121 +1222,6 @@
 .menuBtn.open {
   background: var(--bg-elevated);
   color: var(--text-primary);
-}
-.menuPop {
-  position: absolute;
-  top: 30px;
-  right: 0;
-  width: 248px;
-  z-index: 300;
-  padding: var(--sp-6);
-  border-radius: 10px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-main);
-  box-shadow: var(--shadow-float);
-}
-.menuHead {
-  padding: var(--sp-6) var(--sp-10) 5px;
-}
-.menuList {
-  max-height: 252px;
-  overflow-y: auto;
-}
-.menuTarget {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: var(--sp-8);
-  padding: var(--sp-6) var(--sp-8);
-  border-radius: 6px;
-  border: 0;
-  cursor: pointer;
-  background: transparent;
-  text-align: left;
-  font-family: inherit;
-}
-.menuTarget:hover:not(:disabled) {
-  background: var(--bg-elevated);
-}
-.menuTarget:disabled {
-  opacity: 0.55;
-  cursor: default;
-}
-.menuSub {
-  padding-left: var(--sp-24);
-}
-.menuCode {
-  font-size: var(--fs-caption);
-  color: var(--text-disabled);
-  flex-shrink: 0;
-  width: 22px;
-}
-.menuSub .menuCode {
-  width: 32px;
-}
-.menuLabel {
-  flex: 1;
-  min-width: 0;
-  font-size: var(--fs-table);
-  color: var(--text-primary);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.menuActual {
-  font-size: var(--fs-badge);
-  color: var(--text-disabled);
-  flex-shrink: 0;
-}
-.menuDivider {
-  height: 1px;
-  background: var(--border-sub);
-  margin: 5px var(--sp-6);
-}
-.menuDelete {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: var(--sp-8) var(--sp-10);
-  border-radius: 6px;
-  border: 0;
-  cursor: pointer;
-  background: transparent;
-  text-align: left;
-  font-family: inherit;
-  font-size: var(--fs-table);
-  font-weight: 500;
-  color: var(--state-danger);
-}
-.menuDelete:hover {
-  background: color-mix(in srgb, var(--state-danger) 12%, transparent);
-}
-.menuCopy {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: var(--sp-8) var(--sp-10);
-  border-radius: 6px;
-  border: 0;
-  cursor: pointer;
-  background: transparent;
-  text-align: left;
-  font-family: inherit;
-  font-size: var(--fs-table);
-  font-weight: 500;
-  color: var(--accent);
-}
-.menuCopy:hover {
-  background: var(--accent-soft);
-}
-/* Borde del grupo (primera/última partida): «Subir»/«Bajar» se ven pero no se
-   pueden pulsar — indican que ahí se acaba el movimiento, no desaparecen. */
-.menuCopy:disabled {
-  opacity: 0.4;
-  cursor: default;
-  background: transparent;
 }
 
 /* fila "Añadir partida" + "Pegar aquí" */
@@ -1454,9 +1234,9 @@
   display: inline-flex;
   align-items: center;
   gap: var(--sp-6);
-  height: 28px;
+  height: var(--control-sm);
   padding: 0 9px;
-  border-radius: 5px;
+  border-radius: var(--radius-md);
   font-size: var(--fs-table);
   font-weight: 600;
   border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
@@ -1476,9 +1256,9 @@
   display: inline-flex;
   align-items: center;
   gap: var(--sp-6);
-  height: 28px;
+  height: var(--control-sm);
   padding: 0 var(--sp-8);
-  border-radius: 5px;
+  border-radius: var(--radius-md);
   font-size: var(--fs-table);
   font-weight: 500;
   border: 0;
@@ -1494,9 +1274,9 @@
   display: inline-flex;
   align-items: center;
   gap: var(--sp-6);
-  height: 32px;
+  height: var(--control-md);
   padding: 0 var(--sp-12);
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   font-size: var(--fs-body);
   font-weight: 500;
   border: 0;
@@ -1507,191 +1287,281 @@
 }
 
 /* ===========================================================================
-   F2.5 — modo compacto (<780): tarjetas de partida y detalle en tarjetas.
+   Ancho reducido (auditoría de UI, fase 2). Tres disposiciones por ancho ÚTIL
+   (`hooks/disposicion.ts`): tabla (≥ 780), tabla compacta (480–779) y filas de
+   dos líneas (< 480). Un solo nivel de caja: lo demás, filetes y espacio.
    =========================================================================== */
-.detail.compact {
-  padding: var(--sp-12) var(--sp-12) var(--sp-16);
-}
-.detail.compact .seg {
-  width: 100%;
-}
-.detail.compact .segBtn {
-  flex: 1;
-  height: 34px;
-  padding: 0 var(--sp-8);
-  font-size: var(--fs-table);
-}
-.detail.compact .descBox {
-  padding: 14px var(--sp-16);
-}
 
-/* ---- lista de tarjetas de partida ---- */
-.cards {
-  padding: var(--sp-12) var(--gutter-compact);
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-10);
-}
-.cardsSubHead {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: var(--sp-10) var(--sp-2) 0;
-}
-.cardsSubHead.first {
-  padding-top: var(--sp-2);
-}
-.cardsSubCode {
-  font-size: var(--fs-table);
-  font-weight: 600;
-  color: var(--accent);
-}
-.cardsSubTitle {
-  font-size: var(--fs-caption);
-  font-weight: 600;
-  color: var(--text-secondary);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.cardsSubImporte {
-  margin-left: auto;
-  font-size: var(--fs-table);
-  font-weight: 600;
-  color: var(--text-disabled);
-}
-.cardsBtns {
-  display: flex;
-  gap: var(--sp-8);
-}
-.cardsAdd {
-  flex: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  height: 40px;
-  border-radius: 9px;
-  border: 1px dashed var(--border-main);
-  cursor: pointer;
-  background: transparent;
-  color: var(--accent);
-  font-size: var(--fs-body);
-  font-weight: 500;
-  font-family: inherit;
-}
-.cardsPaste {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  height: 40px;
-  padding: 0 var(--sp-16);
-  border-radius: 9px;
-  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
-  cursor: pointer;
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-size: var(--fs-body);
-  font-weight: 600;
-  font-family: inherit;
-}
-
-/* ---- tarjeta de partida ---- */
-.pCard {
-  border-radius: 11px;
-  border: 1px solid var(--border-main);
-  background: var(--bg-surface);
-  /* clip, no hidden: recorta igual pero NO es contenedor de scroll, así la barra
-     de selección de líneas (sticky) se pega al fondo de la vista, no de la tarjeta. */
-  overflow: clip;
-  box-shadow: var(--shadow-panel);
-}
-/* Con el menú ⋮ abierto la tarjeta deja de recortar: el popover (absoluto) se
-   cortaba en el borde inferior y «Copiar partida», «Borrar»… quedaban fuera. */
-.pCard:has(.menuPop),
-.pCard:has(.origenPop) {
-  overflow: visible;
-}
-.pCard.open {
-  border-color: color-mix(in srgb, var(--accent) 45%, var(--border-main));
-}
-/* Tarjeta SELECCIONADA (= abierta): barra de acento a la izquierda, equivalente
-   móvil de la fila seleccionada. */
-.pCard.selected {
-  box-shadow: inset 3px 0 0 var(--accent), var(--shadow-panel);
-}
-/* Rejilla: [chevron] [contenido] [⋮]. Título y cálculo cuelgan de la columna
-   del contenido, así todo arranca en el mismo borde y se lee como un bloque. */
-.pCardHead {
-  cursor: pointer;
-  display: grid;
-  grid-template-columns: 16px minmax(0, 1fr) auto;
-  column-gap: var(--sp-8);
-  align-items: center;
-  padding: var(--sp-8) var(--sp-8) var(--sp-10) var(--sp-12);
-}
-.pCardChev {
-  grid-column: 1;
-}
-.pCardMenu {
-  grid-column: 3;
-  flex-shrink: 0;
-}
-.pCardId {
-  grid-column: 2;
+/* ---- tabla compacta: las mismas filas con una columna menos --------------- */
+/* La unidad va con la cantidad, el código baja al título, el número hace de
+   botón de desplegar (sin chevron) y no hay barra de peso. Anchos fijos:
+   58 + 100 + 66 + 80 + 28 = 332; a 480 px quedan 148 para la descripción y a
+   514 (Planos abierto en un escritorio de 1440) 182: el título en dos líneas. */
+.table.dense {
   min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: var(--sp-8);
 }
-.pCardPos {
-  font-size: var(--fs-table);
-  font-weight: 600;
-  color: var(--text-secondary);
+.table.dense .thNum,
+.dense .cNum {
+  width: 58px;
 }
-.pCardCode {
-  font-size: var(--fs-caption);
-  color: var(--text-secondary); /* legible (AA), igual que .cardCode de Certificaciones */
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.pCardTitleRow {
-  grid-column: 2 / 4;
-  min-width: 0;
-  margin-top: var(--sp-2);
+.dense .row > .cNum,
+.table.dense .thNum {
+  padding-left: 14px;
   padding-right: var(--sp-4);
 }
-/* Línea de cálculo: «cantidad ud × precio € ······ importe». La guía de puntos
-   ata el importe a sus factores aunque la tarjeta sea ancha (visor partido). */
-.pCardCalc {
+.dense .thQty,
+.dense .cQty {
+  width: 100px;
+  padding-left: 0;
+  padding-right: 0;
+}
+.dense .thPrice,
+.dense .priceCellEdit {
+  width: 66px;
+}
+.dense .thImporte,
+.dense .cImporte {
+  width: 80px;
+  padding-left: var(--sp-4);
+  padding-right: var(--sp-4);
+}
+.dense .thMenu,
+.dense .cMenu {
+  width: 28px;
+  padding-left: 0;
+  padding-right: var(--sp-2);
+}
+.dense .row > td {
+  padding-top: var(--sp-8);
+  padding-bottom: var(--sp-8);
+}
+.dense .cDesc {
+  padding-right: var(--sp-8);
+}
+.dense .descInner {
+  flex-wrap: wrap;
+  row-gap: var(--sp-2);
+}
+.dense .cDesc .code {
+  margin-top: var(--sp-2);
+}
+.dense .subLabel {
+  padding-right: var(--sp-8);
+}
+.dense .subImporte {
+  padding-right: var(--sp-4);
+}
+/* Cantidad + unidad en una celda («124,65 m³»), a la derecha. */
+.qtyUd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  max-width: 100%;
+}
+.qtyUd .qtyEdit {
+  min-width: 0;
+}
+
+/* ---- filas de dos líneas --------------------------------------------------- */
+.filas {
+  display: flex;
+  flex-direction: column;
+}
+/* Cabecera de subcapítulo: la misma banda que en la tabla, con su «+». El
+   título es texto del usuario: se muestra como se escribió, sin mayúsculas. */
+.filasSubHead {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+  padding: var(--sp-4) var(--sp-8) var(--sp-4) var(--gutter-compact);
+  background: var(--bg-elevated);
+  border-bottom: 1px solid var(--border-main);
+}
+.pFila + .filasSubHead,
+.filasBtns + .filasSubHead {
+  border-top: 1px solid var(--border-main);
+  margin-top: -1px;
+}
+.filasSubCode {
+  flex-shrink: 0;
+  font-size: var(--fs-table);
+  font-weight: 600;
+  color: var(--accent);
+}
+.filasSubTitle {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-table);
+  font-weight: 600;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.filasSubImporte {
+  flex-shrink: 0;
+  font-size: var(--fs-table);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.filasSubAdd {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: var(--control-sm);
+  height: var(--control-sm);
+  border-radius: var(--radius-md);
+  border: 0;
+  cursor: pointer;
+  background: transparent;
+  color: var(--text-secondary);
+}
+.filasSubAdd:hover {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+}
+.filasSubAdd:focus-visible {
+  outline: none;
+  box-shadow: var(--ring-accent);
+}
+/* Fila de texto «Añadir partida» (y «Pegar»), como la de la tabla. */
+.filasBtns {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-6);
+  padding: var(--sp-6) var(--sp-8);
+  border-bottom: 1px solid var(--border-sub);
+}
+
+/* La partida: sin borde, radio ni sombra; un filete la separa de la siguiente. */
+.pFila {
+  border-bottom: 1px solid var(--border-sub);
+}
+/* Rejilla: [nº] [título …] [importe]
+            [  ] [código · cálculo] [⋮]   — el importe ocupa las dos columnas
+   de la derecha, así el cálculo llega hasta el menú y no hasta el importe. */
+.pFilaHead {
+  cursor: pointer;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  column-gap: var(--sp-8);
+  row-gap: var(--sp-2);
+  align-items: start;
+  padding: var(--sp-8) var(--sp-8) var(--sp-6) var(--gutter-compact);
+}
+/* Desplegada = seleccionada: solo el fondo de selección. */
+.pFila.selected > .pFilaHead {
+  background: var(--accent-soft);
+}
+.pFilaPos {
+  grid-column: 1;
+  grid-row: 1;
+  min-width: 34px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  font-size: var(--fs-table);
+  font-weight: 500;
+  line-height: 18px;
+  color: var(--text-secondary);
+}
+.pFilaPos:focus-visible {
+  outline: none;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--ring-accent);
+}
+.pFilaTitle {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+}
+.pFilaTitle .title {
+  line-height: 18px;
+}
+/* Plegada, el título se corta a dos líneas; desplegada se ve (y se edita) entero. */
+.pFilaTitleText {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: var(--fs-body);
+  font-weight: 500;
+  line-height: 18px;
+  color: var(--text-primary);
+}
+.pFilaTitleText.vacio {
+  font-weight: 400;
+  font-style: italic;
+  color: var(--text-disabled);
+}
+.pFilaImporte {
+  grid-column: 3 / 5;
+  grid-row: 1;
+  padding-right: var(--sp-8);
+  text-align: right;
+  white-space: nowrap;
+  font-size: var(--fs-body);
+  font-weight: 500;
+  line-height: 18px;
+  color: var(--text-primary);
+}
+.pFilaMeta {
   grid-column: 2 / 4;
+  grid-row: 2;
+  min-width: 0;
+  min-height: var(--control-sm);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  column-gap: var(--sp-6);
+  row-gap: var(--sp-2);
+}
+/* «código · cantidad ud × precio €» no se parte: si no cabe, encoge el código. */
+.pFilaLine {
   display: flex;
   align-items: center;
   gap: var(--sp-4);
   min-width: 0;
-  margin-top: var(--sp-6);
-  padding-right: var(--sp-4);
+  max-width: 100%;
+}
+.pFilaCode {
+  flex: 0 1 auto;
+  min-width: 3ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-caption);
+  color: var(--text-secondary);
+}
+.pFilaSep {
+  flex-shrink: 0;
+  color: var(--text-disabled);
+}
+.pFilaCalc {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
   font-size: var(--fs-table);
   color: var(--text-primary);
+}
+.pFilaMenu {
+  grid-column: 4;
+  grid-row: 2;
+  align-self: center;
 }
 /* Envoltorio de EditableNum (ancho 100 %): sin ancho mínimo el input de edición
    se quedaría en nada dentro de una línea que se ajusta al contenido. */
 .pCalcNum {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
   min-width: 0;
   flex-shrink: 0;
 }
 .pCalcNum:has(input) {
   min-width: 84px;
-}
-/* La cantidad arranca en el mismo borde que el título (el relleno de 6px del
-   número editable la desplazaba). */
-.pCalcNum:first-child {
-  margin-left: calc(-1 * var(--sp-6));
 }
 /* Cantidad calculada (con medición): mismo relleno que EditableNum para que la
    cifra no salte de sitio al cambiar entre calculada y a mano. */
@@ -1701,49 +1571,55 @@
 }
 .pCalcUd {
   flex-shrink: 0;
-  margin-left: -4px;
+  margin-left: calc(-1 * var(--sp-4));
 }
 .pCalcOp {
   flex-shrink: 0;
   color: var(--text-disabled);
 }
-.pCalcLeader {
-  flex: 1;
-  min-width: var(--sp-12);
-  align-self: flex-end;
-  margin: 0 var(--sp-4) 6px;
-  border-bottom: 1px dotted var(--border-main);
-}
-.pCardImporte {
-  flex-shrink: 0;
-  font-size: var(--fs-title);
-  font-weight: 600;
-  color: var(--text-primary);
+/* Con dedo, cantidad, unidad y precio crecen en alto (no en ancho). */
+@media (pointer: coarse) {
+  .pFilaMeta {
+    min-height: var(--control-md);
+  }
+  .pFilaCalc :global([data-editcell]) {
+    padding-top: var(--sp-6);
+    padding-bottom: var(--sp-6);
+  }
 }
 
-/* ---- medición en lista compacta ----
-   Una caja con las líneas separadas por filetes (no una tarjeta por línea): las
-   etiquetas de columna van UNA vez arriba, como en la tabla de escritorio, y
-   cada línea son dos renglones: «☐ comentario ···· parcial ×» y sus casillas
-   debajo, alineadas con la cabecera. El pie (Añadir línea · Cantidad total)
-   se pega debajo como en escritorio. */
+/* ---- partida desplegada en estrecho: sin cajas anidadas -------------------- */
+/* Vale para las filas y para la tabla compacta cuando no caben las tablas
+   interiores (ancho útil < 640). El panel es una banda; dentro, filetes. */
+.detail.compact {
+  padding: var(--sp-4) var(--gutter-compact) var(--sp-16);
+  border-bottom: 0;
+}
+.dense .detail.compact {
+  border-bottom: 1px solid var(--border-main);
+}
+.detail.compact .detailBar {
+  margin-bottom: 0;
+}
+.detail.compact .descBox {
+  padding: var(--sp-12) 0 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+/* ---- medición en lista ----
+   Las etiquetas de columna van UNA vez arriba, legibles (11 px, sin
+   mayúsculas), y cada línea son dos renglones: «☐ comentario ···· parcial ×» y
+   sus casillas debajo, alineadas con la cabecera. Sin caja: filetes. */
 .medCardList {
   --med-indent: 26px; /* casilla 18px + hueco 8px: las casillas bajo el comentario */
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--border-main);
-  border-radius: 9px 9px 0 0;
-  background: var(--bg-surface);
-  overflow: clip;
-}
-/* El aviso «Ver en plano» de una línea no se recorta en el borde de la caja. */
-.medCardList:has(.origenPop) {
-  overflow: visible;
 }
 .medListHead {
-  padding: var(--sp-6) var(--sp-10) var(--sp-6) calc(var(--sp-10) + var(--med-indent));
-  border-bottom: 1px solid var(--border-sub);
-  background: var(--bg-elevated);
+  padding: var(--sp-4) 0 var(--sp-4) var(--med-indent);
+  border-bottom: 1px solid var(--border-main);
 }
 .medListHead .medFieldLabel {
   text-align: center;
@@ -1752,14 +1628,13 @@
   white-space: nowrap;
 }
 .medCard {
-  padding: var(--sp-8) var(--sp-10) var(--sp-10);
+  padding: var(--sp-8) 0 var(--sp-10);
 }
 .medCard + .medCard {
   border-top: 1px solid var(--border-sub);
 }
 .medCard.cardSelected {
-  background: color-mix(in srgb, var(--accent-soft) 70%, var(--bg-surface));
-  box-shadow: inset 3px 0 0 var(--accent);
+  background: var(--accent-soft);
 }
 .medCardTop {
   display: flex;
@@ -1773,15 +1648,14 @@
   width: 24px;
   height: 24px;
   flex-shrink: 0;
-  margin-right: calc(-1 * var(--sp-4));
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   border: 0;
   cursor: pointer;
   background: transparent;
   color: var(--text-disabled);
 }
 .medDelCard:hover {
-  background: var(--bg-elevated);
+  background: var(--bg-surface);
   color: var(--text-secondary);
 }
 .medGrid {
@@ -1792,20 +1666,20 @@
 .medCard .medGrid {
   margin-left: var(--med-indent);
 }
-/* Campo etiquetado (lo usa la justificación en tarjetas). */
+/* Campo etiquetado (lo usa la justificación en lista). */
 .medField {
   display: flex;
   flex-direction: column;
   gap: var(--sp-4);
 }
 .medFieldLabel {
-  font-size: var(--fs-micro);
-  font-weight: 600;
-  color: var(--text-disabled);
+  font-size: var(--fs-caption);
+  font-weight: 500;
+  color: var(--text-secondary);
 }
 .medFieldBox {
   border: 1px solid var(--border-sub);
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   background: var(--bg-primary);
   padding: 3px var(--sp-2);
   min-width: 0;
@@ -1817,37 +1691,32 @@
   color: var(--accent);
 }
 .medCardsEmpty {
-  padding: 22px 14px;
-  text-align: center;
+  padding: var(--sp-12) 0;
   font-size: var(--fs-table);
-  color: var(--text-disabled);
-  border-radius: 9px;
-  border: 1px dashed var(--border-main);
-  background: var(--bg-surface);
+  line-height: 1.5;
+  color: var(--text-secondary);
 }
+/* El pie (Añadir línea · Cantidad total) cierra la lista con un filete. */
 .medFootCompact {
-  border-radius: 9px;
-  border-top: 1px solid var(--border-main);
-  margin-top: var(--sp-10);
-}
-/* Con líneas, el pie cierra la caja de la lista (sin hueco, como en escritorio). */
-.medCardList + .medFootCompact {
-  border-top: 0;
-  border-radius: 0 0 9px 9px;
   margin-top: 0;
+  padding: var(--sp-8) 0 0;
+  border: 0;
+  border-top: 1px solid var(--border-main);
+  border-radius: 0;
+  background: transparent;
+}
+.medFootCompact .medAddBtn:first-child {
+  margin-left: calc(-1 * var(--sp-10));
 }
 
-/* ---- justificación en tarjetas ---- */
+/* ---- justificación en lista ---- */
 .jCardList {
   display: flex;
   flex-direction: column;
-  gap: 9px;
 }
 .jCard {
-  border-radius: 9px;
-  border: 1px solid var(--border-main);
-  background: var(--bg-surface);
-  padding: var(--sp-10) var(--sp-12);
+  padding: var(--sp-10) 0;
+  border-bottom: 1px solid var(--border-sub);
 }
 .jCardTop {
   display: flex;
@@ -1858,7 +1727,7 @@
 .jCardImporte {
   margin-left: auto;
   font-size: var(--fs-body);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--text-primary);
 }
 .jCardDesc {
@@ -1868,18 +1737,25 @@
   display: flex;
   gap: var(--sp-8);
 }
+.jCardAdd {
+  align-self: flex-start;
+  margin: var(--sp-4) 0 var(--sp-4) calc(-1 * var(--sp-10));
+}
 .jFootCard {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
   gap: var(--sp-10);
-  padding: 11px 14px;
-  border-radius: 9px;
-  border: 1px solid var(--border-main);
-  background: var(--bg-elevated);
+  padding: var(--sp-10) 0;
+  border-top: 1px solid var(--border-main);
+}
+.jFootCard .jFootLabel {
+  font-size: var(--fs-caption);
+  font-weight: 500;
+  color: var(--text-secondary);
 }
 .jOverrideCard {
-  border-radius: 9px;
+  border-radius: var(--radius-md);
 }
 
 /* ---- miga de ubicación en cabecera (sub aislado por el buscador) -------- */
@@ -1903,7 +1779,7 @@
   font-family: inherit;
   font-size: var(--fs-table);
   padding: 1px var(--sp-4);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
 }
 .chCrumbLink:hover {
   color: var(--accent);
@@ -1928,12 +1804,12 @@
   }
 }
 .row.justRevealed,
-.pCard.justRevealed {
+.pFila.justRevealed {
   animation: partidaPulse 1.3s ease-out;
 }
 @media (prefers-reduced-motion: reduce) {
   .row.justRevealed,
-  .pCard.justRevealed {
+  .pFila.justRevealed {
     animation: none;
     background: var(--accent-soft);
   }
@@ -1954,12 +1830,12 @@
   }
 }
 .row.cambiadaFuera,
-.pCard.cambiadaFuera {
+.pFila.cambiadaFuera {
   animation: cambioFuera 6s ease-out;
 }
 @media (prefers-reduced-motion: reduce) {
   .row.cambiadaFuera,
-  .pCard.cambiadaFuera {
+  .pFila.cambiadaFuera {
     animation: none;
     box-shadow: inset 3px 0 0 var(--accent);
   }
@@ -1975,10 +1851,7 @@
   padding: 0 !important;
   text-align: center;
 }
-.origenWrap {
-  position: relative;
-  display: inline-flex;
-}
+
 .origenBtn,
 .origenChip {
   display: inline-flex;
@@ -1988,7 +1861,7 @@
   min-width: 20px;
   height: 18px;
   padding: 0 3px;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
   background: var(--bg-surface);
   color: var(--accent);
@@ -2015,35 +1888,13 @@
   border-style: dashed;
   background: var(--accent-soft);
 }
-.origenPop {
-  position: absolute;
-  top: calc(100% + 4px);
-  left: 0;
-  z-index: 40;
-  width: 280px;
-  padding: var(--sp-10);
-  border-radius: 9px;
-  border: 1px solid var(--border-main);
-  background: var(--bg-surface);
-  box-shadow: var(--shadow-float);
-  font-size: var(--fs-table);
-  color: var(--text-primary);
-  text-align: left;
-}
-/* En la lista compacta la etiqueta va a la derecha (junto al parcial y la ×):
-   abierto hacia la derecha se salía de la tarjeta y quedaba recortado. Se abre
-   hacia la izquierda y nunca más ancho que la pantalla. */
-.medCard .origenPop {
-  left: auto;
-  right: 0;
-  width: min(280px, calc(100vw - 48px));
-}
+
+/* El contenido de la ficha «de dónde sale»; el marco es de `Popover`. */
 .origenPopTit {
   display: flex;
   align-items: center;
   gap: var(--sp-6);
   font-weight: 500;
-  margin-bottom: var(--sp-4);
 }
 .origenPopMeta {
   color: var(--text-secondary);
@@ -2054,27 +1905,13 @@
   color: var(--text-secondary);
 }
 .origenPopAviso {
-  margin: var(--sp-6) 0 0;
+  margin: 0;
   color: var(--state-warn);
 }
 .origenPopBtns {
   display: flex;
   flex-wrap: wrap;
   gap: var(--sp-6);
-  margin-top: var(--sp-10);
+  margin-top: var(--sp-4);
 }
-.origenPopBtn {
-  height: 28px;
-  padding: 0 var(--sp-10);
-  border-radius: 6px;
-  border: 1px solid var(--border-main);
-  background: var(--bg-surface);
-  color: var(--text-primary);
-  font-size: var(--fs-table);
-}
-.origenPopBtn:hover:not(:disabled) {
-  background: var(--bg-elevated);
-}
-.origenPopBtn:disabled {
-  opacity: 0.5;
-}
+

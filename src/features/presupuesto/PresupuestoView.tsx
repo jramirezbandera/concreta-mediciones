@@ -5,6 +5,7 @@ import { partidaImporte } from '../../core/medicion';
 import { fmtCents, sumCents } from '../../core/money';
 import { ancestorIds, findNode, subtreeIds } from '../../core/tree';
 import { isTouchOnly } from '../../hooks/touchOnly';
+import { ANCHO_COMPACTA, detalleEnLista, disposicion } from '../../hooks/disposicion';
 import { useElementWidth } from '../../hooks/useElementWidth';
 import { ALL, selectChapterTotals, selectPem, useObraStore } from '../../store';
 import { AllChapters } from './AllChapters';
@@ -12,8 +13,9 @@ import { ChapterHeader } from './ChapterHeader';
 import { Partidas } from './Partidas';
 import styles from './Presupuesto.module.css';
 
-/** Por debajo de este ancho ÚTIL la tabla conmuta a tarjetas (prototipo: 780). */
-const COMPACT_WIDTH = 780;
+/** Cortes por ancho ÚTIL: tabla completa desde 780 (su mínimo son 720 px), tabla
+ *  compacta hasta `ANCHO_COMPACTA` y, por debajo, filas de dos líneas. */
+const CORTES = { tabla: 780, compacta: ANCHO_COMPACTA };
 
 /** Estado vacío del contenedor activo sin partidas (capítulo o sub aislado),
  *  con alta directa de la primera EN ese contenedor. */
@@ -45,9 +47,10 @@ function EmptyChapter({ chapter, sub }: { chapter: Chapter; sub?: SubChapter | n
 
 /**
  * Vista Presupuesto. Enruta según la selección del sidebar: "Toda la obra" →
- * `AllChapters`; un capítulo/subcapítulo → su cabecera + tabla/tarjetas. El modo
- * compacto se decide por el ANCHO ÚTIL real del área (no el viewport): con la
- * sidebar fija el contenido puede ser estrecho aunque la ventana sea ancha.
+ * `AllChapters`; un capítulo/subcapítulo → su cabecera + sus partidas. La
+ * disposición (tabla, tabla compacta o filas de dos líneas) se decide por el
+ * ANCHO ÚTIL real del área (no el viewport): con la sidebar fija o un panel
+ * lateral abierto el contenido es estrecho aunque la ventana sea ancha.
  */
 export function PresupuestoView({
   compact: mobile,
@@ -62,7 +65,10 @@ export function PresupuestoView({
 }) {
   const viewRef = useRef<HTMLDivElement>(null);
   const width = useElementWidth(viewRef);
-  const compact = mobile || (width > 0 && width < COMPACT_WIDTH);
+  const disp = disposicion(width, mobile, CORTES);
+  const lista = detalleEnLista(width, disp);
+  // Cabeceras y bandas: márgenes de móvil en cuanto no cabe la tabla completa.
+  const compact = disp !== 'tabla';
 
   const active = useObraStore((s) => s.active);
   const chapters = useObraStore((s) => s.chapters);
@@ -79,7 +85,7 @@ export function PresupuestoView({
   // Scroll a la partida revelada por el buscador. Atado a `revealNonce` (no a
   // `openPartidaId`) para NO hacer scroll en cada apertura manual. Reintento
   // acotado por frames: el nodo puede no estar montado aún tras renavegar
-  // (swap del subárbol focused, flip tabla↔tarjetas, cierre del drawer móvil).
+  // (swap del subárbol focused, cambio de disposición, cierre del drawer móvil).
   const lastNonce = useRef(0);
   useEffect(() => {
     if (revealNonce === 0 || revealNonce === lastNonce.current) return;
@@ -157,7 +163,7 @@ export function PresupuestoView({
   let content = null;
   let fill = false; // el estado vacío necesita la raíz en columna flex (viewFill)
   if (active === ALL) {
-    content = <AllChapters compact={compact} />;
+    content = <AllChapters compact={compact} disp={disp} lista={lista} />;
   } else if (activeChapter) {
     const ps = partidas[activeChapter.id] ?? [];
     // Aislado: cabecera, total, conteo y vacío hablan del SUB, no del capítulo.
@@ -194,7 +200,8 @@ export function PresupuestoView({
         )}
         {shown.length > 0 ? (
           <Partidas
-            compact={compact}
+            disp={disp}
+            lista={lista}
             chapter={activeChapter}
             partidas={ps}
             chapterTotal={importe}

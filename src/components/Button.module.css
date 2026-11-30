@@ -1,0 +1,113 @@
+.btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-6);
+  flex-shrink: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  font-family: inherit;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* ── Tamaños ── */
+.md {
+  height: var(--control-md);
+  padding: 0 var(--sp-12);
+  font-size: var(--fs-body);
+}
+.sm {
+  height: var(--control-sm);
+  padding: 0 var(--sp-10);
+  font-size: var(--fs-table);
+}
+.iconOnly.md {
+  width: var(--control-md);
+  padding: 0;
+}
+.iconOnly.sm {
+  width: var(--control-sm);
+  padding: 0;
+}
+.block {
+  display: flex;
+  width: 100%;
+}
+
+/* Con dedo: el `md` crece a 44 px; el `sm` vive en filas densas y no puede
+   crecer, así que solo amplía su área táctil (como `.tap-target`). */
+@media (pointer: coarse) {
+  .md {
+    height: var(--control-touch);
+    padding: 0 var(--sp-16);
+  }
+  .iconOnly.md {
+    width: var(--control-touch);
+    padding: 0;
+  }
+  .sm::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 0;
+    right: 0;
+    height: var(--control-touch);
+    min-width: var(--control-touch);
+    transform: translateY(-50%);
+  }
+}
+
+/* ── Variantes ── */
+.primary {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.primary:not(:disabled):hover {
+  background: var(--accent-hover);
+}
+
+.secondary {
+  background: transparent;
+  border-color: var(--border-main);
+  color: var(--text-primary);
+}
+.secondary:not(:disabled):hover {
+  background: var(--bg-elevated);
+}
+
+.text {
+  background: transparent;
+  color: var(--text-secondary);
+}
+.text:not(:disabled):hover {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+}
+
+/* ── Destructivo ── */
+.danger.primary {
+  background: var(--state-danger);
+  color: var(--on-accent);
+}
+.danger.primary:not(:disabled):hover {
+  background: color-mix(in srgb, var(--state-danger) 86%, var(--text-primary));
+}
+.danger.secondary,
+.danger.text {
+  color: var(--state-danger);
+}
+.danger.secondary {
+  border-color: color-mix(in srgb, var(--state-danger) 45%, var(--border-main));
+}
+.danger.secondary:not(:disabled):hover,
+.danger.text:not(:disabled):hover {
+  background: color-mix(in srgb, var(--state-danger) 12%, transparent);
+  color: var(--state-danger);
+}

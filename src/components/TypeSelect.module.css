@@ -1,14 +1,9 @@
-.wrap {
-  position: relative;
-  display: inline-flex;
-}
-
 .trigger {
   display: inline-flex;
   align-items: center;
   gap: 3px;
   padding: var(--sp-2) 3px var(--sp-2) var(--sp-2);
-  border-radius: 5px;
+  border-radius: var(--radius-md);
   border: 0;
   background: transparent;
   cursor: pointer;
@@ -18,43 +13,3 @@
   background: var(--bg-elevated);
 }
 
-/* fixed: la tabla de justificación lleva overflow que recortaría un popover
-   absoluto; la posición se calcula desde el rect del trigger. */
-.popover {
-  position: fixed;
-  width: 168px;
-  z-index: 400;
-  padding: 5px;
-  border-radius: 9px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-main);
-  box-shadow: var(--shadow-float);
-}
-
-.option {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: var(--sp-8);
-  padding: var(--sp-6) 9px;
-  border-radius: 6px;
-  border: 0;
-  cursor: pointer;
-  background: transparent;
-  text-align: left;
-  font-family: inherit;
-}
-.option:not(.on):hover {
-  background: var(--bg-elevated);
-}
-.option.on {
-  background: var(--accent-soft);
-}
-.optLabel {
-  flex: 1;
-  font-size: var(--fs-table);
-  color: var(--text-secondary);
-}
-.on .optLabel {
-  color: var(--accent);
-}

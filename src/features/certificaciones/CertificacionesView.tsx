@@ -12,6 +12,7 @@ import { fmtCents, fmtNum, sumCents, toEur, type Cents } from '../../core/money'
 import { partidaImporte } from '../../core/medicion';
 import { findNode, subtreeIds } from '../../core/tree';
 import type { SubChapter } from '../../core/types';
+import { ANCHO_COMPACTA, disposicion } from '../../hooks/disposicion';
 import { useElementWidth } from '../../hooks/useElementWidth';
 import { useGridNav } from '../../hooks/useGridNav';
 import { useMedGridTab } from '../../hooks/useMedGridTab';
@@ -33,13 +34,11 @@ import { completeScope } from './completeScope';
 import { certPctState } from './certPctState';
 import styles from './Certificaciones.module.css';
 
-/** Por debajo de este ancho ÚTIL la tabla conmuta a tarjetas. Es el ancho mínimo
- *  de la tabla (`.table { min-width }` en `Certificaciones.module.css`: 698 px de
- *  columnas fijas y 182 de descripción): los dos números van juntos. Era 780, como
- *  en Presupuesto, y entre 780 y 880 la tabla no cabía ni pasaba a tarjetas: la
- *  columna del importe quedaba fuera de pantalla (E2 de la auditoría de UI), en
- *  tablet vertical y en escritorio de ~1070–1170 px con la barra lateral. */
-const COMPACT_WIDTH = 880;
+/** Cortes por ancho ÚTIL. La tabla completa necesita 880 px (`.table { min-width }`
+ *  en `Certificaciones.module.css`: 698 de columnas fijas y 182 de descripción; los
+ *  dos números van juntos, E2 de la auditoría de UI). Por debajo, la tabla compacta
+ *  de cinco columnas, y por debajo de `ANCHO_COMPACTA`, filas de dos líneas. */
+const CORTES = { tabla: 880, compacta: ANCHO_COMPACTA };
 
 const MODES: [CertMode, string][] = [
   ['origen', 'A origen'],
@@ -51,8 +50,8 @@ const MODES: [CertMode, string][] = [
  * "líquido a abonar" grande, toggle A origen / Esta certificación, tabla por
  * capítulo con la cantidad ejecutada editable, y resúmenes (económico + por
  * capítulos). El cálculo es el motor de F1; el % editable + desplegable (F4.2),
- * marcar líneas (F4.3), contradictorios cert-local (F4.4) y tarjetas móvil (F4.5,
- * conmuta por ancho útil <880, el mínimo de la tabla). F4 completa.
+ * marcar líneas (F4.3), contradictorios cert-local (F4.4) y tres disposiciones
+ * por ancho útil (tabla, tabla compacta y filas de dos líneas). F4 completa.
  */
 export function CertificacionesView({
   compact: mobile,
@@ -64,7 +63,11 @@ export function CertificacionesView({
 }) {
   const viewRef = useRef<HTMLDivElement>(null);
   const width = useElementWidth(viewRef);
-  const compact = mobile || (width > 0 && width < COMPACT_WIDTH);
+  const disp = disposicion(width, mobile, CORTES);
+  const filas = disp === 'filas';
+  const dense = disp === 'compacta';
+  // Cabecera, bandas y resúmenes: márgenes de móvil si no cabe la tabla completa.
+  const compact = disp !== 'tabla';
   const [mode, setMode] = useState<CertMode>('origen');
   const certs = useObraStore((s) => s.certs);
   const curCert = useObraStore((s) => s.curCert);
@@ -214,7 +217,7 @@ export function CertificacionesView({
         </p>
       )}
 
-      {!compact && <CertHead mode={mode} />}
+      {!filas && <CertHead mode={mode} dense={dense} />}
 
       {/* Emitida (T-2): todo lo editable de abajo queda desactivado de forma nativa
           (celdas, casillas y botones son <button>/<input>); desplegar una partida
@@ -222,21 +225,21 @@ export function CertificacionesView({
           además, rechaza cualquier cambio de una cert emitida. */}
       <fieldset disabled={emitida} className={styles.lectura}>
 
-      {/* Grid de edición (Tab/Enter) SOLO en modo tabla: en tarjetas no hay
+      {/* Grid de edición (Tab/Enter) SOLO en las dos tablas: en filas no hay
           navegación de teclado, y montar `data-editgrid` allí engañaría a
           hotkeyGuards (suprimiría atajos globales). `display:contents` → sin caja. */}
       <div
         style={{ display: 'contents' }}
-        ref={compact ? undefined : editTab.ref}
+        ref={filas ? undefined : editTab.ref}
         onKeyDown={
-          compact
+          filas
             ? undefined
             : (e) => {
                 gridNav(e); // flechas: mueve foco entre celdas en reposo
                 editTab.onKeyDown(e); // Tab/Enter: encadena edición
               }
         }
-        {...(compact ? {} : { 'data-editgrid': '' })}
+        {...(filas ? {} : { 'data-editgrid': '' })}
       >
         {shownChapters.map((ch) => {
         const allPs = partidas[ch.id] ?? [];
@@ -302,14 +305,14 @@ export function CertificacionesView({
                 {activeChapter && !focusSub && (
                   <button
                     type="button"
-                    className={`tcol ${styles.cardsAdd}`}
+                    className={`tcol ${styles.addBtn} ${styles.chapEmptyAdd}`}
                     onClick={() => addContradictorio(ch.id)}
                   >
-                    <Icon name="plus" size={15} /> Añadir precio contradictorio
+                    <Icon name="plus" size={13} /> Añadir precio contradictorio
                   </button>
                 )}
               </div>
-            ) : compact ? (
+            ) : filas ? (
               <CertChapterCards
                 chapter={ch}
                 partidas={allPs}
@@ -335,6 +338,7 @@ export function CertificacionesView({
                   extras={extras}
                   prevExtras={prevExtras}
                   focus={focusSub?.id ?? null}
+                  dense={dense}
                 />
               </div>
             )}
@@ -370,6 +374,7 @@ export function CertificacionesView({
             extras={deletedExtras}
             prevExtras={prevExtras}
             mode={mode}
+            dense={compact}
           />
         );
         return (

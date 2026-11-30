@@ -10,8 +10,12 @@ import { useObraStore } from '../../store';
 import { PartidaCard } from './PartidaCard';
 import styles from './Presupuesto.module.css';
 
-/** Lista de partidas en tarjetas (modo compacto, <780). Mismos grupos que la tabla.
- *  Las tarjetas no muestran barra de peso, así que no necesitan el total del capítulo. */
+/** Lista de partidas en FILAS de dos líneas (ancho útil < 480). Mismos grupos
+ *  que la tabla. No hay barra de peso, así que no necesita el total del capítulo.
+ *
+ *  Alta de partidas (auditoría de UI, 3.2): un «+» en la cabecera de cada
+ *  subcapítulo y una fila de texto al final de la lista, como en la tabla; ya
+ *  no hay un bloque de borde discontinuo bajo cada grupo. */
 export function PartidasCards({
   chapter,
   partidas,
@@ -36,51 +40,70 @@ export function PartidasCards({
   );
 
   return (
-    <div className={styles.cards}>
-      {groups.map((g, gi) => (
-        <Fragment key={g.sub?.id ?? `orphan-${gi}`}>
-          {g.sub && (
-            <div
-              className={`${styles.cardsSubHead} ${gi === 0 ? styles.first : ''}`}
-              style={{ paddingLeft: 2 + (g.depth - 1) * 14 }}
-            >
-              <span className={`mono ${styles.cardsSubCode}`}>{g.sub.code}</span>
-              <span className={`caps ${styles.cardsSubTitle}`}>{g.sub.title}</span>
-              <span className={`mono ${styles.cardsSubImporte}`}>{fmtNum(toEur(rollups[gi] ?? 0))}</span>
-            </div>
-          )}
-          {/* En táctil no hay arrastre HTML5: reordenar va por «Subir/Bajar» del
-              menú ⋮, que necesita saber si hay vecino arriba/abajo en el grupo. */}
-          {g.items.map((p, i) => (
-            <PartidaCard
-              key={p.id}
-              p={p}
-              chapterId={chapter.id}
-              canUp={i > 0}
-              canDown={i < g.items.length - 1}
-            />
-          ))}
-          <div className={styles.cardsBtns}>
-            <button
-              type="button"
-              className={`tcol ${styles.cardsAdd}`}
-              onClick={() => addPartida(chapter.id, g.sub?.id ?? null)}
-            >
-              <Icon name="plus" size={15} /> Añadir partida{g.sub ? ` a ${g.sub.code}` : ''}
-            </button>
-            {hasClip && (
-              <button
-                type="button"
-                title="Pegar la partida copiada aquí"
-                className={`tcol tap-target ${styles.cardsPaste}`}
-                onClick={() => paste({ chId: chapter.id, subId: g.sub?.id ?? null })}
+    <div className={styles.filas}>
+      {groups.map((g, gi) => {
+        const subId = g.sub?.id ?? null;
+        // Fila de texto «Añadir partida»: en el grupo sin cabecera (no tiene
+        // «+») y al final de la lista.
+        const addRow = !g.sub || gi === groups.length - 1;
+        return (
+          <Fragment key={g.sub?.id ?? `orphan-${gi}`}>
+            {g.sub && (
+              <div
+                className={styles.filasSubHead}
+                style={{ paddingLeft: `calc(var(--gutter-compact) + ${(g.depth - 1) * 14}px)` }}
               >
-                <Icon name="paste" size={15} /> Pegar
-              </button>
+                <span className={`mono ${styles.filasSubCode}`}>{g.sub.code}</span>
+                <span className={styles.filasSubTitle}>{g.sub.title}</span>
+                <span className={`mono ${styles.filasSubImporte}`}>{fmtNum(toEur(rollups[gi] ?? 0))}</span>
+                <button
+                  type="button"
+                  className={`tcol tap-target ${styles.filasSubAdd}`}
+                  aria-label={`Añadir partida a ${g.sub.code}`}
+                  title={`Añadir partida a ${g.sub.code}`}
+                  onClick={() => addPartida(chapter.id, subId)}
+                >
+                  <Icon name="plus" size={15} />
+                </button>
+              </div>
             )}
-          </div>
-        </Fragment>
-      ))}
+            {/* En táctil no hay arrastre HTML5: reordenar va por «Subir/Bajar» del
+                menú ⋮, que necesita saber si hay vecino arriba/abajo en el grupo. */}
+            {g.items.map((p, i) => (
+              <PartidaCard
+                key={p.id}
+                p={p}
+                chapterId={chapter.id}
+                canUp={i > 0}
+                canDown={i < g.items.length - 1}
+              />
+            ))}
+            {(addRow || hasClip) && (
+              <div className={styles.filasBtns}>
+                {addRow && (
+                  <button
+                    type="button"
+                    className={`tcol add-partida ${styles.addBtn}`}
+                    onClick={() => addPartida(chapter.id, subId)}
+                  >
+                    <Icon name="plus" size={13} /> Añadir partida{g.sub ? ` a ${g.sub.code}` : ''}
+                  </button>
+                )}
+                {hasClip && (
+                  <button
+                    type="button"
+                    title="Pegar la partida copiada aquí"
+                    className={`tcol ${styles.pasteBtn}`}
+                    onClick={() => paste({ chId: chapter.id, subId })}
+                  >
+                    <Icon name="paste" size={13} /> Pegar{g.sub ? ` en ${g.sub.code}` : ' aquí'}
+                  </button>
+                )}
+              </div>
+            )}
+          </Fragment>
+        );
+      })}
     </div>
   );
 }

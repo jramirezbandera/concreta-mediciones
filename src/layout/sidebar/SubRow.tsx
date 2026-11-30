@@ -1,5 +1,5 @@
 /* ---------- Fila de subcapítulo (a cualquier profundidad) ------------------ */
-import { useCallback, useState } from 'react';
+import { useCallback } from 'react';
 import { Icon } from '../../components';
 import type { Chapter, SubChapter } from '../../core/types';
 import { useReorderSource, useReorderTarget, type ReorderDrag } from '../../hooks/useReorderDrag';
@@ -46,7 +46,6 @@ export function SubRow({
   drop?: DropHandlers;
 }) {
   const on = active === sub.id;
-  const [menuOpen, setMenuOpen] = useState(false);
   const dropProps = drop?.bind(sub.id, chId, sub.id);
   const hasChildren = !!sub.children?.length;
 
@@ -105,18 +104,6 @@ export function SubRow({
           <span className={`mono ${styles.subCode}`}>{sub.code}</span>
           <span className={styles.subTitle}>{sub.title}</span>
         </button>
-        <button
-          type="button"
-          aria-label="Acciones del subcapítulo"
-          aria-haspopup="menu"
-          aria-expanded={menuOpen}
-          className={`tcol ${styles.subAct} ${styles.overRow} ${menuOpen ? styles.open : ''}`}
-          onClick={() => setMenuOpen((o) => !o)}
-        >
-          <Icon name="dots" size={13} />
-        </button>
-      </div>
-      {menuOpen && (
         <SubMenu
           sub={sub}
           chId={chId}
@@ -125,9 +112,8 @@ export function SubRow({
           nav={nav}
           onAddChild={onAddChild}
           onDelete={onDelete}
-          onClose={() => setMenuOpen(false)}
         />
-      )}
+      </div>
     </div>
   );
 }

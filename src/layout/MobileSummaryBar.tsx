@@ -6,15 +6,16 @@ export interface MobileSummaryBarProps {
   /** PEM y Total (con IVA) en céntimos enteros, mismos valores que los selectores. */
   pem: Cents;
   total: Cents;
-  /** Abre el drawer (donde viven la tarjeta Resumen y el coeficiente K / Ajusta). */
+  /** Abre la hoja de totales (el desglose, con el coeficiente K y «Ajusta»). */
   onOpen: () => void;
 }
 
 /**
  * Franja de resumen en móvil (encima del BottomTabBar): mantiene SIEMPRE visible
  * el número más importante de la app —PEM y Total—, que en móvil desaparecía al
- * sustituir la StatusBar por la barra de pestañas. Al tocarla abre el drawer,
- * donde está la tarjeta Resumen completa con el coeficiente K y "Ajusta".
+ * sustituir la StatusBar por la barra de pestañas. Al tocarla abre la hoja de
+ * totales, con el desglose, el coeficiente K y «Ajusta» (el cajón de capítulos
+ * ya no los repite).
  */
 export function MobileSummaryBar({ pem, total, onOpen }: MobileSummaryBarProps) {
   return (

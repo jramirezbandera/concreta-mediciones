@@ -86,7 +86,10 @@ describe('PresupuestoView (F2.1 lectura + F2.2 detalle)', () => {
   it('el menú ⋮ mueve la partida a otro capítulo (F2.4)', () => {
     render(<PresupuestoView compact={false} />);
     fireEvent.click(screen.getAllByTitle('Más acciones')[0]!); // menú de p111
-    fireEvent.click(screen.getByText('Cimentación')); // capítulo 02
+    // Los destinos no van en el menú: «Mover a…» abre un segundo nivel.
+    expect(screen.queryByRole('menuitem', { name: /Cimentación/ })).toBeNull();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Mover a…' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: /Cimentación/ })); // capítulo 02
     const s = useObraStore.getState();
     expect(s.partidas['01']!.some((p) => p.id === 'p111')).toBe(false);
     expect(s.partidas['02']!.some((p) => p.id === 'p111')).toBe(true);

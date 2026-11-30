@@ -15,6 +15,7 @@ import {
 import { useTheme } from '../../hooks/useTheme';
 import { useTweaks } from '../../hooks/useTweaks';
 import { abrirEjemploPlanos } from '../planos/ejemplo';
+import { Primitivas } from './Primitivas';
 import styles from './Sandbox.module.css';
 
 const ACCENTS = ['#38bdf8', '#0284c7', '#0d9488', '#7c3aed', '#ea580c'];
@@ -110,6 +111,8 @@ export function Sandbox({ onBack }: { onBack: () => void }) {
             </GhostBtn>
           </Cell>
         </Section>
+        <Primitivas />
+
         <Section title="Badges de recurso">
           <Badge type="MO" />
           <Badge type="MQ" />

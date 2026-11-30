@@ -115,7 +115,7 @@ describe('selección de líneas', () => {
     expect(check(a!)).toHaveAttribute('aria-checked', 'true');
     expect(bar()).not.toBeNull();
 
-    fireEvent.click(screen.getByRole('button', { name: /^Descripción/ }));
+    fireEvent.click(screen.getByRole('tab', { name: /^Descripción/ }));
     rerender(<Harness />);
     expect(screen.getByLabelText('Descripción de la partida')).toBeInTheDocument();
   });
@@ -174,11 +174,13 @@ describe('copiar y pegar con botones', () => {
     expect(within(tb).getByRole('button', { name: 'Copiar' })).toBeInTheDocument();
     expect(within(tb).queryByRole('button', { name: 'Duplicar' })).toBeNull();
     fireEvent.click(within(tb).getByRole('button', { name: 'Más acciones de las líneas' }));
-    const menu = within(tb).getByRole('menu');
+    // El menú es la primitiva: va en un portal, fuera de la barra.
+    const menu = screen.getByRole('menu', { name: 'Más acciones de las líneas' });
     expect(within(menu).getByRole('menuitem', { name: 'Subir' })).toBeDisabled();
+    expect(within(menu).getByRole('menuitem', { name: 'Eliminar' }).className).toMatch(/danger/);
     fireEvent.click(within(menu).getByRole('menuitem', { name: 'Bajar' }));
     expect(ids('p111')).toEqual([b, a]);
-    expect(within(tb).queryByRole('menu')).toBeNull();
+    expect(screen.queryByRole('menu')).toBeNull();
   });
 
   it('el botón dice tras qué línea pegará cuando hay destino', () => {
@@ -246,7 +248,7 @@ describe('teclado: copiar, pegar, duplicar', () => {
     open('p111');
     act(() => void copyLines('p112', [ids('p112')[0]!])); // «Pozos de zapatas aisladas»
     sys.copy(document.body);
-    fireEvent.click(screen.getByRole('button', { name: /^Descripción/ }));
+    fireEvent.click(screen.getByRole('tab', { name: /^Descripción/ }));
     act(() => (document.activeElement as HTMLElement | null)?.blur());
     sys.paste(document.body);
     expect(P('p111').med.at(-1)!.comment).toBe('Pozos de zapatas aisladas');

@@ -1,14 +1,9 @@
-.wrap {
-  position: relative;
-  display: inline-flex;
-}
-
 .trigger {
   display: inline-flex;
   align-items: center;
   gap: var(--sp-4);
   padding: var(--sp-2) var(--sp-4) var(--sp-2) var(--sp-6);
-  border-radius: 5px;
+  border-radius: var(--radius-md);
   border: 0;
   background: transparent;
   cursor: pointer;
@@ -25,63 +20,9 @@
   font-style: italic;
 }
 
-/* fixed: los contenedores de tabla llevan overflow hidden/auto y recortarían
-   un popover absoluto; la posición se calcula desde el rect del trigger. */
-.popover {
-  position: fixed;
-  width: 188px;
-  z-index: 400;
-  padding: 5px;
-  border-radius: 9px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-main);
-  box-shadow: var(--shadow-float);
-}
-
-.option {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: var(--sp-8);
-  padding: var(--sp-6) 9px;
-  border-radius: 6px;
-  border: 0;
-  cursor: pointer;
-  background: transparent;
-  text-align: left;
-  font-family: inherit;
-}
-.option:not(.on):hover {
-  background: var(--bg-elevated);
-}
-.option.on {
-  background: var(--accent-soft);
-}
-.optUd {
-  font-size: var(--fs-table);
-  font-weight: 600;
-  width: 30px;
-  flex-shrink: 0;
-  color: var(--text-primary);
-}
-.optLabel {
-  flex: 1;
-  font-size: var(--fs-table);
-  color: var(--text-secondary);
-}
-.on .optUd,
-.on .optLabel {
-  color: var(--accent);
-}
-
-.customRow {
-  margin-top: var(--sp-4);
-  padding-top: var(--sp-6);
-  border-top: 1px solid var(--border-sub);
-}
 .customInput {
   width: 100%;
-  border-radius: 5px;
+  border-radius: var(--radius-md);
   padding: 5px var(--sp-8);
   outline: none;
   font-size: var(--fs-table);

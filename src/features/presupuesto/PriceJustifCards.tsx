@@ -12,13 +12,13 @@ import styles from './Presupuesto.module.css';
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className={styles.medField} style={{ flex: 1, minWidth: 0 }}>
-      <span className={`caps ${styles.medFieldLabel}`}>{label}</span>
+      <span className={styles.medFieldLabel}>{label}</span>
       <div className={styles.medFieldBox}>{children}</div>
     </div>
   );
 }
 
-/** Justificación en tarjetas (modo compacto, <780). Mismo banco compartido. */
+/** Justificación en lista (ancho útil < 640: no cabe la tabla). Mismo banco compartido. */
 export function PriceJustifCards({ p, chapterId }: { p: Partida; chapterId: string }) {
   const recursos = useObraStore((s) => s.recursos);
   const usage = useObraStore(selectRecursoUsage);
@@ -130,12 +130,16 @@ export function PriceJustifCards({ p, chapterId }: { p: Partida; chapterId: stri
         );
       })}
 
-      <button type="button" className={`tcol ${styles.cardsAdd}`} onClick={() => guard.addItem()}>
-        <Icon name="plus" size={15} /> Añadir concepto
+      <button
+        type="button"
+        className={`tcol add-partida ${styles.medAddBtn} ${styles.jCardAdd}`}
+        onClick={() => guard.addItem()}
+      >
+        <Icon name="plus" size={14} /> Añadir concepto
       </button>
 
       <div className={styles.jFootCard}>
-        <span className={`caps ${styles.jFootLabel}`}>Precio descompuesto</span>
+        <span className={styles.jFootLabel}>Precio descompuesto</span>
         <span className={`mono ${styles.jFootVal}`}>{fmtNum(descomp)} €</span>
       </div>
 

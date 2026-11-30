@@ -59,6 +59,8 @@ export const PartidaRow = memo(function PartidaRow({
   chapterId,
   prevId = null,
   nextId = null,
+  dense = false,
+  lista = false,
 }: {
   p: Partida;
   chapterId: string;
@@ -68,6 +70,11 @@ export const PartidaRow = memo(function PartidaRow({
    *  el destino de «soltar debajo de esta fila»; primitivos, no arrays, para no
    *  romper la memoización (T1.1). */
   nextId?: string | null;
+  /** Tabla compacta: el código baja al título, la unidad va con la cantidad y
+   *  no hay barra de peso. Mismas celdas editables, una columna menos. */
+  dense?: boolean;
+  /** El detalle desplegado va en lista (no caben sus tablas interiores). */
+  lista?: boolean;
 }) {
   const { cantidad, importe, origen, descompUnit } = usePartidaRow(p);
   // Señal de origen del precio (descompuesto / a mano / directo), común a la
@@ -110,6 +117,16 @@ export const PartidaRow = memo(function PartidaRow({
     ),
   );
 
+  const udSelect = (
+    <span onClick={stop} className={styles.udWrap}>
+      <UdSelect
+        value={p.ud}
+        ariaLabel="Unidad de medida de la partida"
+        onCommit={(v) => editPartidaField(chapterId, p.id, 'ud', v)}
+      />
+    </span>
+  );
+
   return (
     <>
       <tr
@@ -135,9 +152,11 @@ export const PartidaRow = memo(function PartidaRow({
             </span>
             {/* Botón real para desplegar: la fila entera sigue siendo clicable,
                 pero con teclado y lector de pantalla solo se llegaba por aquí. */}
+            {/* En la tabla compacta no hay sitio para el chevron: el propio
+                número es el botón (como en las filas de dos líneas). */}
             <button
               type="button"
-              className={`tap-target ${styles.chevBtn}`}
+              className={`tap-target ${styles.chevBtn} ${dense ? `mono ${styles.pos}` : ''}`}
               aria-expanded={open}
               aria-label={`${open ? 'Contraer' : 'Desplegar'} partida ${p.pos}`}
               onClick={(e) => {
@@ -145,16 +164,22 @@ export const PartidaRow = memo(function PartidaRow({
                 togglePartida(p.id);
               }}
             >
-              <Icon
-                name={open ? 'chevronDown' : 'chevron'}
-                size={13}
-                className={`${styles.chevIcon} ${open ? styles.open : ''}`}
-              />
+              {dense ? (
+                p.pos
+              ) : (
+                <Icon
+                  name={open ? 'chevronDown' : 'chevron'}
+                  size={13}
+                  className={`${styles.chevIcon} ${open ? styles.open : ''}`}
+                />
+              )}
             </button>
-            <div className={styles.numInner}>
-              <div className={`mono ${styles.pos}`}>{p.pos}</div>
-              <div className={`mono ${styles.code}`}>{p.code}</div>
-            </div>
+            {!dense && (
+              <div className={styles.numInner}>
+                <div className={`mono ${styles.pos}`}>{p.pos}</div>
+                <div className={`mono ${styles.code}`}>{p.code}</div>
+              </div>
+            )}
           </div>
         </td>
         <td className={styles.cDesc}>
@@ -175,34 +200,30 @@ export const PartidaRow = memo(function PartidaRow({
             {conEstudio && p.rcd && <RcdChip estado={necesitaRevisionRcd(p.rcd, p) ? 'revisar' : p.rcd.estado} />}
             {conPlan && p.pcc && <PccChip estado={necesitaRevision(p.pcc, p) ? 'revisar' : p.pcc.estado} />}
           </div>
+          {dense && <div className={`mono ${styles.code}`}>{p.code}</div>}
         </td>
-        <td className={`mono ${styles.cUd}`}>
-          <span onClick={stop}>
-            <UdSelect
-              value={p.ud}
-              ariaLabel="Unidad de medida de la partida"
-              onCommit={(v) => editPartidaField(chapterId, p.id, 'ud', v)}
-            />
-          </span>
-        </td>
+        {!dense && <td className={`mono ${styles.cUd}`}>{udSelect}</td>}
         <td
           className={`mono ${styles.cQty}`}
           data-editfield={sinMedicion ? '' : undefined}
           data-col={sinMedicion ? 0 : undefined}
           title={sinMedicion ? 'Cantidad fija (sin líneas de medición)' : undefined}
         >
-          {sinMedicion ? (
-            <span onClick={stop}>
-              <EditableNum
-                value={cantidad}
-                dec={2}
-                ariaLabel="Cantidad de la partida (sin medición)"
-                onCommit={(v) => setCantidad(chapterId, p.id, v)}
-              />
-            </span>
-          ) : (
-            <span className={styles.qtyNum}>{fmtNum(cantidad)}</span>
-          )}
+          <span className={dense ? styles.qtyUd : undefined}>
+            {sinMedicion ? (
+              <span onClick={stop} className={styles.qtyEdit}>
+                <EditableNum
+                  value={cantidad}
+                  dec={2}
+                  ariaLabel="Cantidad de la partida (sin medición)"
+                  onCommit={(v) => setCantidad(chapterId, p.id, v)}
+                />
+              </span>
+            ) : (
+              <span className={styles.qtyNum}>{fmtNum(cantidad)}</span>
+            )}
+            {dense && udSelect}
+          </span>
         </td>
         <td className={styles.priceCellEdit} data-editfield="" data-col={1} title={precio.title}>
           {precio.dot && <span className={styles.overrideDot} aria-hidden="true" />}
@@ -219,7 +240,7 @@ export const PartidaRow = memo(function PartidaRow({
         </td>
         <td className={styles.cImporte}>
           <div className={`mono ${styles.importeNum}`}>{fmtNum(toEur(importe))}</div>
-          <WeightBar importe={importe} />
+          {!dense && <WeightBar importe={importe} />}
         </td>
         <td className={styles.cMenu} onClick={stop}>
           <PartidaMenu p={p} chapterId={chapterId} canUp={!!prevId} canDown={!!nextId} />
@@ -227,8 +248,8 @@ export const PartidaRow = memo(function PartidaRow({
       </tr>
       {open && (
         <tr>
-          <td colSpan={7} className={styles.detailCell}>
-            <DetailPanel p={p} chapterId={chapterId} />
+          <td colSpan={dense ? 6 : 7} className={styles.detailCell}>
+            <DetailPanel p={p} chapterId={chapterId} compact={lista} />
           </td>
         </tr>
       )}

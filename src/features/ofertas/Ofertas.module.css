@@ -132,7 +132,7 @@
   padding: var(--sp-4) var(--sp-6);
   margin-left: calc(-1 * var(--sp-6));
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--text-primary);
   font: inherit;
@@ -153,7 +153,7 @@
   display: inline-flex;
   padding: var(--sp-6);
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--text-secondary);
   cursor: pointer;

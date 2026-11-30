@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, type RefObject } from 'react';
-import { EditableText, Icon } from '../../components';
+import { EditableText, Icon, Tabs, type TabItem } from '../../components';
 import { medTotal } from '../../core/medicion';
 import { medColumnas, medFormaDe, medFormaDef } from '../../core/medForma';
 import { fmtNum } from '../../core/money';
@@ -11,7 +11,7 @@ import { useMedGridTab } from '../../hooks/useMedGridTab';
 import { useMedLineKeys } from '../../hooks/useMedLineKeys';
 import { useClipboardStore, useObraStore } from '../../store';
 import { cancelCut, discardBlankLine, pasteAnchor, pasteLines } from '../../store/medLineOps';
-import { selectionOf, useMedUiStore } from '../../store/medUiStore';
+import { selectionOf, useMedUiStore, type DetailTab } from '../../store/medUiStore';
 import { FUERA_TITLE } from './format';
 import { MedCards } from './MedCards';
 import { MedFormaSelect } from './MedFormaSelect';
@@ -35,7 +35,7 @@ function Cantidad({ p }: { p: Partida }) {
   const fija = med.length === 0 && (p.cantidad ?? 0) > 0;
   return (
     <div className={styles.detailQty}>
-      <span className={`caps ${styles.detailQtyLabel}`}>{fija ? 'Cantidad fija' : 'Cantidad total'}</span>
+      <span className={styles.detailQtyLabel}>{fija ? 'Cantidad fija' : 'Cantidad total'}</span>
       <span className={`mono ${styles.detailQtyVal}`}>{fmtNum(fija ? p.cantidad : medTotal(med))}</span>
       <span className={styles.detailQtyUd}>{p.ud}</span>
     </div>
@@ -158,11 +158,12 @@ function usePendingFocus(
 }
 
 /**
- * Panel de detalle de una partida: toggle segmentado Medición / Descripción /
+ * Panel de detalle de una partida: pestañas Medición / Descripción /
  * Justificación del precio. La Medición edita líneas (uds·largo·ancho·alto →
  * parcial) y el total alimenta la cantidad de la partida en vivo; la forma de
  * medir decide qué columnas se ven y cómo se llaman (`core/medForma`). En modo
- * `compact` (<780, F2.5) la medición y la justificación pasan a tarjetas.
+ * `compact` (ancho útil < 640: no caben las tablas interiores) la medición y la
+ * justificación pasan a lista, sin caja propia.
  *
  * Las líneas se reordenan (asa, Alt+↑/↓, barra), se seleccionan (casilla,
  * Shift+click, Shift+Espacio, Shift+↑/↓) y se copian, pegan, duplican o borran
@@ -216,53 +217,31 @@ export function DetailPanel({
     ? `Sin líneas de medición. Añade la primera para calcular la cantidad${clipN ? ' o pega las copiadas' : ''}.`
     : `Sin líneas de medición. Añade la primera para calcular la cantidad${clipN ? ' o pega las copiadas' : ''}; luego encadena celdas con Tab y baja con Enter.`;
 
+  // Pestañas de subrayado (primitiva `Tabs`): sin la caja segmentada de antes.
+  const tabs: TabItem<DetailTab>[] = [
+    { id: 'medicion', label: 'Medición', count: med.length },
+    { id: 'descripcion', label: 'Descripción' },
+    {
+      id: 'justif',
+      // En estrecho, «del precio» no cabe junto a las demás.
+      label: compact ? 'Justificación' : 'Justificación del precio',
+      count: p.items.length > 0 ? p.items.length : undefined,
+    },
+    ...(conEstudio ? [{ id: 'residuos' as const, label: 'Residuos' }] : []),
+    ...(conPlan ? [{ id: 'calidad' as const, label: 'Calidad' }] : []),
+  ];
+
   return (
     <div className={`${styles.detail} ${compact ? styles.compact : ''}`}>
       <div className={styles.detailBar}>
-        <div className={styles.seg}>
-          <button
-            type="button"
-            className={`tcol ${styles.segBtn} ${tab === 'medicion' ? styles.on : ''}`}
-            onClick={() => setTab('medicion')}
-          >
-            Medición
-            <span className={`mono ${styles.segCount}`}>{med.length}</span>
-          </button>
-          <button
-            type="button"
-            className={`tcol ${styles.segBtn} ${tab === 'descripcion' ? styles.on : ''}`}
-            onClick={() => setTab('descripcion')}
-          >
-            Descripción
-          </button>
-          <button
-            type="button"
-            className={`tcol ${styles.segBtn} ${tab === 'justif' ? styles.on : ''}`}
-            onClick={() => setTab('justif')}
-          >
-            {/* En móvil, «del precio» partía la pestaña en dos líneas. */}
-            {compact ? 'Justificación' : 'Justificación del precio'}
-            {p.items.length > 0 && <span className={`mono ${styles.segCount}`}>{p.items.length}</span>}
-          </button>
-          {conEstudio && (
-            <button
-              type="button"
-              className={`tcol ${styles.segBtn} ${tab === 'residuos' ? styles.on : ''}`}
-              onClick={() => setTab('residuos')}
-            >
-              Residuos
-            </button>
-          )}
-          {conPlan && (
-            <button
-              type="button"
-              className={`tcol ${styles.segBtn} ${tab === 'calidad' ? styles.on : ''}`}
-              onClick={() => setTab('calidad')}
-            >
-              Calidad
-            </button>
-          )}
-        </div>
+        <Tabs
+          ariaLabel="Detalle de la partida"
+          size={compact ? 'md' : 'sm'}
+          className={styles.detailTabs}
+          items={tabs}
+          value={tab}
+          onChange={setTab}
+        />
         {!compact && (tab === 'medicion' ? formaSelect : <Cantidad p={p} />)}
       </div>
 

@@ -6,7 +6,7 @@
   margin-left: var(--sp-4);
   padding: 2px 7px;
   border: 1px solid var(--border-sub);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: transparent;
   color: var(--text-secondary);
   font-size: var(--fs-caption);

@@ -1,5 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Icon, type IconName } from '../../components';
+import { Icon, Menu, type IconName } from '../../components';
 import { lineParcial } from '../../core/medicion';
 import { fmtNum, round2 } from '../../core/money';
 import type { Partida } from '../../core/types';
@@ -41,82 +40,6 @@ function BarBtn({
     >
       <Icon name={icon} size={14} />
       {!iconOnly && <span>{label}</span>}
-    </button>
-  );
-}
-
-/** Menú «Más» de la barra en compacto (Cortar, Duplicar, Subir, Bajar · Eliminar). */
-function MoreMenu({ children }: { children: (close: () => void) => ReactNode }) {
-  const [open, setOpen] = useState(false);
-  const wrap = useRef<HTMLDivElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: PointerEvent) => {
-      if (!wrap.current?.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener('pointerdown', onDown);
-    return () => document.removeEventListener('pointerdown', onDown);
-  }, [open]);
-
-  const close = () => {
-    setOpen(false);
-    trigger.current?.focus();
-  };
-  return (
-    <div ref={wrap} className={styles.medBarMore}>
-      <button
-        ref={trigger}
-        type="button"
-        className={`tcol ${styles.medBarBtn} ${styles.medBarIcon}`}
-        aria-label="Más acciones de las líneas"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
-      >
-        <Icon name="dots" size={16} />
-      </button>
-      {open && (
-        <div
-          role="menu"
-          className={styles.medBarMenu}
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') {
-              e.stopPropagation();
-              close();
-            }
-          }}
-        >
-          {children(close)}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function MenuItem({
-  icon,
-  label,
-  onClick,
-  disabled = false,
-  danger = false,
-}: {
-  icon: IconName;
-  label: string;
-  onClick: () => void;
-  disabled?: boolean;
-  danger?: boolean;
-}) {
-  return (
-    <button
-      type="button"
-      role="menuitem"
-      className={`${styles.medBarMenuItem} ${danger ? styles.medBarDanger : ''}`}
-      disabled={disabled}
-      onClick={onClick}
-    >
-      <Icon name={icon} size={14} /> {label}
     </button>
   );
 }
@@ -167,24 +90,28 @@ export function MedSelectionBar({ p, compact }: { p: Partida; compact: boolean }
         {compact ? (
           <>
             <BarBtn icon="copy" label="Copiar" onClick={copy} iconOnly />
-            <MoreMenu>
-              {(close) => {
-                const then = (fn: () => void) => () => {
-                  close();
-                  fn();
-                };
-                return (
-                  <>
-                    <MenuItem icon="scissors" label="Cortar" onClick={then(cut)} />
-                    <MenuItem icon="duplicate" label="Duplicar" onClick={then(dup)} />
-                    <MenuItem icon="arrowUp" label="Subir" disabled={!canUp} onClick={then(up)} />
-                    <MenuItem icon="arrowDown" label="Bajar" disabled={!canDown} onClick={then(down)} />
-                    <div className={styles.medBarMenuSep} role="separator" />
-                    <MenuItem icon="trash" label="Eliminar" danger onClick={then(del)} />
-                  </>
-                );
-              }}
-            </MoreMenu>
+            <Menu
+              label="Más acciones de las líneas"
+              align="end"
+              items={[
+                { id: 'cortar', label: 'Cortar', icon: 'scissors', onSelect: cut },
+                { id: 'duplicar', label: 'Duplicar', icon: 'duplicate', onSelect: dup },
+                { id: 'subir', label: 'Subir', icon: 'arrowUp', disabled: !canUp, onSelect: up },
+                { id: 'bajar', label: 'Bajar', icon: 'arrowDown', disabled: !canDown, onSelect: down },
+                { type: 'separator' },
+                { id: 'eliminar', label: 'Eliminar', icon: 'trash', danger: true, onSelect: del },
+              ]}
+              trigger={({ props }) => (
+                <button
+                  type="button"
+                  {...props}
+                  className={`tcol ${styles.medBarBtn} ${styles.medBarIcon}`}
+                  aria-label="Más acciones de las líneas"
+                >
+                  <Icon name="dots" size={16} />
+                </button>
+              )}
+            />
           </>
         ) : (
           <>

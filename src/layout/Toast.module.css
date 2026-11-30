@@ -57,7 +57,7 @@
   font-weight: 600;
   cursor: pointer;
   padding: var(--sp-2) var(--sp-6);
-  border-radius: 5px;
+  border-radius: var(--radius-md);
   white-space: nowrap;
 }
 .action:hover {

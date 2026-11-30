@@ -1,67 +1,14 @@
-.wrap {
-  position: relative;
-  display: inline-flex;
-}
-
+/* El desplegable es de la primitiva `Menu`; aquí solo queda el botón. */
 .trigger {
   display: inline-flex;
   align-items: center;
   gap: 3px;
   padding: 1px 5px 1px var(--sp-6);
-  border-radius: 5px;
+  border-radius: var(--radius-md);
   border: 1px solid var(--border-main);
   cursor: pointer;
   font-family: inherit;
   font-size: var(--fs-table);
   font-weight: 500;
   color: var(--text-secondary);
-}
-
-.popover {
-  position: absolute;
-  top: 26px;
-  width: 196px;
-  z-index: 400;
-  padding: 5px;
-  border-radius: 9px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-main);
-  box-shadow: var(--shadow-float);
-}
-
-.option {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: var(--sp-8);
-  padding: 7px 9px;
-  border-radius: 6px;
-  border: 0;
-  cursor: pointer;
-  background: transparent;
-  text-align: left;
-  font-family: inherit;
-}
-.option:not(.on):hover {
-  background: var(--bg-elevated);
-}
-.option.on {
-  background: var(--accent-soft);
-}
-
-.optPct {
-  font-size: var(--fs-table);
-  font-weight: 600;
-  width: 34px;
-  flex-shrink: 0;
-  color: var(--text-primary);
-}
-.optLabel {
-  flex: 1;
-  font-size: var(--fs-table);
-  color: var(--text-secondary);
-}
-.on .optPct,
-.on .optLabel {
-  color: var(--accent);
 }

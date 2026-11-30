@@ -24,12 +24,136 @@ Marca **Concreta** (mismo sistema que "Concreta FEM3D"). Tema **oscuro por defec
 
 ## Escala y forma
 - Tipografía: H1 23–25/600 (−0.02em) · `.sec-head` 10/600 caps (ls .11em) · cuerpo 12.5–13 · tabla 12–13 · badges 9.5–11 · barra estado 11 mono. `.caps` = uppercase + ls .09em.
-- Radios: botones/inputs 6 · chips 4–5 · tarjetas/paneles 9–12 · píldoras 20 · iconos 6–8.
+- Radios, alturas de control y capas: por token, ver «Tokens de forma y capa» más abajo.
 - Sombras: `--shadow-panel` (sutil) · `--shadow-float` (popovers/modales/drawer).
 - Margen lateral en compacto (móvil / tarjetas): `--gutter-compact` = 16px, único para cabeceras, bandas, listas de tarjetas, franjas y hojas. El TopBar móvil usa 14px a la izquierda porque el dibujo del ☰ (con su aire) ya cae en la línea de 16.
-- Alturas fijas: TopBar 48 · StatusBar 24 · BottomTabBar 54 · botones 30–34 · inputs 34 · icon-btn 30 · Sidebar 286 · panel Referencia 320–640.
+- Alturas fijas del marco: TopBar 48 · StatusBar 24 · BottomTabBar 54 · Sidebar 286 · panel Referencia 320–640. Las de los controles van por token (abajo); quedan sin migrar botones de 30 y 34, campos de 34 y el `icon-btn` de 30.
 - Transiciones: `.t150` 150ms ease-in-out · `.tcol` 150ms. Entrada `cubic-bezier(.22,1,.36,1)`.
 - `.dot-grid`: `radial-gradient(circle, var(--dot) 1px, transparent 1px)` size 24px. Firma visual de Concreta.
+
+## Tokens de forma y capa (auditoría de UI, fase 1)
+
+Viven en `src/styles/tokens.css`. Todo valor nuevo de radio, altura de control o `z-index` sale de aquí; un número suelto en una hoja es un fallo de revisión.
+
+### Radios
+
+| Token | Valor | Para qué |
+|---|---|---|
+| `--radius-sm` | 4 px | Distintivos, etiquetas, casillas, el segmento elegido de un `Segmented` |
+| `--radius-md` | 6 px | Controles: botones, campos, filas de menú, botones de icono |
+| `--radius-lg` | 10 px | Contenedores: desplegables, paneles, tarjetas, hojas |
+| `--radius-pill` | 999 px | Solo estados y filtros (y barras de progreso). Una acción nunca es una píldora |
+
+### Alturas de control
+
+| Token | Valor | Para qué |
+|---|---|---|
+| `--control-sm` | 28 px | Denso: dentro de tablas y barras de herramientas |
+| `--control-md` | 32 px | Por defecto: botones, campos, filas de menú con ratón |
+| `--control-touch` | 44 px | Mínimo con dedo (`pointer: coarse`) y filas de la hoja inferior |
+
+Un control que no puede crecer con dedo (un botón `sm` en una fila densa, una casilla) amplía solo su área táctil a 44 px (`.tap-target`), no su tamaño.
+
+### Capas (`z-index`)
+
+Cada nivel tapa a los anteriores. Dentro de un nivel manda el orden del DOM: no se suman unidades para ganar a un vecino.
+
+| Token | Valor | Para qué |
+|---|---|---|
+| `--z-raised` | 1 | Un elemento sobre sus vecinos dentro de su bloque (fila arrastrada, barra pegada dentro de un panel) |
+| `--z-sticky` | 20 | Cabeceras y barras pegadas al desplazar |
+| `--z-drawer` | 60 | Cajón lateral y su velo |
+| `--z-popover` | 400 | Desplegables, menús, listas de opciones |
+| `--z-sheet` | 450 | Hoja inferior y su velo |
+| `--z-modal` | 500 | Diálogos |
+| `--z-toast` | 600 | Avisos: siempre encima, también de un diálogo |
+
+Los desplegables y la hoja van en un portal a `<body>` (`Menu`, `Sheet`): así el token vale en toda la página y no solo dentro del contexto de apilamiento de quien los abre.
+
+## Primitivas
+
+En `src/components/`, con su muestra en el Sandbox (`#sandbox`). Antes de pintar un botón, un menú o unas pestañas en una hoja propia, se usa la primitiva; si no llega, se amplía la primitiva.
+
+| Primitiva | Qué es | Variantes |
+|---|---|---|
+| `Button` | El botón de la app | `primary` (la acción del bloque, una sola), `secondary` (por defecto), `text` (poco peso, en línea) · tamaños `md` 32 y `sm` 28 · `danger` · solo icono (con `aria-label`) |
+| `Menu` | Desplegable anclado con ratón; hoja inferior en móvil (< 760 px) y en tablet con dedo | `kind="menu"` (acciones) o `"listbox"` (elegir un valor) · grupos, separadores, segundo nivel, segunda línea, conmutadores |
+| `Popover` | Panel flotante de contenido libre (un texto y sus botones), con el marco y el cierre de `Menu` | — |
+| `MenuList` | La lista de un menú sin el marco flotante, para un panel que ya tiene el suyo | — |
+| `Sheet` | Hoja inferior de contenido libre | con título o con `ariaLabel`, con pie |
+| `Tabs` | Pestañas de subrayado: cambian de vista o de sección | `md`, `sm` · contador, icono |
+| `Segmented` | Control segmentado: alterna un modo entre dos o tres opciones | `md`, `sm` |
+
+No hay más estilos de pestaña que esos dos. Las píldoras con icono, con contador o con relleno azul que quedan se migran a uno u otro.
+
+### Lo que resuelve `Menu` (y ningún menú vuelve a resolver por su cuenta)
+
+- **Cierre:** Escape (antes que el diálogo que lo contenga, que se queda abierto), clic fuera, desplazar o redimensionar la página, Tab, y abrir otro menú: solo hay uno abierto.
+- **Foco:** al abrir va a la opción elegida o a la primera; al cerrar con teclado o al elegir vuelve al botón. Con clic fuera se queda donde se ha hecho clic.
+- **Teclado:** ↑/↓ con vuelta, Inicio/Fin, → entra en el segundo nivel y ← vuelve, una letra salta a la fila que empieza por ella.
+- **Aspecto:** redonda de 13 px; filas de 32 px con ratón y 44 con dedo (y siempre en la hoja); rótulos de grupo en minúscula a 11 px. Una entrada puede llevar segunda línea (`detail`), código en columna inicial (`code`), marca propia (`lead`), sangría (`indent`) y dato a la derecha (`hint`).
+- **Sitio:** portal bajo `<body>` con posición fija; si no cabe debajo sale encima, y se recoloca si cambia de tamaño (al entrar en un segundo nivel). Abierto desde un diálogo va en la capa del diálogo, por encima de él.
+- **Hoja inferior:** por debajo de 760 px de ventana siempre; entre 760 y 1023 solo con dedo (`pointer: coarse` sin hover). Una ventana de escritorio estrechada, con ratón, conserva el desplegable.
+- **Marca:** `selected` (una opción entre varias: la obra activa, la vista, la unidad) y `checked` (un conmutador: un panel abierto) llevan el visto azul. Nada más es azul.
+- **Lo largo va en un segundo nivel:** un árbol de destinos («Mover a…») o una lista de cosas que borrar («Borrar una obra…») no se meten en el menú; son una entrada `submenu`. Lo irreversible pide además confirmación en un diálogo.
+- **Orden de las entradas:** navegar, hacer, ajustar; lo destructivo al final, tras un separador.
+
+## Reglas de uso
+
+### El azul de acento
+
+El acento dice «esto está elegido» o «esta es la acción principal». Si no dice ninguna de las dos cosas, no se usa.
+
+Se usa en:
+
+- La acción principal de una pantalla o de un diálogo: un `Button` `primary` por bloque.
+- La marca de lo elegido: el visto de la opción en un menú, el subrayado de la pestaña activa, la casilla marcada.
+- El foco de teclado (anillo) y el campo en edición (`--ring-accent`).
+- Los enlaces dentro de un texto.
+- El fondo de selección de una fila (`--accent-soft`), y nada más: sin borde lateral ni resplandor.
+
+No se usa en:
+
+- Las entradas de un menú. Todas son neutras; «Copiar partida» no es más importante que «Subir». La elegida lleva el visto azul, no el texto azul.
+- Iconos de adorno, antetítulos, rótulos de sección.
+- Cifras, salvo la que el usuario está editando.
+- Dos acciones del mismo bloque a la vez: si hay dos azules, ninguna es la principal.
+
+El rojo (`--state-danger`) es solo para lo destructivo y para errores. En un menú va al final, tras un separador.
+
+### Mayúsculas
+
+- Solo en dos sitios: las cabeceras de columna de una tabla (`.ctable th`) y el rótulo de sección (`.sec-head`). Con un único espaciado entre letras por estilo.
+- Nunca sobre texto del usuario: un título de capítulo o de subcapítulo se muestra como se escribió.
+- Las etiquetas de campo van en minúscula, 12 px, color secundario.
+- Los rótulos de grupo de un menú, las pestañas y los botones, en minúscula con mayúscula inicial.
+
+### Monoespaciada
+
+- Geist Mono es para cifras (cantidades, precios, importes, porcentajes) y códigos (el número de partida, el código BC3, la unidad en la columna inicial de un menú). Siempre con `tabular-nums`.
+- Las palabras van en redonda, también las que acompañan a una cifra: «8 capítulos», «48 % ejecutado», «metro lineal».
+- En un menú, lo único monoespaciado es el código en columna inicial (`code`).
+- Pesos: 400, 500 y 600. No existe el 700. Los importes de fila a 500; el 600, para totales.
+
+### Tamaños de texto
+
+- Suelo de 11 px (`--fs-caption`) para cualquier texto que se lea. 10 px (`--fs-badge`) solo en distintivos.
+- Sin medios píxeles: los tamaños salen de la escala `--fs-*`.
+
+### Formato de cifras
+
+- Importes con dos decimales, formato español (miles con punto, decimales con coma). Nunca abreviados («26,3k»). Donde no caben los decimales (la fila de un capítulo en la barra lateral), euros enteros: «26.292».
+- «€» solo en totales, no en los importes de fila.
+- Porcentajes con un decimal y espacio antes del signo: «48,0 %».
+- El punto medio «·» separa datos de una misma línea de metadatos. No une instrucciones ni hace de título.
+
+### Niveles de caja
+
+- Un nivel de caja con borde como máximo. Dentro, separadores de 1 px y espacio.
+- Una lista no pone borde y radio a cada elemento: los separa con una línea.
+- Sin bloques de borde discontinuo para «añadir».
+
+> Estas reglas son el criterio para lo nuevo y para las fases 2–7 de `docs/auditoria-ui.md`. El código existente aún no las cumple en todo: quedan mayúsculas y monoespaciada en prosa hasta que pasen sus fases. Los menús ya las cumplen (fase 3), salvo los del visor de planos.
 
 ## Reglas de interacción
 - Edición inline: click sobre valor → input/textarea con anillo accent. Enter confirma, Esc cancela. Números formato español (miles punto, decimales coma).
@@ -37,7 +161,30 @@ Marca **Concreta** (mismo sistema que "Concreta FEM3D"). Tema **oscuro por defec
 - `.no-print` se oculta al imprimir.
 
 ## Breakpoints
-móvil <760 · tablet 760–1023 · desktop ≥1024 · split Referencia ≥1100 · tabla→tarjetas si ancho útil <780. Clases `.hide-lg`(<1320) `.hide-md`(<1180) `.hide-sm`(<1080) `.hide-xs`(<480).
+móvil <760 · tablet 760–1023 · desktop ≥1024 · split Referencia ≥1100. Clases `.hide-lg`(<1320) `.hide-md`(<1180) `.hide-sm`(<1080) `.hide-xs`(<480).
+
+### El marco (auditoría de UI, fase 4)
+
+- **Barra superior.** Izquierda: logo y selector de obra, que se lleva su ancho natural antes que nada. Centro: las cinco vistas (Presupuesto, Resumen, Ofertas, Certificaciones, Anejos). Derecha: deshacer y rehacer, el grupo de paneles (Planos, Referencia, Asistente, con su nombre), el menú «⋯» y «Exportar». En «⋯» va todo lo que no tiene sitio propio: importar partidas, descargar copia (con punto ámbar si toca), datos de la obra, tema y ayuda.
+- **Desbordamiento medido, no por umbrales.** `layout/useNivelBarra.ts` sube escalones mientras el nombre de la obra se corte por debajo de 190 px o algo se salga de la barra: 1) fuera el nombre «Concreta», 2) pestañas con menos relleno, 3) «Exportar» en icono, 4) Planos y Referencia al menú (el asistente queda en icono), 5) deshacer y rehacer al menú, 6) pestañas abreviadas. Se vuelve a medir al cambiar el ancho, la vista, la obra o al cargar la letra. Ningún botón de solo icono sin nombre que se entienda: los que quedan son deshacer, rehacer, el asistente (✦), «⋯» y descargar (Exportar).
+- **Móvil.** Arriba: ☰, logo, obra, asistente y exportar. Abajo: Presupuesto · Certificaciones · Resumen · Más. «Más» es una hoja con el resto (Ofertas, Anejos, paneles, deshacer y rehacer, obra, ajustes) y es la pestaña activa en Ofertas y Anejos: siempre hay una marcada.
+- **Importar obra** no es una vista de primer nivel: se llega desde el selector de obra («Importar obra (.bc3)…») y desde el presupuesto vacío.
+- **Barra lateral** solo en las vistas que van por capítulos (Presupuesto, Resumen, Certificaciones); sin ella tampoco hay ☰. Al pie, los totales en dos líneas (PEM y Total) que se despliegan con K, GG + BI, PEC e IVA. Ese pie no va en el cajón del móvil (allí están en la franja de abajo, que abre la hoja «Totales») ni en la vista Resumen.
+- **Totales, una vez por pantalla.** La barra de estado da PEM y PEC solo cuando no se ven en otro sitio (tablet, vistas sin barra lateral). Va en redonda; las cifras, con `tabular-nums`.
+
+### Disposición de las partidas (por ancho útil, no por ventana)
+
+Presupuesto y Certificaciones miden el ancho de su área (`useElementWidth`) y eligen una de tres disposiciones con `hooks/disposicion.ts`. Con la barra lateral fija, o con Planos, el Asistente o Referencia abiertos, el área es estrecha aunque la ventana sea ancha.
+
+| Disposición | Presupuesto | Certificaciones | Qué es |
+|---|---|---|---|
+| Tabla | ≥ 780 | ≥ 880 | La tabla completa (7 y 8 columnas) |
+| Tabla compacta | 480–779 | 480–879 | Las mismas filas con menos columnas (6 y 5): la unidad va con la cantidad, el código bajo el título, el número hace de botón de desplegar |
+| Filas | < 480 | < 480 | Dos líneas por partida, sin caja, separadas por un filete |
+
+- El detalle de una partida desplegada (medición, justificación) va en tabla desde 640 px útiles y en lista por debajo: sus tablas interiores no caben en menos.
+- En filas no hay tarjetas: ni borde, ni radio, ni sombra por partida. La desplegada lleva solo el fondo de selección.
+- «Añadir partida» es un «+» en la cabecera de cada subcapítulo y una fila de texto al final de la lista.
 
 ## Iconos
 Set tipo lucide (stroke 1.7). En producción: **lucide-react**.

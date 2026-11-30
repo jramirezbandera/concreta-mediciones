@@ -17,4 +17,13 @@ describe('StatusBar', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Ayuda' }));
     expect(onHelp).toHaveBeenCalledTimes(1);
   });
+
+  it('PEM y PEC solo si no están ya a la vista (los totales, una vez por pantalla)', () => {
+    const { unmount } = render(<StatusBar counts={counts} pem={1000} pec={1100} />);
+    expect(screen.getByText('PEM')).toBeInTheDocument();
+    unmount();
+    render(<StatusBar counts={counts} pem={1000} pec={1100} totales={false} />);
+    expect(screen.queryByText('PEM')).toBeNull();
+    expect(screen.getByText('capítulos', { exact: false })).toBeInTheDocument();
+  });
 });

@@ -1,0 +1,92 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-sheet);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: var(--scrim);
+}
+
+.overDialog {
+  z-index: var(--z-modal);
+}
+
+.panel {
+  width: 100%;
+  max-width: 560px;
+  max-height: 82vh;
+  max-height: 82dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-main);
+  border-bottom: 0;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  box-shadow: var(--shadow-float);
+  outline: none;
+  overflow: hidden;
+  /* El gesto de inicio del móvil no debe tapar la última fila. */
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Estado final visible como base; la entrada es solo una mejora y va SIN
+   fill-mode (un transform residual rompe los `position: fixed` de dentro). */
+@media (prefers-reduced-motion: no-preference) {
+  .overlay {
+    animation: sheetVelo 0.18s ease;
+  }
+  .panel {
+    animation: sheetSube 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+@keyframes sheetVelo {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes sheetSube {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+.grabber {
+  flex-shrink: 0;
+  width: 36px;
+  height: 4px;
+  margin: var(--sp-8) auto var(--sp-4);
+  border-radius: var(--radius-pill);
+  background: var(--border-main);
+}
+
+.head {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+  padding: 0 var(--sp-4) var(--sp-4) var(--gutter-compact);
+}
+.title {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-title);
+  font-weight: 600;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.body {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.footer {
+  flex-shrink: 0;
+  display: flex;
+  gap: var(--sp-8);
+  padding: var(--sp-10) var(--gutter-compact);
+  border-top: 1px solid var(--border-main);
+}

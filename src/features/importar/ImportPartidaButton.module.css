@@ -5,7 +5,7 @@
   gap: var(--sp-6);
   height: 30px;
   padding: 0 11px;
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   border: 0;
   cursor: pointer;
   font-family: inherit;

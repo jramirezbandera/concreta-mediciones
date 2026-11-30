@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { Breakpoint } from '../hooks/useBreakpoint';
 import { TopBar } from './TopBar';
+import { disposicionBarra, NIVEL_MAX } from './useNivelBarra';
 
 function bpOf(w: number): Breakpoint {
   return {
@@ -13,7 +14,7 @@ function bpOf(w: number): Breakpoint {
   };
 }
 
-function bar(w: number) {
+function bar(w: number, nivel?: number) {
   return (
     <TopBar
       view="presupuesto"
@@ -23,79 +24,114 @@ function bar(w: number) {
       bp={bpOf(w)}
       onMenu={() => {}}
       obraName="Reforma vivienda C/ Mayor 14"
+      onToggleRef={() => {}}
+      onTogglePlanos={() => {}}
+      onToggleAsistente={() => {}}
+      onExport={() => {}}
+      nivel={nivel}
     />
   );
 }
 
-describe('TopBar (F8.1 — responsive del chrome)', () => {
-  it('en tablet (760–1023) el wordmark cede el sitio a las pestañas (solo logo)', () => {
-    render(bar(768));
-    expect(screen.queryByText('Concreta')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Presupuesto' })).toBeInTheDocument(); // pestañas en el TopBar
+describe('TopBar — marco (auditoría de UI, fase 4)', () => {
+  it('las vistas son cinco: «Importar» ya no es una pestaña', () => {
+    render(bar(1440));
+    const vistas = screen.getByRole('navigation', { name: 'Vistas' });
+    expect(vistas.querySelectorAll('button')).toHaveLength(5);
+    expect(screen.queryByRole('button', { name: 'Importar' })).toBeNull();
   });
 
-  it('en móvil el wordmark vuelve (las pestañas viven en la barra inferior)', () => {
-    render(bar(390));
-    expect(screen.getByText('Concreta')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Presupuesto' })).toBeNull();
-  });
-
-  it('en desktop conviven wordmark y pestañas', () => {
+  it('holgada: marca, paneles con su nombre y «Exportar» con texto', () => {
     render(bar(1440));
     expect(screen.getByText('Concreta')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Presupuesto' })).toBeInTheDocument();
-  });
-
-  it('en escritorio estrecho (<WORDMARK_W) el wordmark se oculta para no pisar las pestañas', () => {
-    // Justo por encima del umbral de tablet el selector de obra + pestañas +
-    // acciones van muy justos; el wordmark cede el sitio hasta que sobra.
-    render(bar(1100));
-    expect(screen.queryByText('Concreta')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Presupuesto' })).toBeInTheDocument();
-    render(bar(1379));
-    expect(screen.queryByText('Concreta')).toBeNull();
-  });
-
-  // E1 de la auditoría de UI: a 1024–1100 la marca se quedaba en 5 px y el
-  // selector de obra se montaba sobre la primera pestaña.
-  it('en escritorio justo (<SNUG_W) las pestañas van con etiqueta corta y nombre accesible completo', () => {
-    render(bar(1100));
-    expect(screen.getByRole('button', { name: 'Certificaciones' })).toHaveTextContent('Certif.');
-  });
-
-  it('desde SNUG_W las pestañas llevan su nombre entero', () => {
-    render(bar(1180));
-    expect(screen.getByRole('button', { name: 'Certificaciones' })).toHaveTextContent('Certificaciones');
-  });
-
-  it('«Exportar» va solo con icono por debajo de TIGHT_W, sin perder el nombre', () => {
-    const { unmount } = render(<TopBarExport w={1240} />);
-    expect(screen.getByRole('button', { name: 'Exportar' })).not.toHaveTextContent('Exportar');
-    unmount();
-    render(<TopBarExport w={1300} />);
+    expect(screen.getByRole('button', { name: 'Planos' })).toHaveTextContent('Planos');
+    expect(screen.getByRole('button', { name: 'Referencia' })).toHaveTextContent('Referencia');
+    expect(screen.getByRole('button', { name: 'Asistente' })).toHaveTextContent('Asistente');
     expect(screen.getByRole('button', { name: 'Exportar' })).toHaveTextContent('Exportar');
+    expect(screen.getByRole('button', { name: 'Más acciones' })).toBeInTheDocument();
   });
 
-  it('el rótulo «Mediciones» solo sale cuando no le quita el sitio a la obra', () => {
-    const { unmount } = render(bar(1440));
-    expect(screen.queryByText('Mediciones')).toBeNull();
-    unmount();
-    render(bar(1700));
-    expect(screen.getByText('Mediciones')).toBeInTheDocument();
+  it('los paneles van juntos y dicen si están abiertos', () => {
+    render(
+      <TopBar
+        view="presupuesto"
+        onView={() => {}}
+        theme="dark"
+        onToggleTheme={() => {}}
+        bp={bpOf(1440)}
+        obraName="Obra"
+        onToggleRef={() => {}}
+        refOpen
+        onToggleAsistente={() => {}}
+      />,
+    );
+    const grupo = screen.getByRole('group', { name: 'Paneles' });
+    expect(grupo).toContainElement(screen.getByRole('button', { name: 'Referencia' }));
+    expect(screen.getByRole('button', { name: 'Referencia' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(screen.getByRole('button', { name: 'Asistente' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+  });
+
+  it('apretada: Planos y Referencia caen al menú, y el asistente queda en icono con su nombre', () => {
+    render(bar(1024, 4));
+    expect(screen.queryByText('Concreta')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Planos' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Referencia' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Asistente' })).not.toHaveTextContent('Asistente');
+    expect(screen.getByRole('button', { name: 'Exportar' })).not.toHaveTextContent('Exportar');
+  });
+
+  it('lo último: pestañas abreviadas, con su nombre accesible completo', () => {
+    render(bar(820, NIVEL_MAX));
+    expect(screen.getByRole('button', { name: 'Certificaciones' })).toHaveTextContent('Certif.');
+    expect(screen.queryByRole('button', { name: 'Deshacer' })).toBeNull();
+  });
+
+  it('sin capítulos (Ofertas, Anejos) no hay botón ☰ en compacto', () => {
+    render(
+      <TopBar
+        view="ofertas"
+        onView={() => {}}
+        theme="dark"
+        onToggleTheme={() => {}}
+        bp={bpOf(820)}
+        obraName="Obra"
+      />,
+    );
+    expect(screen.queryByRole('button', { name: 'Abrir capítulos' })).toBeNull();
+  });
+
+  it('en móvil: ni pestañas ni «⋯» (van abajo); quedan el asistente y «Exportar»', () => {
+    render(bar(390));
+    expect(screen.queryByRole('navigation', { name: 'Vistas' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Más acciones' })).toBeNull();
+    expect(screen.queryByText('Concreta')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Asistente de IA' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Exportar' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Abrir capítulos' })).toBeInTheDocument();
   });
 });
 
-function TopBarExport({ w }: { w: number }) {
-  return (
-    <TopBar
-      view="presupuesto"
-      onView={() => {}}
-      theme="dark"
-      onToggleTheme={() => {}}
-      bp={bpOf(w)}
-      onMenu={() => {}}
-      obraName="Obra"
-      onExport={() => {}}
-    />
-  );
-}
+describe('disposicionBarra — el orden en que se aprieta la barra', () => {
+  it('cada escalón quita una cosa más, y nunca devuelve lo quitado', () => {
+    const claves = Object.keys(disposicionBarra(0)) as (keyof ReturnType<
+      typeof disposicionBarra
+    >)[];
+    const quitado = (n: number) =>
+      claves.filter((k) => (k === 'marca' ? !disposicionBarra(n).marca : disposicionBarra(n)[k]))
+        .length;
+    expect(quitado(0)).toBe(0);
+    for (let n = 1; n <= NIVEL_MAX; n++) expect(quitado(n)).toBe(n);
+  });
+
+  it('el nombre de la app es lo primero que se va, y las abreviaturas lo último', () => {
+    expect(disposicionBarra(1).marca).toBe(false);
+    expect(disposicionBarra(NIVEL_MAX - 1).tabsCortas).toBe(false);
+    expect(disposicionBarra(NIVEL_MAX).tabsCortas).toBe(true);
+  });
+});

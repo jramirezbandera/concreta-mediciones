@@ -1,11 +1,12 @@
-/* Bits compartidos por los subcomponentes del Sidebar (F-05): formateo `{k}` y
+/* Bits compartidos por los subcomponentes del Sidebar (F-05): formateo del importe y
    el contrato de drop de partidas de Referencia (F5.2). Extraído de Sidebar.tsx
    sin cambiar comportamiento. */
 import { fmtNum, toEur, type Cents } from '../../core/money';
 
-/** Importe en céntimos → "12,3k" (millares de euro, 1 decimal). */
-export function k(cents: Cents): string {
-  return `${fmtNum(toEur(cents) / 1000, 1)}k`;
+/** Importe en céntimos → «26.292»: euros enteros, sin «k» ni decimales (que no
+ *  caben en la fila de un capítulo). Nunca «0,0k» (auditoría de UI, 5.3). */
+export function importeCorto(cents: Cents): string {
+  return fmtNum(toEur(cents), 0);
 }
 
 /**

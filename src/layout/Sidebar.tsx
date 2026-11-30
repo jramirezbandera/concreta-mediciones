@@ -13,7 +13,7 @@ import { ALL, selectChapterTotals, selectPem, useObraStore } from '../store';
 import { ChapterCard } from './sidebar/ChapterCard';
 import { ResumenCard } from './sidebar/ResumenCard';
 import { SubRow } from './sidebar/SubRow';
-import { k, type DropHandlers, type SiblingNav } from './sidebar/shared';
+import { importeCorto, type DropHandlers, type SiblingNav } from './sidebar/shared';
 import styles from './Sidebar.module.css';
 
 // El modal «Ajusta» vive ahora en ./sidebar/AjustaModal; se re-exporta para no
@@ -25,6 +25,9 @@ export interface SidebarProps {
   drawer?: boolean;
   /** Se invoca tras seleccionar (cierra el drawer en móvil). */
   onAfterSelect?: () => void;
+  /** Pie con los totales. Fuera en el cajón del móvil (allí están en la franja
+   *  de abajo) y en la vista Resumen (que ya es eso). */
+  resumen?: boolean;
 }
 
 /**
@@ -47,11 +50,11 @@ function visibleContainers(ch: Chapter, expanded: Record<string, boolean>): Flat
 
 /**
  * Sidebar de capítulos (F2.1 + F2.4): "Toda la obra", árbol de capítulos/
- * subcapítulos con importe `{k}` y barra de % PEM, alta inline de capítulos y
- * subcapítulos, papelera con confirmación, y la tarjeta Resumen al pie. Suscrito
+ * subcapítulos con su importe y barra de % PEM, alta inline de capítulos y
+ * subcapítulos, papelera con confirmación, y los totales al pie. Suscrito
  * al store (navegación, despliegue y CRUD estructural).
  */
-export function Sidebar({ drawer = false, onAfterSelect }: SidebarProps) {
+export function Sidebar({ drawer = false, onAfterSelect, resumen = true }: SidebarProps) {
   const view = useObraStore((s) => s.view);
   const active = useObraStore((s) => s.active);
   const expanded = useObraStore((s) => s.expanded);
@@ -178,7 +181,7 @@ export function Sidebar({ drawer = false, onAfterSelect }: SidebarProps) {
             <Icon name="grid" size={14} />
           </span>
           <span className={styles.allLabel}>Toda la obra</span>
-          <span className={`mono ${styles.allK}`}>{k(pem)}</span>
+          <span className={`mono ${styles.allK}`}>{importeCorto(pem)}</span>
         </button>
       </div>
 
@@ -277,9 +280,11 @@ export function Sidebar({ drawer = false, onAfterSelect }: SidebarProps) {
         )}
       </nav>
 
-      <div className={styles.footer}>
-        <ResumenCard compact={drawer} />
-      </div>
+      {resumen && (
+        <div className={styles.footer}>
+          <ResumenCard compact={drawer} />
+        </div>
+      )}
     </aside>
   );
 }

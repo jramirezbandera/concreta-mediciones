@@ -31,7 +31,7 @@
 .side {
   padding: var(--sp-8) var(--sp-10);
   border: 1px solid var(--border-main);
-  border-radius: 7px;
+  border-radius: var(--radius-md);
   background: var(--bg-primary);
   color: var(--text-primary);
   font-size: var(--fs-table);
@@ -70,7 +70,7 @@
   gap: var(--sp-6) var(--sp-16);
   margin: 0;
   padding: var(--sp-10) var(--sp-12);
-  border-radius: 7px;
+  border-radius: var(--radius-md);
   background: var(--bg-elevated);
 }
 .money dt {
@@ -86,7 +86,7 @@
 .cancel {
   padding: var(--sp-8) var(--sp-16);
   border: 1px solid var(--border-main);
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--text-secondary);
   font-size: var(--fs-body);
@@ -104,7 +104,7 @@
   gap: 7px;
   padding: var(--sp-8) 18px;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   color: var(--on-accent);
   font-size: var(--fs-body);
   font-weight: 600;

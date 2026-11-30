@@ -117,7 +117,7 @@ function gridCols(cols: MedCol[]) {
   return { gridTemplateColumns: `repeat(${Math.max(cols.length, 2)}, minmax(0, 1fr))` };
 }
 
-/** Medición en lista compacta (modo compacto, <780). Misma semántica que la tabla. */
+/** Medición en lista (ancho útil < 640: no cabe la tabla). Misma semántica que la tabla. */
 export function MedCards({
   p,
   chapterId,
@@ -157,7 +157,7 @@ export function MedCards({
           {cols.map((c) => (
             <span
               key={c.slot}
-              className={`caps ${styles.medFieldLabel} ${c.fuera ? styles.medThFuera : ''}`}
+              className={`${styles.medFieldLabel} ${c.fuera ? styles.medThFuera : ''}`}
               title={c.fuera ? FUERA_TITLE : undefined}
             >
               {c.label}

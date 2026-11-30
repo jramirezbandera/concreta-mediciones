@@ -19,8 +19,17 @@ export function hayDesplegableAbierto(): boolean {
  * `preventDefault` marca el Escape como gastado: el atajo global (`useAppHotkeys`)
  * no cierra además la partida abierta. Bajo un `Modal` no llega: el modal corta
  * el Escape en captura y se cierra él.
+ *
+ * Con `encima: true` (la primitiva `Menu`) el desplegable se atiende ANTES que
+ * nadie: escucha en `window` y en captura, y corta la propagación. Así un menú
+ * abierto dentro de un diálogo se cierra él y deja el diálogo abierto; el
+ * siguiente Escape ya es del diálogo.
  */
-export function useEscapeClose(open: boolean, close: () => void): void {
+export function useEscapeClose(
+  open: boolean,
+  close: () => void,
+  { encima = false }: { encima?: boolean } = {},
+): void {
   const closeRef = useRef(close);
   closeRef.current = close;
 
@@ -30,12 +39,14 @@ export function useEscapeClose(open: boolean, close: () => void): void {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
       e.preventDefault();
+      if (encima) e.stopPropagation();
       closeRef.current();
     };
-    document.addEventListener('keydown', onKey);
+    const target: Window | Document = encima ? window : document;
+    target.addEventListener('keydown', onKey as EventListener, encima);
     return () => {
       abiertos -= 1;
-      document.removeEventListener('keydown', onKey);
+      target.removeEventListener('keydown', onKey as EventListener, encima);
     };
-  }, [open]);
+  }, [open, encima]);
 }

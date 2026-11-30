@@ -1,13 +1,13 @@
 /* ---------- Menú ⋮ de un contenedor del árbol (T-17: edición profunda) ----- */
-import { useEffect, useRef, useState } from 'react';
-import { useEscapeClose } from '../../hooks/useEscapeClose';
-import { Icon } from '../../components';
+import { Icon, Menu, type MenuEntry } from '../../components';
 import { flattenContainers, subtreeIds } from '../../core/tree';
 import type { Chapter, SubChapter } from '../../core/types';
 import { useObraStore } from '../../store';
 import type { SiblingNav } from './shared';
 import styles from '../Sidebar.module.css';
 
+/** Pinta su botón ⋮ y el desplegable, que es la primitiva `Menu`. «Mover a…»
+ *  es un segundo nivel con el árbol de capítulos. */
 export function SubMenu({
   sub,
   chId,
@@ -16,7 +16,6 @@ export function SubMenu({
   nav,
   onAddChild,
   onDelete,
-  onClose,
 }: {
   sub: SubChapter;
   chId: string;
@@ -27,113 +26,85 @@ export function SubMenu({
   nav: SiblingNav;
   onAddChild: (chId: string, parentId: string) => void;
   onDelete: (chId: string, subId: string) => void;
-  onClose: () => void;
 }) {
   const moveSubtree = useObraStore((s) => s.moveSubtree);
   const moveContainerBy = useObraStore((s) => s.moveContainerBy);
-  const [moving, setMoving] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    function onDoc(e: MouseEvent) {
-      if (ref.current && !ref.current.contains(e.target as Node)) onClose();
-    }
-    document.addEventListener('mousedown', onDoc);
-    return () => document.removeEventListener('mousedown', onDoc);
-  }, [onClose]);
-  useEscapeClose(true, onClose);
 
   // Destinos de "Mover a": cualquier contenedor FUERA del propio subárbol
   // (un nodo no puede colgar de sí mismo); el padre actual sale deshabilitado.
   const branch = subtreeIds(sub);
-  const target = (id: string, code: string, title: string, depth: number) => {
+  const destino = (id: string, code: string, title: string, depth: number): MenuEntry => {
     const cur = id === parentId;
-    return (
-      <button
-        key={id}
-        type="button"
-        disabled={cur}
-        className={`tcol ${styles.menuTarget}`}
-        style={depth > 0 ? { paddingLeft: 8 + depth * 14 } : undefined}
-        onClick={() => {
-          moveSubtree(sub.id, id);
-          onClose();
-        }}
-      >
-        <span className={`mono ${styles.menuCode}`}>{code}</span>
-        <span className={styles.menuLabel}>{title}</span>
-        {cur && <span className={styles.menuActual}>actual</span>}
-      </button>
-    );
+    return {
+      id,
+      code,
+      label: title,
+      indent: depth,
+      disabled: cur,
+      hint: cur ? 'actual' : undefined,
+      onSelect: () => moveSubtree(sub.id, id),
+    };
   };
 
+  const items: MenuEntry[] = [
+    {
+      id: 'subir',
+      label: 'Subir',
+      icon: 'arrowUp',
+      disabled: !nav.prev,
+      onSelect: () => moveContainerBy(sub.id, -1),
+    },
+    {
+      id: 'bajar',
+      label: 'Bajar',
+      icon: 'arrowDown',
+      disabled: !nav.next,
+      onSelect: () => moveContainerBy(sub.id, 1),
+    },
+    {
+      type: 'submenu',
+      id: 'mover',
+      label: 'Mover a…',
+      icon: 'move',
+      items: chapters.flatMap((ch) => [
+        destino(ch.id, ch.code, ch.title, 0),
+        ...flattenContainers(ch)
+          .filter((f) => !branch.has(f.sub.id))
+          .map((f) => destino(f.sub.id, f.sub.code, f.sub.title, f.depth)),
+      ]),
+    },
+    { type: 'separator' },
+    {
+      id: 'anadir',
+      label: 'Añadir subcapítulo',
+      icon: 'plus',
+      onSelect: () => onAddChild(chId, sub.id),
+    },
+    { type: 'separator' },
+    {
+      id: 'eliminar',
+      label: 'Eliminar',
+      icon: 'trash',
+      danger: true,
+      onSelect: () => onDelete(chId, sub.id),
+    },
+  ];
+
   return (
-    <div ref={ref} className={styles.subMenuPop} onClick={(e) => e.stopPropagation()}>
-      {moving ? (
-        <>
-          <div className={`sec-head ${styles.menuHead}`}>Mover a</div>
-          <div className={`scroll-thin ${styles.menuList}`}>
-            {chapters.map((ch) => (
-              <div key={ch.id}>
-                {target(ch.id, ch.code, ch.title, 0)}
-                {flattenContainers(ch)
-                  .filter((f) => !branch.has(f.sub.id))
-                  .map((f) => target(f.sub.id, f.sub.code, f.sub.title, f.depth))}
-              </div>
-            ))}
-          </div>
-        </>
-      ) : (
-        <>
-          <button
-            type="button"
-            disabled={!nav.prev}
-            className={`tcol ${styles.menuItem}`}
-            onClick={() => {
-              moveContainerBy(sub.id, -1);
-              onClose();
-            }}
-          >
-            <Icon name="arrowUp" size={13} /> Subir
-          </button>
-          <button
-            type="button"
-            disabled={!nav.next}
-            className={`tcol ${styles.menuItem}`}
-            onClick={() => {
-              moveContainerBy(sub.id, 1);
-              onClose();
-            }}
-          >
-            <Icon name="arrowDown" size={13} /> Bajar
-          </button>
-          <div className={styles.menuDivider} />
-          <button
-            type="button"
-            className={`tcol ${styles.menuItem}`}
-            onClick={() => {
-              onAddChild(chId, sub.id);
-              onClose();
-            }}
-          >
-            <Icon name="plus" size={13} /> Añadir subcapítulo
-          </button>
-          <button type="button" className={`tcol ${styles.menuItem}`} onClick={() => setMoving(true)}>
-            <Icon name="move" size={13} /> Mover a…
-          </button>
-          <div className={styles.menuDivider} />
-          <button
-            type="button"
-            className={`tcol ${styles.menuItem} ${styles.menuDanger}`}
-            onClick={() => {
-              onDelete(chId, sub.id);
-              onClose();
-            }}
-          >
-            <Icon name="trash" size={13} /> Eliminar
-          </button>
-        </>
+    <Menu
+      label="Acciones del subcapítulo"
+      align="end"
+      items={items}
+      trigger={({ open, props }) => (
+        <button
+          type="button"
+          {...props}
+          aria-label="Acciones del subcapítulo"
+          className={`tcol ${styles.subAct} ${styles.overRow} ${open ? styles.open : ''}`}
+        >
+          <Icon name="dots" size={13} />
+        </button>
       )}
-    </div>
+    />
   );
 }

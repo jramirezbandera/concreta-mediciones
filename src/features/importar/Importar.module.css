@@ -164,7 +164,7 @@
   margin: 14px 0;
   background: var(--border-sub);
   border: 1px solid var(--border-sub);
-  border-radius: 9px;
+  border-radius: var(--radius-lg);
   overflow: hidden;
 }
 .stat {
@@ -239,7 +239,7 @@
   gap: 7px;
   height: 38px;
   padding: 0 var(--sp-16);
-  border-radius: 9px;
+  border-radius: var(--radius-lg);
   border: 0;
   cursor: pointer;
   font-size: var(--fs-body);
@@ -270,7 +270,7 @@
 .cancel {
   height: 36px;
   padding: 0 14px;
-  border-radius: 9px;
+  border-radius: var(--radius-lg);
   border: 1px solid var(--border-main);
   background: transparent;
   cursor: pointer;
@@ -286,7 +286,7 @@
 .danger {
   height: 36px;
   padding: 0 14px;
-  border-radius: 9px;
+  border-radius: var(--radius-lg);
   border: 0;
   cursor: pointer;
   font-size: var(--fs-body);
@@ -319,7 +319,7 @@
   align-items: center;
   gap: var(--sp-12);
   padding: var(--sp-12);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   border: 1px solid var(--border-main);
   background: var(--bg-surface);
 }
@@ -347,7 +347,7 @@
 }
 .baseBtn {
   flex: none;
-  height: 32px;
+  height: var(--control-md);
   padding: 0 var(--sp-12);
   border-radius: 8px;
   border: 1px solid var(--border-main);
@@ -408,7 +408,7 @@
   text-decoration: underline;
 }
 .aviso {
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   border: 1px solid color-mix(in srgb, var(--state-warn) 45%, var(--border-main));
   background: color-mix(in srgb, var(--state-warn) 7%, var(--bg-surface));
   padding: var(--sp-12);

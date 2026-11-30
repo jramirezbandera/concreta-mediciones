@@ -15,8 +15,8 @@
    plano de la obra (C1), «Ver en plano» lo abre en su hoja con lo que se
    contó marcado; si no, dice qué fichero adjuntar.
    =========================================================================== */
-import { useEffect, useRef, useState } from 'react';
-import { Icon } from '../../components';
+import { useRef, useState } from 'react';
+import { Button, Icon, Popover } from '../../components';
 import { describirConsulta } from '../../core/cadConsulta';
 import { fmtNum } from '../../core/money';
 import { origenCadLegible } from '../../core/planoDatos';
@@ -72,16 +72,8 @@ export function MedOrigenCad({
   const readonly = useSessionStore((s) => s.readonly);
   const planos = useObraStore((s) => s.planos);
   const [abierto, setAbierto] = useState(false);
-  const ref = useRef<HTMLSpanElement>(null);
-
-  useEffect(() => {
-    if (!abierto) return;
-    const fuera = (e: PointerEvent) => {
-      if (!ref.current?.contains(e.target as Node)) setAbierto(false);
-    };
-    document.addEventListener('pointerdown', fuera);
-    return () => document.removeEventListener('pointerdown', fuera);
-  }, [abierto]);
+  /** Cierra la ficha (lo da `Popover` al pintarla). */
+  const cerrar = useRef<() => void>(() => {});
 
   const o = line.origen;
   if (!origenCadLegible(o)) return null;
@@ -93,7 +85,7 @@ export function MedOrigenCad({
       ? 'propuesta, sin revisar'
       : 'medida en el plano';
   const accion = (hacer: () => MedResult, hecho: string) => {
-    setAbierto(false);
+    cerrar.current();
     const r = hacer();
     if (r.ids.length) useToastStore.getState().show(hecho);
     else useToastStore.getState().show(textoResultado(r), undefined, { tone: 'error' });
@@ -111,7 +103,7 @@ export function MedOrigenCad({
   const plano = planoDeOrigen(o, planos);
   const verEnPlano = () => {
     if (!plano) return;
-    setAbierto(false);
+    cerrar.current();
     usePlanoUiStore.getState().pedirDestacar({
       planoId: plano.id,
       pagina: Math.min(hojaDeOrigen(o), plano.paginas),
@@ -122,112 +114,108 @@ export function MedOrigenCad({
   };
 
   return (
-    <span ref={ref} className={styles.origenWrap}>
-      <button
-        type="button"
-        tabIndex={-1}
-        className={`tcol mono ${chip ? styles.origenChip : styles.origenBtn} ${retocada ? styles.origenRetocada : ''} ${propuesta ? styles.origenPropuesta : ''}`}
-        title={`Línea ${numero}: ${estado}. De dónde sale`}
-        aria-label={`Línea ${numero}: ${estado}. De dónde sale`}
-        aria-expanded={abierto}
-        onClick={() => setAbierto((x) => !x)}
-      >
-        {numero}
-        {retocada ? (
-          <span aria-hidden="true">✎</span>
-        ) : (
-          propuesta && <span aria-hidden="true">?</span>
-        )}
-      </button>
-      {abierto && (
-        <div
-          className={styles.origenPop}
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') {
-              e.stopPropagation();
-              setAbierto(false);
-            }
-          }}
+    <Popover
+      label={`Línea ${numero}: de dónde sale`}
+      onOpenChange={setAbierto}
+      trigger={({ props }) => (
+        <button
+          type="button"
+          {...props}
+          tabIndex={-1}
+          className={`tcol mono ${chip ? styles.origenChip : styles.origenBtn} ${retocada ? styles.origenRetocada : ''} ${propuesta ? styles.origenPropuesta : ''}`}
+          title={`Línea ${numero}: ${estado}. De dónde sale`}
+          aria-label={`Línea ${numero}: ${estado}. De dónde sale`}
         >
-          <div className={styles.origenPopTit}>
-            <Icon name="plano" size={14} /> {o.plano.nombre}
-          </div>
-          <div className={styles.origenPopMeta}>{describirConsulta(o.consulta)}</div>
-          <div className={styles.origenPopMeta}>
-            {parte(o)} · {medido(o)} · {new Date(o.at).toLocaleDateString('es-ES')}
-          </div>
-          {propuesta && (
-            <p className={styles.origenPopTexto}>
-              La midió Claude sobre el plano. Compruébala y dala por buena.
-            </p>
+          {numero}
+          {retocada ? (
+            <span aria-hidden="true">✎</span>
+          ) : (
+            propuesta && <span aria-hidden="true">?</span>
           )}
-          {retocada && (
-            <p className={styles.origenPopAviso}>
-              Retocada a mano: el plano dio {medido(o)} y alguna casilla ya no es esa.
-            </p>
-          )}
-          {!plano && (
-            <p className={styles.origenPopTexto}>
-              Adjunta «{o.plano.nombre}» en Planos para verla marcada en el dibujo.
-            </p>
-          )}
-          {(plano || (!readonly && (propuesta || retocada))) && (
-            <div className={styles.origenPopBtns}>
-              {plano && (
-                <button type="button" className={styles.origenPopBtn} onClick={verEnPlano}>
-                  Ver en plano
-                </button>
-              )}
-              {!readonly && propuesta && (
-                <button
-                  type="button"
-                  className={styles.origenPopBtn}
-                  onClick={() => darPorBuenas([line.id], `Línea ${numero} dada por buena`)}
-                >
-                  Dar por buena
-                </button>
-              )}
-              {!readonly && hermanas.length > 1 && (
-                <button
-                  type="button"
-                  className={styles.origenPopBtn}
-                  onClick={() =>
-                    darPorBuenas(hermanas, `${hermanas.length} líneas dadas por buenas`)
-                  }
-                >
-                  Dar por buenas las {hermanas.length} de la partida
-                </button>
-              )}
-              {!readonly && retocada && (
-                <button
-                  type="button"
-                  className={styles.origenPopBtn}
-                  onClick={() =>
-                    accion(
-                      () =>
-                        useObraStore.getState().unlinkLineOrigen({
-                          lineId: line.id,
-                          expect: {
-                            docToken: useObraStore.getState().docToken,
-                            valores: {
-                              uds: line.uds,
-                              largo: line.largo,
-                              ancho: line.ancho,
-                              alto: line.alto,
-                            },
-                          },
-                        }),
-                      `Línea ${numero} desvinculada del plano: conserva sus números`,
-                    )
-                  }
-                >
-                  Desvincular del plano
-                </button>
-              )}
-            </div>
-          )}
-        </div>
+        </button>
       )}
-    </span>
+    >
+      {(c) => {
+        cerrar.current = c;
+        return (
+          <>
+            <div className={styles.origenPopTit}>
+              <Icon name="plano" size={14} /> {o.plano.nombre}
+            </div>
+            <div className={styles.origenPopMeta}>{describirConsulta(o.consulta)}</div>
+            <div className={styles.origenPopMeta}>
+              {parte(o)} · {medido(o)} · {new Date(o.at).toLocaleDateString('es-ES')}
+            </div>
+            {propuesta && (
+              <p className={styles.origenPopTexto}>
+                La midió Claude sobre el plano. Compruébala y dala por buena.
+              </p>
+            )}
+            {retocada && (
+              <p className={styles.origenPopAviso}>
+                Retocada a mano: el plano dio {medido(o)} y alguna casilla ya no es esa.
+              </p>
+            )}
+            {!plano && (
+              <p className={styles.origenPopTexto}>
+                Adjunta «{o.plano.nombre}» en Planos para verla marcada en el dibujo.
+              </p>
+            )}
+            {(plano || (!readonly && (propuesta || retocada))) && (
+              <div className={styles.origenPopBtns}>
+                {plano && (
+                  <Button size="sm" onClick={verEnPlano}>
+                    Ver en plano
+                  </Button>
+                )}
+                {!readonly && propuesta && (
+                  <Button
+                    size="sm"
+                    onClick={() => darPorBuenas([line.id], `Línea ${numero} dada por buena`)}
+                  >
+                    Dar por buena
+                  </Button>
+                )}
+                {!readonly && hermanas.length > 1 && (
+                  <Button
+                    size="sm"
+                    onClick={() =>
+                      darPorBuenas(hermanas, `${hermanas.length} líneas dadas por buenas`)
+                    }
+                  >
+                    Dar por buenas las {hermanas.length} de la partida
+                  </Button>
+                )}
+                {!readonly && retocada && (
+                  <Button
+                    size="sm"
+                    onClick={() =>
+                      accion(
+                        () =>
+                          useObraStore.getState().unlinkLineOrigen({
+                            lineId: line.id,
+                            expect: {
+                              docToken: useObraStore.getState().docToken,
+                              valores: {
+                                uds: line.uds,
+                                largo: line.largo,
+                                ancho: line.ancho,
+                                alto: line.alto,
+                              },
+                            },
+                          }),
+                        `Línea ${numero} desvinculada del plano: conserva sus números`,
+                      )
+                    }
+                  >
+                    Desvincular del plano
+                  </Button>
+                )}
+              </div>
+            )}
+          </>
+        );
+      }}
+    </Popover>
   );
 }

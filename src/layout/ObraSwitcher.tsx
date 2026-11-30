@@ -3,12 +3,14 @@
    nombre de obra: lista las obras guardadas, conmuta entre ellas, crea una nueva
    y borra (con confirmación; nunca la última). Decisión eng-review D6: un control
    DEDICADO, separado de las pestañas de VISTA (un eje "qué obra", otro "qué
-   vista"). Sirve igual en móvil y escritorio (dropdown, no fila de pestañas).
+   vista"). El desplegable es la primitiva `Menu` (hoja inferior en móvil); borrar
+   una obra va en un segundo nivel y pide confirmación en un diálogo.
    Conectado: lee `useSessionStore` y llama a la orquestación de `persist/sync`.
    =========================================================================== */
 import { useEffect, useRef, useState } from 'react';
-import { useEscapeClose } from '../hooks/useEscapeClose';
+import { Button } from '../components/Button';
 import { Icon } from '../components/Icon';
+import { Menu, MenuList, type MenuEntry } from '../components/Menu';
 import { Modal } from '../components/Modal';
 import { useBreakpoint } from '../hooks/useBreakpoint';
 import { deleteObraById, newObra, switchObra, useSessionStore } from '../persist';
@@ -46,9 +48,9 @@ export function ObraSwitcher() {
   const switching = useSessionStore((s) => s.switching);
   // Nombre vivo de la obra en pantalla (cubre la demo nueva aún sin registrar).
   const liveName = useObraStore((s) => s.obra.denominacion);
+  const setView = useObraStore((s) => s.setView);
 
   const bp = useBreakpoint();
-  const [open, setOpen] = useState(false);
   const [confirmId, setConfirmId] = useState<string | null>(null);
   // Prompt de nombre al crear una obra nueva: en vez de crearla en silencio con
   // "Obra nueva", pregunta el nombre antes (el usuario suele quererlo nombrado ya).
@@ -59,23 +61,7 @@ export function ObraSwitcher() {
   const [conClaude, setConClaude] = useState(false);
   /** «Abrir carpeta» con varias obras dentro: cuál. */
   const [eligiendo, setEligiendo] = useState<{ dir: Directorio; ficheros: string[] } | null>(null);
-  const ref = useRef<HTMLDivElement>(null);
   const nameInputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    function onDoc(e: MouseEvent) {
-      if (ref.current && !ref.current.contains(e.target as Node)) {
-        setOpen(false);
-        setConfirmId(null);
-      }
-    }
-    document.addEventListener('mousedown', onDoc);
-    return () => document.removeEventListener('mousedown', onDoc);
-  }, []);
-  useEscapeClose(open, () => {
-    setOpen(false);
-    setConfirmId(null);
-  });
 
   // Enfoca el input del prompt. Este efecto (del padre) corre DESPUÉS del que el
   // Modal usa para enfocar su botón de cierre, así que gana y deja el cursor listo.
@@ -88,13 +74,7 @@ export function ObraSwitcher() {
   // para copiar) viven en el panel de Referencia, no aquí.
   const workObras = obras.filter((o) => o.kind !== 'reference');
 
-  const close = () => {
-    setOpen(false);
-    setConfirmId(null);
-  };
-
   const startNaming = () => {
-    close();
     setNewName('');
     setNaming(true);
   };
@@ -105,7 +85,6 @@ export function ObraSwitcher() {
   };
 
   const onAbrirCarpeta = () => {
-    close();
     abrirCarpeta()
       .then((r) => {
         if ('varias' in r) setEligiendo({ dir: r.dir, ficheros: r.ficheros });
@@ -114,11 +93,9 @@ export function ObraSwitcher() {
       .catch(opFailed);
   };
   const onPasarACarpeta = () => {
-    close();
     pasarACarpeta().then(avisar).catch(opFailed);
   };
   const onDejarCarpeta = () => {
-    close();
     dejarLaCarpeta()
       .then(() =>
         useToastStore.getState().show('La obra ya no usa su carpeta: sigue en el navegador, y el fichero, en la carpeta.'),
@@ -126,133 +103,116 @@ export function ObraSwitcher() {
       .catch(opFailed);
   };
 
-  return (
-    <div ref={ref} className={styles.wrap}>
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        disabled={switching}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        title="Cambiar de obra"
-        className={`tcol tap-target ${styles.trigger}`}
-      >
-        <Icon name="folder" size={14} style={{ flexShrink: 0, opacity: 0.7 }} />
-        <span className={styles.triggerName}>{activeName}</span>
-        <Icon name="chevronDown" size={14} style={{ color: 'var(--text-disabled)', flexShrink: 0 }} />
-      </button>
-      <CarpetaChip />
+  const porBorrar = workObras.find((o) => o.id === confirmId);
 
-      {open && (
-        <div className={styles.menu} role="menu">
-          {workObras.length > 0 ? (
-            workObras.map((o) => {
-              const on = o.id === activeId;
-              const confirming = confirmId === o.id;
-              return (
-                <div key={o.id} className={`${styles.row} ${on ? styles.on : ''}`}>
-                  <button
-                    type="button"
-                    role="menuitemradio"
-                    aria-checked={on}
-                    onClick={() => {
-                      if (!on) switchObra(o.id).catch(opFailed);
-                      close();
-                    }}
-                    className={`tcol ${styles.rowMain}`}
-                  >
-                    <span className={styles.rowCheck}>{on && <Icon name="check" size={13} />}</span>
-                    <span className={styles.rowName}>{o.name}</span>
-                    {carpetas[o.id] && (
-                      <span className={styles.rowCarpeta} title={`En la carpeta ${carpetas[o.id]!.carpeta}`}>
-                        <Icon name="folder" size={12} />
-                      </span>
-                    )}
-                  </button>
-                  {confirming ? (
-                    <span className={styles.confirm}>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          deleteObraById(o.id).catch(opFailed);
-                          close();
-                        }}
-                        className={`tcol ${styles.confirmYes}`}
-                      >
-                        Borrar
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setConfirmId(null)}
-                        className={`tcol ${styles.confirmNo}`}
-                      >
-                        No
-                      </button>
-                    </span>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => setConfirmId(o.id)}
-                      title={`Borrar ${o.name}`}
-                      aria-label={`Borrar ${o.name}`}
-                      className={`tcol tap-target ${styles.del}`}
-                    >
-                      <Icon name="trash" size={13} />
-                    </button>
-                  )}
-                </div>
-              );
-            })
-          ) : (
-            <div className={styles.empty}>Aún no hay obras guardadas</div>
-          )}
-          <div className={styles.divider} />
-          <button type="button" onClick={startNaming} className={`tcol ${styles.new}`}>
-            <span className={styles.newIcon}>
-              <Icon name="plus" size={14} />
-            </span>
-            Nueva obra
-          </button>
-          {hayCarpetas() && (
-            <>
-              <button type="button" onClick={onAbrirCarpeta} className={`tcol ${styles.new} ${styles.accion}`}>
-                <span className={styles.newIcon}>
-                  <Icon name="folder" size={14} />
-                </span>
-                Abrir carpeta…
-              </button>
-              {enCarpeta ? (
-                <button type="button" onClick={onDejarCarpeta} className={`tcol ${styles.new} ${styles.accion}`}>
-                  <span className={styles.newIcon}>
-                    <Icon name="x" size={14} />
-                  </span>
-                  Dejar de usar la carpeta
-                </button>
-              ) : (
-                <button type="button" onClick={onPasarACarpeta} className={`tcol ${styles.new} ${styles.accion}`}>
-                  <span className={styles.newIcon}>
-                    <Icon name="upload" size={14} />
-                  </span>
-                  Pasar a una carpeta…
-                </button>
-              )}
-            </>
-          )}
-          <div className={styles.divider} />
+  const items: MenuEntry[] = [
+    ...(workObras.length > 0
+      ? workObras.map(
+          (o): MenuEntry => ({
+            id: o.id,
+            label: o.name,
+            detail: carpetas[o.id] ? `En la carpeta ${carpetas[o.id]!.carpeta}` : undefined,
+            selected: o.id === activeId,
+            onSelect: () => {
+              if (o.id !== activeId) switchObra(o.id).catch(opFailed);
+            },
+          }),
+        )
+      : [{ type: 'label', label: 'Aún no hay obras guardadas' } as const]),
+    { type: 'separator' },
+    { id: 'nueva', label: 'Nueva obra', icon: 'plus', onSelect: startNaming },
+    // La vista Importar ya no es una pestaña (se usa una vez por obra): se llega
+    // aquí y desde el presupuesto vacío.
+    {
+      id: 'importar',
+      label: 'Importar obra (.bc3)…',
+      detail: 'Presto, Arquímedes o CYPE. Sustituye la obra abierta',
+      icon: 'upload',
+      onSelect: () => setView('import'),
+    },
+    ...(hayCarpetas()
+      ? [
+          { id: 'abrir-carpeta', label: 'Abrir carpeta…', icon: 'folder', onSelect: onAbrirCarpeta } as const,
+          enCarpeta
+            ? ({ id: 'dejar-carpeta', label: 'Dejar de usar la carpeta', icon: 'x', onSelect: onDejarCarpeta } as const)
+            : ({ id: 'pasar-carpeta', label: 'Pasar a una carpeta…', icon: 'upload', onSelect: onPasarACarpeta } as const),
+        ]
+      : []),
+    { id: 'claude', label: 'Trabajar con Claude…', icon: 'assistant', onSelect: () => setConClaude(true) },
+    ...(workObras.length > 0
+      ? ([
+          { type: 'separator' },
+          {
+            type: 'submenu',
+            id: 'borrar',
+            label: 'Borrar una obra…',
+            icon: 'trash',
+            danger: true,
+            items: workObras.map((o) => ({
+              id: `borrar-${o.id}`,
+              label: `Borrar ${o.name}`,
+              icon: 'trash',
+              danger: true,
+              onSelect: () => setConfirmId(o.id),
+            })),
+          },
+        ] satisfies MenuEntry[])
+      : []),
+  ];
+
+  return (
+    <div className={styles.wrap}>
+      <Menu
+        label="Obras"
+        minWidth={260}
+        items={items}
+        trigger={({ props }) => (
           <button
             type="button"
-            onClick={() => {
-              close();
-              setConClaude(true);
-            }}
-            className={`tcol ${styles.new}`}
+            {...props}
+            disabled={switching}
+            title="Cambiar de obra"
+            className={`tcol tap-target ${styles.trigger}`}
           >
-            <span className={styles.newIcon}>
-              <Icon name="assistant" size={14} />
+            <Icon name="folder" size={14} style={{ flexShrink: 0, opacity: 0.7 }} />
+            <span className={styles.triggerName} data-obra-nombre="">
+              {activeName}
             </span>
-            Trabajar con Claude…
+            <Icon name="chevronDown" size={14} style={{ color: 'var(--text-disabled)', flexShrink: 0 }} />
           </button>
-        </div>
+        )}
+      />
+      <CarpetaChip />
+
+      {porBorrar && (
+        <Modal
+          open
+          onClose={() => setConfirmId(null)}
+          compact={bp.isMobile}
+          icon="trash"
+          title="¿Borrar la obra?"
+          subtitle={porBorrar.name}
+          footer={
+            <>
+              <Button variant="text" onClick={() => setConfirmId(null)}>
+                Cancelar
+              </Button>
+              <Button
+                danger
+                onClick={() => {
+                  deleteObraById(porBorrar.id).catch(opFailed);
+                  setConfirmId(null);
+                }}
+              >
+                Borrar
+              </Button>
+            </>
+          }
+        >
+          <p className={styles.borrarTexto}>
+            Se borra de este navegador con sus mediciones y certificaciones. No se puede deshacer.
+          </p>
+        </Modal>
       )}
 
       {conClaude && <TrabajarConClaude compact={bp.isMobile} onClose={() => setConClaude(false)} />}
@@ -266,25 +226,16 @@ export function ObraSwitcher() {
           title="¿Qué obra abres?"
           subtitle={`La carpeta ${eligiendo.dir.name} tiene ${eligiendo.ficheros.length} obras`}
         >
-          <div className={styles.elegir}>
-            {eligiendo.ficheros.map((f) => (
-              <button
-                key={f}
-                type="button"
-                className={`tcol ${styles.new}`}
-                onClick={() => {
-                  const { dir } = eligiendo;
-                  setEligiendo(null);
-                  abrirObraDeCarpeta(dir, f).then(avisar).catch(opFailed);
-                }}
-              >
-                <span className={styles.newIcon}>
-                  <Icon name="doc" size={14} />
-                </span>
-                {f}
-              </button>
-            ))}
-          </div>
+          <MenuList
+            label="Obras de la carpeta"
+            onDone={() => setEligiendo(null)}
+            items={eligiendo.ficheros.map((f) => ({
+              id: f,
+              label: f,
+              icon: 'doc',
+              onSelect: () => abrirObraDeCarpeta(eligiendo.dir, f).then(avisar).catch(opFailed),
+            }))}
+          />
         </Modal>
       )}
 

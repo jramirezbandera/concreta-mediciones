@@ -1,5 +1,6 @@
 import { CompactHeaderBar, EditableText, Icon } from '../../components';
 import { fmtCents, fmtNum, type Cents } from '../../core/money';
+import type { Disposicion } from '../../hooks/disposicion';
 import { selectChapterTotals, selectPem, selectTotalConIva, useObraStore } from '../../store';
 import { Partidas } from './Partidas';
 import styles from './Presupuesto.module.css';
@@ -8,7 +9,16 @@ import styles from './Presupuesto.module.css';
  * Vista "Toda la obra" (F2.1, lectura): cabecera con PEM y total c/IVA + una
  * banda y su tabla por cada capítulo. Importes en céntimos desde los selectores.
  */
-export function AllChapters({ compact }: { compact: boolean }) {
+export function AllChapters({
+  compact,
+  disp = compact ? 'filas' : 'tabla',
+  lista,
+}: {
+  /** Cabecera y bandas con los márgenes de móvil (no cabe la tabla completa). */
+  compact: boolean;
+  disp?: Disposicion;
+  lista?: boolean;
+}) {
   const chapters = useObraStore((s) => s.chapters);
   const partidas = useObraStore((s) => s.partidas);
   const denominacion = useObraStore((s) => s.obra.denominacion);
@@ -69,7 +79,7 @@ export function AllChapters({ compact }: { compact: boolean }) {
               </div>
             </div>
             {ps.length > 0 ? (
-              <Partidas compact={compact} chapter={ch} partidas={ps} chapterTotal={imp} sticky={false} />
+              <Partidas disp={disp} lista={lista} chapter={ch} partidas={ps} chapterTotal={imp} sticky={false} />
             ) : (
               <div className={styles.bandEmpty}>
                 <button

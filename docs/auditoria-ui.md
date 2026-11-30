@@ -286,6 +286,19 @@ Sin cambio visible grande; prepara el resto.
 
 Hecho cuando: las primitivas están en el Sandbox en ambos temas y `DESIGN.md` recoge las reglas.
 
+**Hecha (2026-11-29).** Capturas de las primitivas en `docs/auditoria-ui/fase-1/`. Lo que conviene saber para las fases siguientes:
+
+- **Tokens** (`tokens.css`, tabla en `DESIGN.md`): `--radius-sm/md/lg/pill` (4, 6, 10, 999), `--control-sm/md/touch` (28, 32, 44) y `--z-raised/sticky/drawer/popover/sheet/modal/toast` (1, 20, 60, 400, 450, 500, 600).
+- **Sustitución mecánica** en 47 hojas: 265 radios, 33 alturas y 18 capas. Presupuesto y Certificaciones comparadas píxel a píxel con la versión anterior a 390, 820 y 1440 en los dos temas: mismas medidas, y menos del 0,5 % de píxeles distintos, todos en esquinas (los radios de 5, 7, 9 y 11 pasaron a 4 o 6, 6, 10 y 10).
+- **Radios que quedan sueltos:** 8 px (44 usos: está a medio camino entre control y contenedor y hay que decidirlo caso a caso, al migrar cada pieza a su primitiva), 12, 14 y 16 px (19 usos: diálogos y tarjetas grandes, donde bajar a 10 se nota; van con las fases 2 y 6), los compuestos de una sola esquina, 2–3 px (barras y marcas) y 50 %.
+- **Alturas que quedan sueltas:** 30 y 34 px (45 usos) y 22, 24, 26, 36 y 40 (43). Pasarlas a 28 o 32 mueve la maquetación 2 px por control: se hace al sustituir cada botón por `Button` (fases 2–4), no a ciegas. Tampoco se han tocado las alturas de 28/32 que no son de un control (cajas de icono, filas).
+- **Capas que quedan sueltas** (26): los desplegables a 20, 40 y 60 (subirlos a `--z-popover` los pondría por encima del cajón y del aviso, que hoy los tapan; desaparecen al migrar cada menú, fase 3), las cabeceras pegadas a 10, 25 y 30 (su orden relativo importa), los paneles a pantalla completa de Planos y Referencia (80–95), las capas internas del lienzo de Planos (4–7), el aviso de `Toast.module.css` a 60 (hoy queda bajo los diálogos), `PersistUI` (500) y `UpdatePrompt` (520).
+- **Primitivas** en `components/`: `Button`, `Menu` (+ `MenuList`), `Sheet`, `Tabs` y `Segmented`, con sus pruebas y su sección en `#sandbox` (`features/sandbox/Primitivas.tsx`).
+- `Menu` va en un portal a `<body>` con posición fija; en móvil (< 760 px de ventana) sale como `Sheet`. Absorbe lo de la fase 0: Escape (con `useEscapeClose(…, { encima: true })`, que lo atiende antes que el diálogo que lo contenga), clic fuera, uno solo abierto. Un menú que necesite un campo propio (el «Otra unidad…» de `UdSelect`) lo pasa por `footer`.
+- El foco y el Tab de `Modal` se han sacado a `hooks/useDialogFocus.ts`, que comparte con `Sheet`. `Modal` no cambia de comportamiento.
+- **Menú migrado como prueba:** `IvaSelect`. Es el único cambio visible de la fase: su desplegable sigue ya las reglas nuevas (filas de 32 px, la opción elegida con visto azul y texto neutro, sin fondo azul) y en móvil sale como hoja. Los otros 14 siguen como estaban.
+- Sin tocar: los `borderRadius` en línea de ocho componentes (`CiChip`, `ContraChip`, `Bar`…), que son de la fase 7.
+
 ### Fase 2 — Partidas en ancho reducido
 
 La queja principal. Si se hace larga, partir en 2a (presupuesto) y 2b (certificaciones).
@@ -299,6 +312,17 @@ Ficheros: `presupuesto/PresupuestoView.tsx`, `Partidas.tsx`, `PartidaCard.tsx`, 
 
 Hecho cuando: en móvil caben al menos seis partidas por pantalla; con Planos abierto a 1440 se ve tabla compacta, no tarjetas; se sigue pudiendo editar cantidad, precio y ejecutado en los tres modos.
 
+**Hecha (2026-11-29).** Capturas de antes y después en `docs/auditoria-ui/fase-2/` (390, 600, 820, 1024 y 1440, y 1440 con Planos abierto, en oscuro y claro). Lo que conviene saber para las fases siguientes:
+
+- **Cortes** (`hooks/disposicion.ts`, tabla en `DESIGN.md`): Presupuesto 780 / 480 y Certificaciones 880 / 480. El corte inferior es **480 y no los 520 del apartado 3.1**: con Planos abierto a 1440 el área útil mide 514 px, y con 520 habrían salido las filas del móvil en un escritorio. A 1440 con el Asistente o Referencia quedan 748 px: tabla compacta también.
+- **Medidas** (obra de ejemplo, móvil de 390 × 844): la partida de Presupuesto pasa de 107 px más 10 de separación a 63 px; la de Certificaciones, de ~170 a 62–80 (80 si el título o el código ocupan dos líneas). En los ~630 px de lista caben unas diez partidas de presupuesto donde cabían cinco, y unas ocho de certificación donde cabían tres y media. Tabla compacta: 54 px por fila a 600–750 px y 54–75 a 514 (título en dos líneas).
+- **Tabla compacta:** en Presupuesto, seis columnas (Nº, descripción, cantidad con su unidad, precio, importe, menú); en Certificaciones, cinco (Nº, descripción, ejecutada con «de 124,65 m³» debajo, % de avance, importe). El número de partida es el botón de desplegar (no hay sitio para el chevron) y no hay barra de peso. Conserva lo que no hay en filas: arrastrar para reordenar, flechas entre celdas y Tab/Enter.
+- **Filas:** el título se corta a dos líneas plegado y se edita con la partida desplegada (plegada, tocarlo la abre). Cantidad, unidad y precio se editan en el sitio sin desplegar. En Certificaciones el precio unitario sale al desplegar (también en la tabla compacta) y la casilla de completar lleva su etiqueta «100 %».
+- **Partida desplegada:** las pestañas son la primitiva `Tabs` (subrayado) en las tres disposiciones. Por debajo de 640 px útiles la medición y la justificación van en lista sin caja (filetes), con la cabecera de columnas una vez, a 11 px y sin mayúsculas. Desde 640 se conserva la tabla de medición con su borde: es el único nivel de caja dentro del panel.
+- **«Añadir partida»** en filas: «+» en la cabecera del subcapítulo y una sola fila de texto al final de la lista. «Añadir precio contradictorio» y «Añadir concepto» son también filas de texto. No queda ningún borde discontinuo en estas dos vistas.
+- **Sin tocar, a propósito:** los títulos de subcapítulo siguen en mayúsculas en las dos tablas (fase 5; en filas ya salen como se escribieron), la raya azul lateral de la fila seleccionada de la tabla (apartado 8.9), el menú de partida, que en móvil sigue siendo un desplegable (fase 3), y el botón «cerrar con lo ejecutado» de la fila, que en la tabla compacta de certificaciones solo está en el desplegable.
+- No comprobado con dedo real: las alturas con `pointer: coarse` (los campos de la fila crecen a ~30 px y los botones pequeños amplían su área con `.tap-target`) solo se han revisado en el CSS.
+
 ### Fase 3 — Menús
 
 - Migrar a `Menu`/`Sheet` los 15 menús: `ObraSwitcher`, `TopBar` («Más»), `PartidaMenu`, `sidebar/ChapterMenu` y `SubMenu`, `UdSelect`, `IvaSelect`, `TypeSelect`, `MedFormaSelect`, `MedOrigen`, `MedSelectionBar`, `DetailPanel`, `BuscarPartidas`, `CertSummary`, y los de planos (`CapasCad`, `PlanosPanel`, `ZonasPlano`).
@@ -308,6 +332,18 @@ Hecho cuando: en móvil caben al menos seis partidas por pantalla; con Planos ab
 - Pasar los `z-index` a tokens.
 
 Hecho cuando: no queda ningún panel flotante con estilos propios; todos cierran con Escape y con clic fuera.
+
+**Hecha (2026-11-30).** Capturas en `docs/auditoria-ui/fase-3/` (390, 820 y 1440, en oscuro y claro). Lo que conviene saber para las fases siguientes:
+
+- **Migrados a `Menu`:** `ObraSwitcher`, el «Más» de `TopBar`, `PartidaMenu`, `sidebar/ChapterMenu` y `SubMenu`, `UdSelect`, `TypeSelect`, `MedFormaSelect`, el «Más» de `MedSelectionBar`, «Añadir ajuste» de `CertSummary`, `CertSelector` y `referencia/SourceSelect` (`IvaSelect` lo estaba desde la fase 1). **A `Popover`** (nuevo: panel de contenido libre con el mismo marco): las fichas «de dónde sale» de `MedOrigen`, `MedOrigenCad` y `MedDerivada`. `DetailPanel` no tenía menú propio: los suyos eran estos.
+- **No migrados, y por qué:** `BuscarPartidas` es un combobox (el foco se queda en el campo y la opción activa va por `aria-activedescendant`); se le ha igualado el aspecto (marco, capa, filas neutras), no el comportamiento. Los menús del visor de planos (`PlanosPanel`, `CapasCad`, `ZonasPlano`) los tenía abiertos otra sesión: quedan para cuando esa acabe, junto con sus `z-index` (4–95). Los `<select>` nativos de los anejos y de `FuentePrecio` son controles del sistema, no menús propios. `InfoTip` es un aviso al pasar el ratón, no un menú (su `z-index: 40` sigue suelto).
+- **Añadido a la primitiva:** segunda línea (`detail`, y `warn` para ponerla en ámbar), marca propia (`lead`), sangría (`indent`), `title`, conmutador (`checked`, `menuitemcheckbox`), segundo nivel destructivo, pie que puede cerrar el menú, recolocación al cambiar de tamaño y capa del diálogo cuando se abre desde uno. El rol de cada fila es ya por fila (`menuitem`, `menuitemradio`, `menuitemcheckbox`), no por menú.
+- **Capa:** no queda ningún desplegable a 20, 40 o 60. Un menú abierto desde un diálogo salía por debajo (400 frente a 500): ahora va en `--z-modal`, después del diálogo en el DOM. Probado con la muestra «Menú · dentro de un diálogo» de `#sandbox`; en la app, hoy, ningún diálogo lleva un menú dentro.
+- **Hoja inferior:** siempre por debajo de 760 px; entre 760 y 1023 solo con dedo. El apartado 4 decía «en compacto»: una ventana de escritorio estrechada, con ratón, conserva el desplegable.
+- **Cambios de uso:** en el menú de partida y en el de subcapítulo, «Mover a…» es un segundo nivel con el árbol sangrado. En el selector de obra, borrar ya no es una papelera en cada fila con «Borrar / No» dentro del menú: es «Borrar una obra…» al final, en rojo, con las obras en un segundo nivel y un diálogo de confirmación. En Referencia, quitar una base es «Quitar una referencia…», también en segundo nivel.
+- **«Más» (móvil y tablet):** cuatro grupos con rótulo, «Ir a» (Ofertas, Anejos; solo móvil), «Paneles» (Referencia, Planos, con visto si están abiertos), «Obra» (Deshacer y Rehacer en móvil, como filas que no cierran el menú; Importar partidas; Descargar copia; Datos de la obra) y «Ajustes» (tema; Ayuda en móvil). `TopBar` ya no recibe botones para incrustar: las acciones de fuera llegan como entradas por `moreActions`, y `App` mantiene montado el selector de ficheros (`useImportPartidas`) y da la copia con `useCopiaAccion`.
+- **Sin tocar, a propósito:** los botones de los diálogos de `ObraSwitcher` («Nueva obra») siguen con su estilo propio (fase 6), la barra superior y la inferior como tales (fase 4).
+- No comprobado: dedo real y `pointer: coarse` (la hoja en tablet solo por test); las fichas «de dónde sale» y el selector de Referencia con bases cargadas, en navegador (hacen falta un plano medido y una base; cubiertos por test); una hoja abierta desde un diálogo en móvil.
 
 ### Fase 4 — Navegación y marco
 
@@ -320,6 +356,17 @@ Hecho cuando: no queda ningún panel flotante con estilos propios; todos cierran
 Ficheros: `layout/TopBar.*`, `BottomTabBar.*`, `Sidebar.*`, `sidebar/ResumenCard.tsx`, `StatusBar.*`, `MobileSummaryBar.*`, `Drawer.*`, `App.tsx`.
 
 Hecho cuando: ningún botón de la barra es ambiguo sin pasar el ratón; en móvil siempre hay una pestaña activa; los totales salen una vez por pantalla.
+
+**Hecha (2026-11-30).** Capturas en `docs/auditoria-ui/fase-4/` (390, 820, 1024, 1100, 1280 y 1440, en oscuro y claro; el menú «⋯», el pie desplegado, la hoja «Más», la hoja «Totales» y el cajón). Lo que conviene saber para las fases siguientes:
+
+- **Barra superior** (`layout/TopBar.tsx`): logo, selector de obra, cinco vistas, deshacer/rehacer, grupo de paneles con su nombre (Planos, Referencia, Asistente), «⋯» y «Exportar». En «⋯» (`layout/menuMas.ts`, el mismo constructor que el «Más» del móvil): importar partidas (solo en Presupuesto), descargar copia, datos de la obra, tema y ayuda. Los botones sueltos de solo icono de importar, copia, obra y tema han desaparecido; `CopiaRecordatorio` e `ImportPartidaButton` ya no se usan en la barra (siguen exportados y con sus pruebas: limpiarlos es de la fase 7).
+- **Desbordamiento medido** (`layout/useNivelBarra.ts`): seis escalones (marca → pestañas justas → «Exportar» en icono → Planos y Referencia al menú → deshacer/rehacer al menú → pestañas abreviadas), elegidos tras cada pintado mientras el nombre de la obra se corte por debajo de 190 px o algo desborde. Se reinicia al cambiar el ancho, la vista, la obra, la presencia del ☰ y **al cargar la letra** (la primera medida se hacía con la de reserva y dejaba la obra cortada a 1280). Fuera los umbrales `SNUG_W`, `TIGHT_W`, `WORDMARK_W`, `ROOMY_W` y `KICKER_W`, y el rótulo «Mediciones». Medido con la obra de ejemplo: 1440 todo; 1280 sin «Concreta»; 1024–1100 Planos y Referencia en el menú; 900 además deshacer/rehacer; 760–820 pestañas abreviadas («Presup.», «Certif.»). El nombre de la obra se ve entero (177 px) en todos.
+- **Móvil:** barra inferior Presupuesto · Certificaciones · Resumen · Más, con los nombres enteros. «Más» es la hoja con el resto (y lleva el punto de la copia) y es la pestaña activa en Ofertas y Anejos; en Importar obra se marca Presupuesto. Arriba ya no hay «⋯» ni el nombre «Concreta»: la obra se lee entera a 390.
+- **Importar** sale de las pestañas: «Importar obra (.bc3)…» en el selector de obra (con «Sustituye la obra abierta») y el botón del presupuesto vacío. La vista sigue existiendo (`view === 'import'`).
+- **Barra lateral:** oculta en Ofertas, Anejos e Importar (también el ☰; `--sidebar-w` pasa a 0 para que el panel en superposición y los avisos no le dejen hueco). Importes enteros («26.292», `importeCorto` en `sidebar/shared.ts`). El pie de totales son dos líneas, PEM y Total, que se despliegan con el K y «Ajusta», costes directos e indirectos (si hay), GG + BI, PEC e IVA; plegado, un K distinto de 1 se ve junto al PEM. Sin barra de composición ni cuadraditos de color. No va en el cajón del móvil (la franja PEM/Total abre ahora la hoja «Totales», con el mismo pie desplegado) ni en la vista Resumen.
+- **Barra de estado:** en redonda, cifras con `tabular-nums`. PEM y PEC solo cuando no están a la vista: en escritorio, en Ofertas y Anejos; en tablet, siempre (su barra lateral es un cajón). En Resumen, nunca.
+- **Sin tocar, a propósito:** las mayúsculas y la monoespaciada de la franja PEM/Total del móvil (fase 5), los estados vacíos (fase 6) y el estilo propio de `.icon-btn` en `tokens.css` (fase 7).
+- No comprobado: dedo real y `pointer: coarse` en tablet (los botones de 44 px los absorbe la medida, pero no se ha visto); el panel en superposición en Ofertas con la barra lateral oculta, solo por CSS; tablet con el cajón abierto enseña los totales dos veces (pie del cajón y barra de estado).
 
 ### Fase 5 — Tipografía y textos
 

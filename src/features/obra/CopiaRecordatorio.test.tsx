@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { huellaDe } from '../../core/sha256';
 import { parseObraJson, usePersistStore, useSessionStore, type ObraMeta } from '../../persist';
@@ -7,6 +7,7 @@ import { __resetPlanosForTests, guardarPlano } from '../../persist/planos';
 import { useObraStore, useToastStore } from '../../store';
 import a0 from '../../test/fixtures/planos/obra-v6-a0.json';
 import { CopiaRecordatorio } from './CopiaRecordatorio';
+import { useCopiaAccion } from './useCopiaAccion';
 
 const DIA = 86_400_000;
 const meta = (ultimaCopia?: string): ObraMeta => ({
@@ -33,7 +34,7 @@ afterEach(() => {
 
 describe('CopiaRecordatorio (Etapa 0)', () => {
   it('sin copia: botón con el texto en la etiqueta y punto de aviso; al pulsarlo descarga', () => {
-    render(<CopiaRecordatorio variant="bar" />);
+    render(<CopiaRecordatorio />);
     const btn = screen.getByRole('button', { name: /Aún no has hecho ninguna copia/ });
     fireEvent.click(btn);
     expect(HTMLAnchorElement.prototype.click).toHaveBeenCalledTimes(1);
@@ -41,10 +42,10 @@ describe('CopiaRecordatorio (Etapa 0)', () => {
 
   it('obras protegidas y copia de hace 6 días: no aparece; de hace 8, sí', () => {
     useSessionStore.setState({ obras: [meta(haceDias(6))] });
-    const { rerender } = render(<CopiaRecordatorio variant="bar" />);
+    const { rerender } = render(<CopiaRecordatorio />);
     expect(screen.queryByRole('button')).toBeNull();
     act(() => useSessionStore.setState({ obras: [meta(haceDias(8))] }));
-    rerender(<CopiaRecordatorio variant="bar" />);
+    rerender(<CopiaRecordatorio />);
     expect(
       screen.getByRole('button', { name: /Última copia descargada: hace 8 días/ }),
     ).toBeInTheDocument();
@@ -53,16 +54,19 @@ describe('CopiaRecordatorio (Etapa 0)', () => {
   it('si el navegador puede borrarlas, aparece aunque la copia sea reciente', () => {
     usePersistStore.setState({ durability: 'best-effort' });
     useSessionStore.setState({ obras: [meta(haceDias(1))] });
-    render(<CopiaRecordatorio variant="menu" />);
-    expect(screen.getByRole('menuitem', { name: /Descargar copia/ })).toHaveTextContent(
-      'Última copia descargada: ayer',
-    );
+    // La acción que el menú «Más» pinta como una entrada suya.
+    const { result } = renderHook(() => useCopiaAccion());
+    expect(result.current).toMatchObject({
+      label: 'Descargar copia (.json)',
+      texto: 'Última copia descargada: ayer',
+      vencida: false,
+    });
   });
 
   it('la demo sin guardar (sin obra en el registro) no enseña nada', () => {
     useSessionStore.setState({ obras: [], activeId: null });
     usePersistStore.setState({ durability: 'best-effort' });
-    render(<CopiaRecordatorio variant="bar" />);
+    render(<CopiaRecordatorio />);
     expect(screen.queryByRole('button')).toBeNull();
   });
 });
@@ -84,7 +88,7 @@ describe('CopiaRecordatorio con planos [A1]', () => {
 
     // (el sellado asíncrono de la copia del primer test puede haber vaciado la lista)
     useSessionStore.setState({ obras: [meta()], activeId: 'o1' });
-    render(<CopiaRecordatorio variant="bar" />);
+    render(<CopiaRecordatorio />);
     fireEvent.click(screen.getByRole('button', { name: /Descargar copia completa de la obra, con sus planos \(\.zip\)/ }));
     await waitFor(() => expect(useToastStore.getState().msg).toMatch(/^Copia completa \(/));
     expect(nombres).toEqual(['concreta-obra.zip']);

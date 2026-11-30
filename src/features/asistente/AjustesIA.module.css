@@ -18,7 +18,7 @@
 .input {
   height: 34px;
   border: 1px solid var(--border-main);
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   background: var(--bg-primary);
   color: var(--text-primary);
   font-family: 'Geist Mono', monospace;
@@ -42,7 +42,7 @@
 .provider {
   flex: 1;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   padding: 7px 10px;
   font: inherit;
   font-size: var(--fs-table);

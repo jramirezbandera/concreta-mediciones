@@ -15,12 +15,16 @@ export interface StatusBarProps {
   /** PEM y PEC en céntimos enteros (mismos valores que los selectores). */
   pem: Cents;
   pec: Cents;
+  /** Enseñar PEM y PEC. No, cuando ya están a la vista: en el pie de la barra
+   *  lateral o en la vista Resumen (los totales, una vez por pantalla). */
+  totales?: boolean;
   /** Abre el Centro de Ayuda (Primeros pasos · Funcionalidades · Atajos). */
   onHelp?: () => void;
 }
 
-/** Barra de estado inferior (24px, mono): conteos + portapapeles + PEM/PEC. */
-export function StatusBar({ counts, pem, pec, onHelp }: StatusBarProps) {
+/** Barra de estado inferior (24 px): conteos, portapapeles, ayuda y, si no están
+ *  ya a la vista, PEM y PEC. En redonda; las cifras, de ancho fijo. */
+export function StatusBar({ counts, pem, pec, onHelp, totales = true }: StatusBarProps) {
   const clip = useClipboardStore((s) => s.items);
   const medClip = useClipboardStore((s) => s.medLines);
   const clearClip = useClipboardStore((s) => s.clear);
@@ -34,7 +38,7 @@ export function StatusBar({ counts, pem, pec, onHelp }: StatusBarProps) {
     ? `${nLines} ${nLines === 1 ? 'línea' : 'líneas'}${cut ? (nLines === 1 ? ' cortada' : ' cortadas') : ''} · ${medClip.source.code} ${medClip.source.title}`.trim()
     : '';
   return (
-    <footer className={`mono no-print ${styles.bar}`}>
+    <footer className={`no-print ${styles.bar}`}>
       <div className={styles.group}>
         <span>
           <span className={styles.strong}>{counts.chapters}</span> capítulos
@@ -83,26 +87,28 @@ export function StatusBar({ counts, pem, pec, onHelp }: StatusBarProps) {
           </span>
         )}
         {onHelp && (
+          <button
+            type="button"
+            className={styles.devLink}
+            onClick={onHelp}
+            title="Ayuda y atajos (?)"
+            aria-label="Ayuda"
+          >
+            <Icon name="help" size={12} /> Ayuda
+          </button>
+        )}
+        {totales && (
           <>
-            <button
-              type="button"
-              className={styles.devLink}
-              onClick={onHelp}
-              title="Ayuda y atajos (?)"
-              aria-label="Ayuda"
-            >
-              <Icon name="help" size={12} /> Ayuda
-            </button>
             <span>·</span>
+            <span>
+              <span className={styles.label}>PEM</span> <span className={styles.num}>{fmtCents(pem)}</span>
+            </span>
+            <span>·</span>
+            <span>
+              <span className={styles.label}>PEC</span> <span className={styles.num}>{fmtCents(pec)}</span>
+            </span>
           </>
         )}
-        <span>
-          <span className={styles.label}>PEM</span> {fmtCents(pem)}
-        </span>
-        <span>·</span>
-        <span>
-          <span className={styles.label}>PEC</span> {fmtCents(pec)}
-        </span>
       </div>
     </footer>
   );

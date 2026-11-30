@@ -11,8 +11,9 @@ import styles from './Certificaciones.module.css';
 
 type Data = Record<string, number>;
 
-/** Lista de partidas certificables en tarjetas (compacto, <780). Mismos grupos
- *  que la tabla, con los contradictorios y el alta al final del capítulo. */
+/** Lista de partidas certificables en FILAS de dos líneas (ancho útil < 480).
+ *  Mismos grupos que la tabla, con los contradictorios y el alta al final del
+ *  capítulo. */
 export function CertChapterCards({
   chapter,
   partidas,
@@ -64,17 +65,17 @@ export function CertChapterCards({
   const prevCant = extrasCantidad(prevExtras);
 
   return (
-    <div className={styles.cards}>
+    <div className={styles.filas}>
       {groups.map((g, gi) => (
         <Fragment key={g.sub?.id ?? `orphan-${gi}`}>
           {g.sub && (
             <div
-              className={`${styles.cardsSubHead} ${gi === 0 ? styles.first : ''}`}
-              style={{ paddingLeft: (g.depth - 1) * 14 }}
+              className={styles.filasSubHead}
+              style={{ paddingLeft: `calc(var(--gutter-compact) + ${(g.depth - 1) * 14}px)` }}
             >
-              <span className={`mono ${styles.cardsSubCode}`}>{g.sub.code}</span>
-              <span className={`caps ${styles.cardsSubTitle}`}>{g.sub.title}</span>
-              <span className={`mono ${styles.cardsSubImporte}`}>{fmtNum(toEur(g.rollup))}</span>
+              <span className={`mono ${styles.filasSubCode}`}>{g.sub.code}</span>
+              <span className={styles.filasSubTitle}>{g.sub.title}</span>
+              <span className={`mono ${styles.filasSubImporte}`}>{fmtNum(toEur(g.rollup))}</span>
             </div>
           )}
           {g.items.map((p) => (
@@ -96,10 +97,10 @@ export function CertChapterCards({
       {!subFocused && (
         <button
           type="button"
-          className={`tcol ${styles.cardsAdd}`}
+          className={`tcol ${styles.addBtn} ${styles.filasAdd}`}
           onClick={() => addContradictorio(chapter.id)}
         >
-          <Icon name="plus" size={15} /> Añadir precio contradictorio
+          <Icon name="plus" size={13} /> Añadir precio contradictorio
         </button>
       )}
     </div>

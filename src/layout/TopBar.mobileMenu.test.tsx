@@ -1,12 +1,30 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { Breakpoint } from '../hooks/useBreakpoint';
+import { BottomTabBar } from './BottomTabBar';
+import { entradasMenuMas } from './menuMas';
 import { TopBar } from './TopBar';
+import type { View } from './types';
 
-const phone: Breakpoint = { w: 375, isMobile: true, isTablet: false, isDesktop: false, isCompact: true };
-const desktop: Breakpoint = { w: 1280, isMobile: false, isTablet: false, isDesktop: true, isCompact: false };
+const tablet: Breakpoint = {
+  w: 820,
+  isMobile: false,
+  isTablet: true,
+  isDesktop: false,
+  isCompact: true,
+};
+const desktop: Breakpoint = {
+  w: 1280,
+  isMobile: false,
+  isTablet: false,
+  isDesktop: true,
+  isCompact: false,
+};
+
+const importar = vi.fn();
 
 function renderBar(bp: Breakpoint, extra: Partial<React.ComponentProps<typeof TopBar>> = {}) {
+  importar.mockClear();
   const handlers = {
     onObra: vi.fn(),
     onHelp: vi.fn(),
@@ -23,7 +41,9 @@ function renderBar(bp: Breakpoint, extra: Partial<React.ComponentProps<typeof To
       obraName="Reforma vivienda C/ Mayor 14"
       onToggleAsistente={() => {}}
       onExport={() => {}}
-      importAction={<button type="button">Importar partidas</button>}
+      moreActions={[
+        { id: 'importar', label: 'Importar partidas…', icon: 'plus', onSelect: importar },
+      ]}
       {...handlers}
       {...extra}
     />,
@@ -31,41 +51,46 @@ function renderBar(bp: Breakpoint, extra: Partial<React.ComponentProps<typeof To
   return handlers;
 }
 
-describe('TopBar — menú «Más» en móvil (la fila de acciones pisaba la marca)', () => {
-  it('en móvil las acciones secundarias no están en la barra, sino en el menú cerrado', () => {
-    renderBar(phone);
-    expect(screen.queryByRole('menu')).toBeNull();
-    expect(screen.queryByRole('menuitem', { name: 'Datos de la obra' })).toBeNull();
-    // Siguen visibles: asistente y exportar (acción primaria).
-    expect(screen.getByRole('button', { name: 'Asistente de IA' })).toBeInTheDocument();
-    expect(screen.getByTitle('Exportar listados')).toBeInTheDocument();
-  });
-
-  it('abrir el menú muestra las acciones; elegir una la ejecuta y cierra el menú', () => {
-    const h = renderBar(phone);
+describe('TopBar — menú «⋯»', () => {
+  it('lo que no tiene sitio propio va dentro: obra, copia, tema, ayuda e importar partidas', () => {
+    const h = renderBar(desktop);
+    // Ya no hay botones sueltos de solo icono para esto.
+    expect(screen.queryByRole('button', { name: 'Datos de la obra' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /modo (claro|oscuro)/i })).toBeNull();
     const trigger = screen.getByRole('button', { name: 'Más acciones' });
     fireEvent.click(trigger);
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByRole('menu')).toBeInTheDocument();
-    expect(screen.getByRole('menuitemcheckbox', { name: /Referencia/ })).toBeInTheDocument();
-    expect(screen.getByRole('menuitem', { name: 'Modo oscuro' })).toBeInTheDocument();
-    expect(screen.getByRole('menuitem', { name: 'Ayuda' })).toBeInTheDocument();
-
+    const menu = screen.getByRole('menu');
+    for (const rotulo of ['Obra', 'Ajustes'])
+      expect(within(menu).getByText(rotulo)).toBeInTheDocument();
+    expect(within(menu).getByRole('menuitem', { name: 'Modo oscuro' })).toBeInTheDocument();
+    expect(within(menu).getByRole('menuitem', { name: 'Ayuda' })).toBeInTheDocument();
+    fireEvent.click(within(menu).getByRole('menuitem', { name: 'Importar partidas…' }));
+    expect(importar).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('menu')).toBeNull();
+    fireEvent.click(trigger);
     fireEvent.click(screen.getByRole('menuitem', { name: 'Datos de la obra' }));
     expect(h.onObra).toHaveBeenCalledTimes(1);
-    expect(screen.queryByRole('menu')).toBeNull();
   });
 
-  it('la acción externa (Importar partidas) sigue montada con el menú cerrado', () => {
-    // Su <input type=file> vive dentro: si el menú se desmontara al cerrarse, el
-    // onChange del selector de ficheros no llegaría nunca.
-    renderBar(phone);
-    expect(screen.getByText('Importar partidas')).toBeInTheDocument();
-    expect(screen.getByText('Importar partidas')).not.toBeVisible();
+  it('con los paneles en la barra no se repiten en el menú', () => {
+    renderBar(desktop);
+    fireEvent.click(screen.getByRole('button', { name: 'Más acciones' }));
+    expect(screen.queryByRole('menuitemcheckbox', { name: /Referencia/ })).toBeNull();
+  });
+
+  it('apretada, Planos y Referencia (y Deshacer) entran en el menú, con su visto', () => {
+    renderBar(tablet, { nivel: 6, refOpen: true, onTogglePlanos: () => {} });
+    fireEvent.click(screen.getByRole('button', { name: 'Más acciones' }));
+    const menu = screen.getByRole('menu');
+    expect(within(menu).getByText('Paneles')).toBeInTheDocument();
+    expect(within(menu).getByRole('menuitemcheckbox', { name: /Referencia/ })).toBeChecked();
+    expect(within(menu).getByRole('menuitemcheckbox', { name: /Planos/ })).not.toBeChecked();
+    expect(within(menu).getByRole('menuitem', { name: 'Deshacer' })).toBeInTheDocument();
   });
 
   it('Escape cierra el menú y devuelve el foco al disparador', () => {
-    renderBar(phone);
+    renderBar(desktop);
     const trigger = screen.getByRole('button', { name: 'Más acciones' });
     fireEvent.click(trigger);
     fireEvent.keyDown(document, { key: 'Escape' });
@@ -73,54 +98,84 @@ describe('TopBar — menú «Más» en móvil (la fila de acciones pisaba la mar
     expect(trigger).toHaveFocus();
   });
 
-  it('Deshacer/Rehacer viven en el menú (en el teléfono no hay Ctrl+Z)', () => {
-    renderBar(phone);
-    fireEvent.click(screen.getByRole('button', { name: 'Más acciones' }));
-    const menu = screen.getByRole('menu');
-    expect(within(menu).getByRole('button', { name: 'Deshacer' })).toBeInTheDocument();
-    expect(within(menu).getByRole('button', { name: 'Rehacer' })).toBeInTheDocument();
-  });
-
-  it('en tablet también hay menú (sin Ayuda ni Deshacer: siguen en sus barras) y pestañas cortas', () => {
-    const tablet: Breakpoint = { w: 768, isMobile: false, isTablet: true, isDesktop: false, isCompact: true };
-    renderBar(tablet);
-    // Pestañas con la etiqueta corta, pero nombre accesible completo.
-    expect(screen.getByRole('button', { name: 'Certificaciones' })).toHaveTextContent('Certif.');
-    expect(screen.getByRole('button', { name: 'Deshacer' })).toBeInTheDocument(); // en la barra
-    fireEvent.click(screen.getByRole('button', { name: 'Más acciones' }));
-    const menu = screen.getByRole('menu');
-    expect(within(menu).getByRole('menuitem', { name: 'Datos de la obra' })).toBeInTheDocument();
-    expect(within(menu).queryByRole('menuitem', { name: 'Ayuda' })).toBeNull();
-    expect(within(menu).queryByRole('button', { name: 'Deshacer' })).toBeNull();
-  });
-
-  it('en escritorio estrecho (<ROOMY_W) Referencia va como icono para dejar sitio a la obra', () => {
-    const narrow: Breakpoint = { w: 1100, isMobile: false, isTablet: false, isDesktop: true, isCompact: false };
-    renderBar(narrow);
-    expect(screen.getByRole('button', { name: 'Referencia' })).not.toHaveTextContent('Referencia');
-    expect(screen.queryByRole('button', { name: 'Más acciones' })).toBeNull();
-  });
-
-  it('en escritorio no hay menú «Más»: las acciones van en la barra', () => {
-    renderBar(desktop);
-    expect(screen.queryByRole('button', { name: 'Más acciones' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Datos de la obra' })).toBeInTheDocument();
-  });
-
-  it('recordatorio de copia: en compacto va dentro de «Más», que lleva aviso', () => {
-    renderBar(phone, {
-      backupAction: <button type="button" role="menuitem">Descargar copia (.json)</button>,
+  it('recordatorio de copia: dentro del menú, que lleva aviso', () => {
+    const copiar = vi.fn();
+    renderBar(desktop, {
+      moreActions: [
+        {
+          id: 'copia',
+          label: 'Descargar copia (.json)',
+          detail: 'Sin copia descargada',
+          warn: true,
+          icon: 'backup',
+          onSelect: copiar,
+        },
+      ],
       moreBadge: true,
     });
-    const trigger = screen.getByRole('button', { name: 'Más acciones (hay una copia pendiente)' });
-    fireEvent.click(trigger);
-    expect(
-      within(screen.getByRole('menu')).getByRole('menuitem', { name: 'Descargar copia (.json)' }),
-    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Más acciones (hay una copia pendiente)' }));
+    fireEvent.click(
+      within(screen.getByRole('menu')).getByRole('menuitem', { name: /Descargar copia/ }),
+    );
+    expect(copiar).toHaveBeenCalledTimes(1);
+  });
+});
+
+function barraInferior(view: View, onView = vi.fn()) {
+  render(
+    <BottomTabBar
+      view={view}
+      onView={onView}
+      masItems={entradasMenuMas({
+        view,
+        onView,
+        theme: 'dark',
+        onToggleTheme: () => {},
+        conVistas: true,
+        conPaneles: true,
+        onToggleRef: () => {},
+        conHistorial: true,
+        onObra: () => {},
+        onHelp: () => {},
+      })}
+      masBadge
+    />,
+  );
+  return onView;
+}
+
+describe('BottomTabBar — Presupuesto · Certificaciones · Resumen · Más', () => {
+  it('cuatro pestañas, con su nombre entero', () => {
+    barraInferior('presupuesto');
+    const nav = screen.getByRole('navigation', { name: 'Vistas' });
+    const nombres = within(nav)
+      .getAllByRole('button')
+      .map((b) => b.textContent);
+    expect(nombres).toEqual(['Presupuesto', 'Certificaciones', 'Resumen', 'Más']);
   });
 
-  it('recordatorio de copia: en escritorio va en la barra', () => {
-    renderBar(desktop, { backupAction: <button type="button">Copia</button> });
-    expect(screen.getByRole('button', { name: 'Copia' })).toBeVisible();
+  it('siempre hay una pestaña activa: en Ofertas o Anejos, «Más»', () => {
+    barraInferior('anejos');
+    expect(screen.getByRole('button', { name: /^Más/ })).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('en Importar obra, la del presupuesto', () => {
+    barraInferior('import');
+    expect(screen.getByRole('button', { name: 'Presupuesto' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+  });
+
+  it('«Más» abre el resto, por grupos, y lleva el aviso de la copia', () => {
+    const onView = barraInferior('presupuesto');
+    fireEvent.click(screen.getByRole('button', { name: 'Más (hay una copia pendiente)' }));
+    const menu = screen.getByRole('menu');
+    for (const rotulo of ['Ir a', 'Paneles', 'Obra', 'Ajustes'])
+      expect(within(menu).getByText(rotulo)).toBeInTheDocument();
+    expect(within(menu).getByRole('menuitem', { name: 'Deshacer' })).toBeInTheDocument();
+    expect(within(menu).getByRole('menuitem', { name: 'Ayuda' })).toBeInTheDocument();
+    fireEvent.click(within(menu).getByRole('menuitemradio', { name: 'Ofertas' }));
+    expect(onView).toHaveBeenCalledWith('ofertas');
   });
 });

@@ -51,7 +51,7 @@ function lineaCertificada(x: unknown): LineaCertificada | null {
 /** Desplegable por partida (F4.2 lectura + F4.3 marcar líneas): descripción +
  *  líneas de medición, cada una con casilla para certificarla "por trozos".
  *  Reutilizado por la fila (desktop) y la tarjeta (compacto). */
-export function CertDetail({ p }: { p: Partida }) {
+export function CertDetail({ p, precio }: { p: Partida; precio?: number }) {
   const med = p.med ?? [];
   const lineQty = useObraStore((s) => s.certs[s.curCert]?.lineQty?.[p.id]);
   // v12: qué era cada línea al certificarla, para las que ya no están.
@@ -68,6 +68,13 @@ export function CertDetail({ p }: { p: Partida }) {
   );
   return (
     <div className={styles.detail}>
+      {/* En estrecho la tabla no tiene columna de precio: sale aquí. */}
+      {precio != null && (
+        <p className={styles.detailPrecio}>
+          Precio <span className="mono">{fmtNum(precio)} €</span>
+          {p.ud ? ` / ${p.ud}` : ''}
+        </p>
+      )}
       <div className={styles.detailLabel}>Descripción</div>
       <p className={styles.detailDesc}>{p.desc || '—'}</p>
       <div className={styles.detailLabel}>
@@ -203,7 +210,23 @@ export function CerradaTag({ p, ejecutada, pct }: { p: Partida; ejecutada: numbe
 type Data = Record<string, number>;
 
 /** Cabecera de columnas (tabla aparte, ancho fijo → alinea con las del cuerpo). */
-export function CertHead({ mode }: { mode: CertMode }) {
+export function CertHead({ mode, dense = false }: { mode: CertMode; dense?: boolean }) {
+  if (dense)
+    return (
+      <table className={`ctable ${styles.table} ${styles.dense}`}>
+        <thead>
+          <tr>
+            <th className={styles.thNum}>Nº</th>
+            <th style={{ textAlign: 'left' }}>Descripción</th>
+            <th className={`${styles.thRight} ${styles.cExec}`}>
+              {mode === 'origen' ? 'Ejec. origen' : 'Ejec. cert.'}
+            </th>
+            <th className={`${styles.thRight} ${styles.cPct}`}>% avance</th>
+            <th className={`${styles.thRight} ${styles.cAbono}`}>{mode === 'origen' ? 'A origen' : 'Esta cert.'}</th>
+          </tr>
+        </thead>
+      </table>
+    );
   return (
     <table className={`ctable ${styles.table}`}>
       <thead>
@@ -239,6 +262,7 @@ function CertRow({
   mode,
   coefK,
   snap,
+  dense,
 }: {
   p: Partida;
   curData: Data;
@@ -246,6 +270,9 @@ function CertRow({
   mode: CertMode;
   coefK: number;
   snap?: CertSnapshot;
+  /** Tabla compacta: sin columnas de unidad, ofertada ni precio (lo ofertado
+   *  va bajo el campo de lo ejecutado y el precio, al desplegar). */
+  dense: boolean;
 }) {
   const onCertEdit = useObraStore((s) => s.onCertEdit);
   const completePartida = useObraStore((s) => s.completePartida);
@@ -264,6 +291,12 @@ function CertRow({
   const execPct = cantidadToPct(k.ofertada, execValue);
   // Precio mostrado = el de la valoración (congelado si la cert lo tiene, F7.0).
   const precioK = round2(certPrecioK(p, coefK, snap));
+  // Tabla compacta: lo ofertado, de contexto bajo el campo de lo ejecutado.
+  const ofertadaDe = (
+    <div className={styles.execDe}>
+      de {fmtNum(k.ofertada)} {p.ud}
+    </div>
+  );
   return (
     <>
       <tr
@@ -283,16 +316,22 @@ function CertRow({
                 setExpanded((v) => !v);
               }}
             >
-              <Icon
-                name={expanded ? 'chevronDown' : 'chevron'}
-                size={13}
-                className={`${styles.chev} ${expanded ? styles.open : ''}`}
-              />
+              {dense ? (
+                <span className={`mono ${styles.pos}`}>{p.pos}</span>
+              ) : (
+                <Icon
+                  name={expanded ? 'chevronDown' : 'chevron'}
+                  size={13}
+                  className={`${styles.chev} ${expanded ? styles.open : ''}`}
+                />
+              )}
             </button>
-            <div>
-              <div className={`mono ${styles.pos}`}>{p.pos}</div>
-              <div className={`mono ${styles.code}`}>{p.code}</div>
-            </div>
+            {!dense && (
+              <div>
+                <div className={`mono ${styles.pos}`}>{p.pos}</div>
+                <div className={`mono ${styles.code}`}>{p.code}</div>
+              </div>
+            )}
           </div>
         </td>
         <td className={`${styles.cell} ${styles.cDesc}`}>
@@ -306,13 +345,15 @@ function CertRow({
             )}
             <span className={styles.title}>{p.title}</span>
           </div>
+          {dense && <div className={`mono ${styles.code}`}>{p.code}</div>}
         </td>
-        <td className={`mono ${styles.cell} ${styles.cUd}`}>{p.ud}</td>
-        <td className={`mono ${styles.cell} ${styles.cNum2}`}>{fmtNum(k.ofertada)}</td>
+        {!dense && <td className={`mono ${styles.cell} ${styles.cUd}`}>{p.ud}</td>}
+        {!dense && <td className={`mono ${styles.cell} ${styles.cNum2}`}>{fmtNum(k.ofertada)}</td>}
         {cerrada ? (
           // Cerrada: la cantidad se ve pero no se edita (fuera del grid de Tab).
           <td className={`mono ${styles.cell} ${styles.cExec} ${styles.execLocked}`}>
             {fmtNum(execValue)}
+            {dense && ofertadaDe}
           </td>
         ) : (
           <td className={`${styles.cell} ${styles.cExec}`} onClick={stop} data-editfield="" data-col="0">
@@ -324,6 +365,7 @@ function CertRow({
               ariaLabel="Cantidad ejecutada"
               onCommit={(v) => onCertEdit(p.id, v, mode)}
             />
+            {dense && ofertadaDe}
           </td>
         )}
         <td
@@ -361,9 +403,9 @@ function CertRow({
             <span className={styles.pctDash}>—</span>
           )}
         </td>
-        <td className={`mono ${styles.cell} ${styles.cPrice}`}>{fmtNum(precioK)}</td>
+        {!dense && <td className={`mono ${styles.cell} ${styles.cPrice}`}>{fmtNum(precioK)}</td>}
         <td className={`mono ${styles.cell} ${styles.cAbono}`}>
-          {cerrable ? (
+          {cerrable && !dense ? (
             <span className={styles.extraAbono}>
               <button
                 type="button"
@@ -390,8 +432,8 @@ function CertRow({
       </tr>
       {expanded && (
         <tr>
-          <td colSpan={8} className={styles.detailCell}>
-            <CertDetail p={p} />
+          <td colSpan={dense ? 5 : 8} className={styles.detailCell}>
+            <CertDetail p={p} precio={dense ? precioK : undefined} />
           </td>
         </tr>
       )}
@@ -404,22 +446,35 @@ function CertExtraRow({
   e,
   prevCantidad,
   mode,
+  dense,
 }: {
   e: CertExtra;
   prevCantidad: number;
   mode: CertMode;
+  dense: boolean;
 }) {
   const editContradictorio = useObraStore((s) => s.editContradictorio);
   const deleteContradictorio = useObraStore((s) => s.deleteContradictorio);
   const k = extraCalc(e, prevCantidad);
   const abono = mode === 'origen' ? k.aOrigen : k.estaCert;
+  const udSelect = (
+    <UdSelect value={e.ud} ariaLabel="Unidad" onCommit={(v) => editContradictorio(e.id, 'ud', v)} />
+  );
+  const precioEdit = (
+    <EditableNum
+      value={e.precio}
+      dec={2}
+      ariaLabel="Precio"
+      onCommit={(v) => editContradictorio(e.id, 'precio', v)}
+    />
+  );
   return (
     <tr data-editrow="" className={`tcol ${styles.row} ${styles.extraRow}`}>
       <td className={`${styles.cell} ${styles.cNum}`}>
         <div className={styles.numFlex}>
           <div>
             <div className={`mono ${styles.pos}`}>{e.pos}</div>
-            <div className={`mono ${styles.code}`}>P.C.</div>
+            {!dense && <div className={`mono ${styles.code}`}>P.C.</div>}
           </div>
         </div>
       </td>
@@ -438,14 +493,12 @@ function CertExtraRow({
           />
         </div>
       </td>
-      <td className={`mono ${styles.cell} ${styles.cUd}`} onClick={stop} data-editfield="">
-        <UdSelect
-          value={e.ud}
-          ariaLabel="Unidad"
-          onCommit={(v) => editContradictorio(e.id, 'ud', v)}
-        />
-      </td>
-      <td className={`mono ${styles.cell} ${styles.cNum2}`}>—</td>
+      {!dense && (
+        <td className={`mono ${styles.cell} ${styles.cUd}`} onClick={stop} data-editfield="">
+          {udSelect}
+        </td>
+      )}
+      {!dense && <td className={`mono ${styles.cell} ${styles.cNum2}`}>—</td>}
       <td className={`${styles.cell} ${styles.cExec}`} onClick={stop} data-editfield="" data-col="0">
         <EditableNum
           value={e.cantidad}
@@ -455,18 +508,28 @@ function CertExtraRow({
           ariaLabel="Cantidad ejecutada"
           onCommit={(v) => editContradictorio(e.id, 'cantidad', v)}
         />
+        {dense && <div className={`mono ${styles.execDe}`}>{udSelect}</div>}
       </td>
-      <td className={`${styles.cell} ${styles.cPct}`}>
-        <span className={styles.pctDash}>—</span>
-      </td>
-      <td className={`${styles.cell} ${styles.cPrice}`} onClick={stop} data-editfield="">
-        <EditableNum
-          value={e.precio}
-          dec={2}
-          ariaLabel="Precio"
-          onCommit={(v) => editContradictorio(e.id, 'precio', v)}
-        />
-      </td>
+      {/* Tabla compacta: un contradictorio no tiene % de avance; en su hueco
+          va el precio, que aquí no tiene columna propia. */}
+      {dense ? (
+        <td className={`${styles.cell} ${styles.cPct}`} onClick={stop} data-editfield="">
+          <span className={`mono ${styles.pctPrecio}`}>
+            <span aria-hidden="true">×</span>
+            {precioEdit}
+            <span aria-hidden="true">€</span>
+          </span>
+        </td>
+      ) : (
+        <td className={`${styles.cell} ${styles.cPct}`}>
+          <span className={styles.pctDash}>—</span>
+        </td>
+      )}
+      {!dense && (
+        <td className={`${styles.cell} ${styles.cPrice}`} onClick={stop} data-editfield="">
+          {precioEdit}
+        </td>
+      )}
       <td className={`mono ${styles.cell} ${styles.cAbono}`}>
         <span className={styles.extraAbono}>
           {fmtNum(toEur(abono))}
@@ -494,15 +557,17 @@ export function CertDeletedTable({
   extras,
   prevExtras,
   mode,
+  dense = false,
 }: {
   rows: CertDeletedRow[];
   extras: CertExtra[];
   prevExtras: CertExtra[];
   mode: CertMode;
+  dense?: boolean;
 }) {
   const prevCant = extrasCantidad(prevExtras);
   return (
-    <table className={`ctable ${styles.table}`}>
+    <table className={`ctable ${styles.table} ${dense ? styles.dense : ''}`}>
       <tbody>
         {rows.map((r) => (
           <tr key={r.id} className={`tcol ${styles.row}`}>
@@ -516,22 +581,27 @@ export function CertDeletedTable({
             <td className={`${styles.cell} ${styles.cDesc}`}>
               <div className={styles.descInner}>{r.title}</div>
             </td>
-            <td className={`mono ${styles.cell} ${styles.cUd}`}>{r.ud || '—'}</td>
-            <td className={`mono ${styles.cell} ${styles.cNum2}`}>—</td>
-            <td className={`mono ${styles.cell} ${styles.cExec}`}>
+            {!dense && <td className={`mono ${styles.cell} ${styles.cUd}`}>{r.ud || '—'}</td>}
+            {!dense && <td className={`mono ${styles.cell} ${styles.cNum2}`}>—</td>}
+            <td className={`mono ${styles.cell} ${styles.cExec} ${dense ? styles.execLocked : ''}`}>
               {fmtNum(mode === 'origen' ? r.ejecutada : round2(r.ejecutada - r.prev))}
+              {dense && r.ud ? ` ${r.ud}` : ''}
             </td>
             <td className={`${styles.cell} ${styles.cPct}`}>
-              <span className={styles.pctDash}>—</span>
+              {dense ? (
+                <span className={`mono ${styles.pctPrecio}`}>× {fmtNum(r.precio)} €</span>
+              ) : (
+                <span className={styles.pctDash}>—</span>
+              )}
             </td>
-            <td className={`mono ${styles.cell} ${styles.cPrice}`}>{fmtNum(r.precio)}</td>
+            {!dense && <td className={`mono ${styles.cell} ${styles.cPrice}`}>{fmtNum(r.precio)}</td>}
             <td className={`mono ${styles.cell} ${styles.cAbono}`}>
               {fmtNum(toEur(mode === 'origen' ? r.aOrigen : r.estaCert))}
             </td>
           </tr>
         ))}
         {extras.map((e) => (
-          <CertExtraRow key={e.id} e={e} prevCantidad={prevCant[e.id] ?? 0} mode={mode} />
+          <CertExtraRow key={e.id} e={e} prevCantidad={prevCant[e.id] ?? 0} mode={mode} dense={dense} />
         ))}
       </tbody>
     </table>
@@ -551,6 +621,7 @@ export function CertChapterTable({
   extras,
   prevExtras,
   focus,
+  dense = false,
 }: {
   chapter: Chapter;
   partidas: Partida[];
@@ -563,6 +634,8 @@ export function CertChapterTable({
   prevExtras: CertExtra[];
   /** Id de sub activo: aísla su subárbol (navegación de obras grandes). */
   focus?: string | null;
+  /** Tabla compacta (ancho útil entre 480 y 879): cinco columnas. */
+  dense?: boolean;
 }) {
   const addContradictorio = useObraStore((s) => s.addContradictorio);
   // Grupos en pre-orden (N niveles): se conservan los contenedores intermedios
@@ -589,13 +662,13 @@ export function CertChapterTable({
   const prevCant = extrasCantidad(prevExtras);
 
   return (
-    <table className={`ctable ${styles.table}`}>
+    <table className={`ctable ${styles.table} ${dense ? styles.dense : ''}`}>
       <tbody>
         {groups.map((g, gi) => (
           <Fragment key={g.sub?.id ?? `orphan-${gi}`}>
             {g.sub && (
               <tr className={styles.subRow}>
-                <td colSpan={7}>
+                <td colSpan={dense ? 4 : 7}>
                   {/* 14 px de base, como la primera celda de las filas (`.cNum`): el
                       estilo en línea pisa el relleno de `.subLabel` y el nivel 1
                       arrancaba pegado al borde. */}
@@ -616,16 +689,17 @@ export function CertChapterTable({
                 mode={mode}
                 coefK={coefK}
                 snap={snap}
+                dense={dense}
               />
             ))}
           </Fragment>
         ))}
         {chapExtras.map((e) => (
-          <CertExtraRow key={e.id} e={e} prevCantidad={prevCant[e.id] ?? 0} mode={mode} />
+          <CertExtraRow key={e.id} e={e} prevCantidad={prevCant[e.id] ?? 0} mode={mode} dense={dense} />
         ))}
         {!subFocused && (
           <tr className={styles.addRow}>
-            <td colSpan={8}>
+            <td colSpan={dense ? 5 : 8}>
               <button
                 type="button"
                 className={`tcol ${styles.addBtn}`}

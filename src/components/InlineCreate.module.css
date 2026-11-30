@@ -8,8 +8,8 @@
 .input {
   flex: 1;
   min-width: 0;
-  height: 28px;
-  border-radius: 5px;
+  height: var(--control-sm);
+  border-radius: var(--radius-md);
   padding: 0 var(--sp-8);
   font-size: var(--fs-table);
   color: var(--text-primary);
@@ -22,8 +22,8 @@
   display: grid;
   place-items: center;
   width: 28px;
-  height: 28px;
-  border-radius: 5px;
+  height: var(--control-sm);
+  border-radius: var(--radius-md);
   border: 0;
   cursor: pointer;
   color: var(--on-accent);
@@ -34,8 +34,8 @@
   display: grid;
   place-items: center;
   width: 28px;
-  height: 28px;
-  border-radius: 5px;
+  height: var(--control-sm);
+  border-radius: var(--radius-md);
   border: 0;
   cursor: pointer;
   color: var(--text-secondary);

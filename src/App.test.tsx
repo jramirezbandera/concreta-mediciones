@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import App from './App';
 import { ALL, useObraStore } from './store';
@@ -57,11 +57,14 @@ describe('App shell (F0)', () => {
     // useTheme arranca en oscuro por defecto.
     expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Activar modo claro' }));
+    // El tema vive en el menú «⋯» de la barra (auditoría de UI, fase 4).
+    fireEvent.click(within(screen.getByRole('banner')).getByRole('button', { name: /^Más acciones/ }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Modo claro' }));
     expect(document.documentElement.getAttribute('data-theme')).toBe('light');
     expect(localStorage.getItem('concreta.theme')).toBe('light');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Activar modo oscuro' }));
+    fireEvent.click(within(screen.getByRole('banner')).getByRole('button', { name: /^Más acciones/ }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Modo oscuro' }));
     expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
   });
 

@@ -14,7 +14,7 @@
    y del store; aquí solo se pinta y se llama.
    =========================================================================== */
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-import { Icon, Modal } from '../../components';
+import { Button, Icon, Modal, Popover } from '../../components';
 import { buildSearchIndex, searchPartidas } from '../../core/buscar';
 import { evalEsExpr } from '../../core/expresion';
 import {
@@ -280,17 +280,8 @@ export function MedOrigenDerivada({
 }) {
   const readonly = useSessionStore((s) => s.readonly);
   const partidas = useObraStore((s) => s.partidas);
-  const [abierto, setAbierto] = useState(false);
-  const ref = useRef<HTMLSpanElement>(null);
-
-  useEffect(() => {
-    if (!abierto) return;
-    const fuera = (e: PointerEvent) => {
-      if (!ref.current?.contains(e.target as Node)) setAbierto(false);
-    };
-    document.addEventListener('pointerdown', fuera);
-    return () => document.removeEventListener('pointerdown', fuera);
-  }, [abierto]);
+  /** Cierra la ficha (lo da `Popover` al pintarla). */
+  const cerrar = useRef<() => void>(() => {});
 
   const o = line.origen;
   if (!origenDerivadaLegible(o)) return null;
@@ -308,11 +299,11 @@ export function MedOrigenDerivada({
 
   const ir = () => {
     if (!hit || !fuente) return;
-    setAbierto(false);
+    cerrar.current();
     useObraStore.getState().revealPartida(fuente.id, hit.chapterId, fuente.sub ?? null);
   };
   const desvincular = () => {
-    setAbierto(false);
+    cerrar.current();
     const st = useObraStore.getState();
     const r = st.unlinkLineOrigen({
       lineId: line.id,
@@ -327,73 +318,71 @@ export function MedOrigenDerivada({
   };
 
   return (
-    <span ref={ref} className={styles.origenWrap}>
-      <button
-        type="button"
-        tabIndex={-1}
-        data-derivada={estado}
-        className={`tcol mono ${chip ? styles.origenChip : styles.origenBtn} ${rota ? styles.origenRetocada : ''}`}
-        title={titulo}
-        aria-label={titulo}
-        aria-expanded={abierto}
-        onClick={() => setAbierto((x) => !x)}
-      >
-        {numero}
-        <span aria-hidden="true">{rota ? '!' : '×'}</span>
-      </button>
-      {abierto && (
-        <div
-          className={styles.origenPop}
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') {
-              e.stopPropagation();
-              setAbierto(false);
-            }
-          }}
+    <Popover
+      label={`Línea ${numero}: de dónde sale`}
+      trigger={({ props }) => (
+        <button
+          type="button"
+          {...props}
+          tabIndex={-1}
+          data-derivada={estado}
+          className={`tcol mono ${chip ? styles.origenChip : styles.origenBtn} ${rota ? styles.origenRetocada : ''}`}
+          title={titulo}
+          aria-label={titulo}
         >
-          <div className={styles.origenPopTit}>
-            <Icon name="split" size={14} />
-            {fuente ? `${fuente.pos} ${fuente.title || '(sin título)'}` : 'Otra partida'}
-          </div>
-          {fuente && (
-            <div className={styles.origenPopMeta}>
-              {cantidadTxt(fuente)} × {cifra(o.factor)}
-            </div>
-          )}
-          {estado === 'sin-partida' && (
-            <p className={styles.origenPopAviso}>
-              La partida de la que salía ya no está. La línea conserva sus números, pero nadie los
-              pone al día.
-            </p>
-          )}
-          {estado === 'ciclo' && (
-            <p className={styles.origenPopAviso}>
-              Esa partida sale, a su vez, de esta: es un círculo y no se calcula. Desvincula una de
-              las dos.
-            </p>
-          )}
-          {!rota && (
-            <p className={styles.origenPopTexto}>
-              Cambia sola cuando cambia la cantidad de esa partida. Para otro factor, escríbelo en
-              su casilla.
-            </p>
-          )}
-          {(fuente || !readonly) && (
-            <div className={styles.origenPopBtns}>
-              {fuente && (
-                <button type="button" className={styles.origenPopBtn} onClick={ir}>
-                  Ir a la partida
-                </button>
-              )}
-              {!readonly && (
-                <button type="button" className={styles.origenPopBtn} onClick={desvincular}>
-                  Desvincular
-                </button>
-              )}
-            </div>
-          )}
-        </div>
+          {numero}
+          <span aria-hidden="true">{rota ? '!' : '×'}</span>
+        </button>
       )}
-    </span>
+    >
+      {(c) => {
+        cerrar.current = c;
+        return (
+          <>
+            <div className={styles.origenPopTit}>
+              <Icon name="split" size={14} />
+              {fuente ? `${fuente.pos} ${fuente.title || '(sin título)'}` : 'Otra partida'}
+            </div>
+            {fuente && (
+              <div className={styles.origenPopMeta}>
+                {cantidadTxt(fuente)} × {cifra(o.factor)}
+              </div>
+            )}
+            {estado === 'sin-partida' && (
+              <p className={styles.origenPopAviso}>
+                La partida de la que salía ya no está. La línea conserva sus números, pero nadie los
+                pone al día.
+              </p>
+            )}
+            {estado === 'ciclo' && (
+              <p className={styles.origenPopAviso}>
+                Esa partida sale, a su vez, de esta: es un círculo y no se calcula. Desvincula una
+                de las dos.
+              </p>
+            )}
+            {!rota && (
+              <p className={styles.origenPopTexto}>
+                Cambia sola cuando cambia la cantidad de esa partida. Para otro factor, escríbelo en
+                su casilla.
+              </p>
+            )}
+            {(fuente || !readonly) && (
+              <div className={styles.origenPopBtns}>
+                {fuente && (
+                  <Button size="sm" onClick={ir}>
+                    Ir a la partida
+                  </Button>
+                )}
+                {!readonly && (
+                  <Button size="sm" onClick={desvincular}>
+                    Desvincular
+                  </Button>
+                )}
+              </div>
+            )}
+          </>
+        );
+      }}
+    </Popover>
   );
 }

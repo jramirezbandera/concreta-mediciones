@@ -1,12 +1,12 @@
 /* ---------- Tarjeta de capítulo de primer nivel --------------------------- */
-import { useCallback, useState } from 'react';
+import { useCallback } from 'react';
 import { Icon } from '../../components';
 import { flattenContainers } from '../../core/tree';
 import type { Chapter } from '../../core/types';
 import type { Cents } from '../../core/money';
 import { useReorderSource, useReorderTarget, type ReorderDrag } from '../../hooks/useReorderDrag';
 import { ChapterMenu } from './ChapterMenu';
-import { k, ROOT_SCOPE, type DropHandlers, type SiblingNav } from './shared';
+import { importeCorto, ROOT_SCOPE, type DropHandlers, type SiblingNav } from './shared';
 import styles from '../Sidebar.module.css';
 
 export function ChapterCard({
@@ -38,7 +38,6 @@ export function ChapterCard({
   // Activo si es el propio capítulo o CUALQUIER descendiente (N niveles).
   const isActive = active === ch.id || flattenContainers(ch).some((f) => f.sub.id === active);
   const hasChildren = !!ch.children?.length;
-  const [menuOpen, setMenuOpen] = useState(false);
   const dropProps = drop?.bind(ch.id, ch.id, null);
 
   // Arrastrar la tarjeta ENTERA (a diferencia de la fila de partida, que exige
@@ -106,28 +105,11 @@ export function ChapterCard({
             >
               <Icon name="plus" size={13} />
             </button>
-            <button
-              type="button"
-              aria-label="Acciones del capítulo"
-              aria-haspopup="menu"
-              aria-expanded={menuOpen}
-              className={`tcol ${styles.chapAction} ${styles.overRow} ${menuOpen ? styles.open : ''}`}
-              onClick={() => setMenuOpen((o) => !o)}
-            >
-              <Icon name="dots" size={13} />
-            </button>
+            <ChapterMenu chId={ch.id} nav={nav} onDelete={onDelete} />
           </span>
-          {importe > 0 && <span className={`mono ${styles.chapK}`}>{k(importe)}</span>}
+          {importe > 0 && <span className={`mono ${styles.chapK}`}>{importeCorto(importe)}</span>}
         </div>
       </div>
-      {menuOpen && (
-        <ChapterMenu
-          chId={ch.id}
-          nav={nav}
-          onDelete={onDelete}
-          onClose={() => setMenuOpen(false)}
-        />
-      )}
     </div>
   );
 }

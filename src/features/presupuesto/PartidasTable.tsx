@@ -14,10 +14,20 @@ import styles from './Presupuesto.module.css';
 
 /** Fila separadora de subcapítulo: sangrada por profundidad, con el subtotal
  *  ACUMULADO de su subárbol (directas + descendientes). */
-function SubHeaderRow({ sub, depth, importe }: { sub: SubChapter; depth: number; importe: Cents }) {
+function SubHeaderRow({
+  sub,
+  depth,
+  importe,
+  dense,
+}: {
+  sub: SubChapter;
+  depth: number;
+  importe: Cents;
+  dense: boolean;
+}) {
   return (
     <tr className={styles.subRow}>
-      <td colSpan={5}>
+      <td colSpan={dense ? 4 : 5}>
         <div className={styles.subLabel} style={{ paddingLeft: 14 + (depth - 1) * 16 }}>
           <span className={`mono ${styles.subCode}`}>{sub.code}</span>
           <span className={`caps ${styles.subTitle}`}>{sub.title}</span>
@@ -42,6 +52,8 @@ export function PartidasTable({
   chapterTotal,
   focus,
   sticky = true,
+  dense = false,
+  lista = false,
 }: {
   chapter: Chapter;
   partidas: Partida[];
@@ -49,6 +61,11 @@ export function PartidasTable({
   /** Id de sub activo: aísla su subárbol (navegación de obras grandes). */
   focus?: string | null;
   sticky?: boolean;
+  /** Tabla compacta (ancho útil entre 480 y 779): sin columna de unidad (va con
+   *  la cantidad), el código bajo el título y sin barra de peso. */
+  dense?: boolean;
+  /** El detalle de la partida desplegada va en lista (no caben sus tablas). */
+  lista?: boolean;
 }) {
   const coefK = useObraStore((s) => s.rates.coefK);
   const addPartida = useObraStore((s) => s.addPartida);
@@ -70,12 +87,12 @@ export function PartidasTable({
   return (
     <WeightContext.Provider value={chapterTotal}>
       <div className={styles.tableWrap} onKeyDown={gridNav}>
-        <table className={`ctable ${styles.table}`}>
+        <table className={`ctable ${styles.table} ${dense ? styles.dense : ''}`}>
           <thead className={sticky ? styles.sticky : undefined}>
             <tr>
-              <th className={styles.thNum}>Nº · Código</th>
+              <th className={styles.thNum}>{dense ? 'Nº' : 'Nº · Código'}</th>
               <th className={styles.thDesc}>Descripción</th>
-              <th className={styles.thUd}>Ud.</th>
+              {!dense && <th className={styles.thUd}>Ud.</th>}
               <th className={styles.thQty}>Cantidad</th>
               <th className={styles.thPrice}>Precio</th>
               <th className={styles.thImporte}>Importe</th>
@@ -85,7 +102,9 @@ export function PartidasTable({
           <tbody>
             {groups.map((g, gi) => (
               <Fragment key={g.sub?.id ?? `orphan-${gi}`}>
-                {g.sub && <SubHeaderRow sub={g.sub} depth={g.depth} importe={rollups[gi] ?? 0} />}
+                {g.sub && (
+                  <SubHeaderRow sub={g.sub} depth={g.depth} importe={rollups[gi] ?? 0} dense={dense} />
+                )}
                 {/* `prevId`/`nextId`: vecinos DENTRO del grupo. La fila los usa
                     para «soltar debajo» y para habilitar Subir/Bajar del menú ⋮
                     sin suscribirse a la lista (memoización, T1.1). */}
@@ -96,10 +115,12 @@ export function PartidasTable({
                     chapterId={chapter.id}
                     prevId={g.items[i - 1]?.id ?? null}
                     nextId={g.items[i + 1]?.id ?? null}
+                    dense={dense}
+                    lista={lista}
                   />
                 ))}
                 <tr className={styles.addRow}>
-                  <td colSpan={7}>
+                  <td colSpan={dense ? 6 : 7}>
                     <div className={styles.addRowBtns}>
                       <button
                         type="button"

@@ -1,0 +1,187 @@
+/* Menú único (auditoría de UI, apartado 4). Una tipografía, una altura de fila,
+   color neutro: el azul solo marca lo elegido y el rojo solo lo destructivo. */
+
+.popover {
+  position: fixed;
+  z-index: var(--z-popover);
+  min-width: 180px;
+  max-width: min(360px, calc(100vw - 16px));
+  max-height: min(420px, calc(100vh - 16px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-main);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-float);
+}
+
+/* Abierto desde un diálogo: en su capa, por encima (va después en el DOM). */
+.sobreDialogo {
+  z-index: var(--z-modal);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  padding: var(--sp-4);
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+  flex-shrink: 0;
+  width: 100%;
+  min-height: var(--control-md);
+  padding: 0 var(--sp-8);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: var(--fs-body);
+  font-weight: 400;
+  text-align: left;
+  cursor: pointer;
+}
+.item:not(:disabled):hover,
+.item:focus-visible {
+  background: var(--bg-elevated);
+}
+/* El fondo ya marca la fila con foco: el anillo por fuera se montaba sobre las
+   filas vecinas. Se deja por dentro. */
+.item:focus-visible {
+  outline-offset: -2px;
+  border-radius: var(--radius-md);
+}
+.item:disabled {
+  color: var(--text-disabled);
+  cursor: default;
+}
+
+.lead {
+  display: inline-flex;
+  flex-shrink: 0;
+  color: var(--text-secondary);
+}
+.code {
+  flex-shrink: 0;
+  min-width: 34px;
+  font-size: var(--fs-table);
+  font-weight: 500;
+}
+.text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hint {
+  flex-shrink: 0;
+  color: var(--text-secondary);
+  font-size: var(--fs-caption);
+}
+.trail {
+  flex-shrink: 0;
+  color: var(--text-disabled);
+}
+.check {
+  flex-shrink: 0;
+  color: var(--accent);
+}
+
+.danger,
+.danger .lead {
+  color: var(--state-danger);
+}
+.danger:not(:disabled):hover,
+.danger:focus-visible {
+  background: color-mix(in srgb, var(--state-danger) 12%, transparent);
+}
+
+.back {
+  font-weight: 500;
+}
+
+.sep {
+  flex-shrink: 0;
+  height: 1px;
+  margin: var(--sp-4) 0;
+  background: var(--border-sub);
+}
+.group {
+  flex-shrink: 0;
+  padding: var(--sp-6) var(--sp-8) var(--sp-2);
+  color: var(--text-secondary);
+  font-size: var(--fs-caption);
+  font-weight: 500;
+}
+
+.footer {
+  padding: var(--sp-4) var(--sp-8) var(--sp-8);
+  border-top: 1px solid var(--border-sub);
+}
+
+/* Con dedo, y siempre dentro de la hoja inferior: filas de 44 px. */
+.touch {
+  padding: 0 var(--sp-8) var(--sp-8);
+}
+.touch .item {
+  min-height: var(--control-touch);
+  padding: 0 var(--sp-8);
+  gap: var(--sp-12);
+}
+.touch .group {
+  padding-top: var(--sp-10);
+}
+@media (pointer: coarse) {
+  .item {
+    min-height: var(--control-touch);
+  }
+}
+
+/* Fila de dos líneas: la opción y lo que la aclara. */
+.twoLine {
+  padding-top: var(--sp-6);
+  padding-bottom: var(--sp-6);
+}
+.text2 {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.detail {
+  color: var(--text-secondary);
+  font-size: var(--fs-caption);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.item:disabled .detail {
+  color: var(--text-disabled);
+}
+.warn {
+  color: var(--state-warn);
+}
+.danger .trail {
+  color: var(--state-danger);
+}
+
+/* Panel de contenido libre (`Popover`): un texto y sus botones. */
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-6);
+  width: 280px;
+  max-width: 100%;
+  padding: var(--sp-10) var(--sp-12);
+  color: var(--text-primary);
+  font-size: var(--fs-body);
+}
+.panelHoja {
+  width: auto;
+  padding: 0 var(--gutter-compact) var(--sp-16);
+}

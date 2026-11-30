@@ -82,7 +82,7 @@ describe('menú ⋮: «Duplicar con medición»', () => {
     const p1 = state().partidas.a![0]!;
     render(createElement(PartidaMenu, { p: p1, chapterId: 'a' }));
     fireEvent.click(screen.getByTitle('Más acciones'));
-    fireEvent.click(screen.getByRole('button', { name: /Duplicar con medición/ }));
+    fireEvent.click(screen.getByRole('menuitem', { name: /Duplicar con medición/ }));
     const list = state().partidas.a!;
     expect(list).toHaveLength(3);
     expect(state().openPartidaId).toBe(list[1]!.id);

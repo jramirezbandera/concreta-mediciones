@@ -1,9 +1,10 @@
 /* ===========================================================================
    BuscarPartidas — buscador-saltador de la obra activa (T-20).
-   Estilos levantados del buscador de Referencia (`.search`/`.searchInput`) y de
-   sus filas de opción (`.srcOpt`) para que ambos buscadores se vean idénticos.
-   El dropdown vive en un PORTAL (document.body) → `position: fixed` con coords
-   de viewport (las que da getBoundingClientRect).
+   La caja es la del buscador de Referencia (`.search`). La lista de resultados
+   NO es la primitiva `Menu`: es un combobox (el foco se queda en el campo y la
+   opción activa va por `aria-activedescendant`), pero se pinta como ella: mismo
+   marco, misma capa y filas neutras de dos líneas. Vive en un PORTAL
+   (document.body) → `position: fixed` con coords de viewport.
    =========================================================================== */
 .wrap {
   position: relative;
@@ -50,11 +51,12 @@
 /* ---- dropdown de resultados (portal) ------------------------------------ */
 .menu {
   position: fixed;
-  z-index: 300;
+  z-index: var(--z-popover);
   max-height: min(60vh, 380px);
   overflow-y: auto;
-  padding: var(--sp-6);
-  border-radius: 11px;
+  overscroll-behavior: contain;
+  padding: var(--sp-4);
+  border-radius: var(--radius-lg);
   background: var(--bg-surface);
   border: 1px solid var(--border-main);
   box-shadow: var(--shadow-float);
@@ -63,9 +65,9 @@
   width: 100%;
   display: flex;
   flex-direction: column;
-  gap: var(--sp-2);
-  padding: 7px 9px;
-  border-radius: 8px;
+  gap: 1px;
+  padding: var(--sp-6) var(--sp-8);
+  border-radius: var(--radius-md);
   border: 0;
   cursor: pointer;
   background: transparent;
@@ -74,7 +76,7 @@
 }
 .opt:hover,
 .opt.active {
-  background: var(--accent-soft);
+  background: var(--bg-elevated);
 }
 .optTop {
   display: flex;
@@ -84,28 +86,22 @@
 }
 .optCode {
   font-size: var(--fs-caption);
-  color: var(--text-disabled);
+  color: var(--text-secondary);
   flex-shrink: 0;
-}
-.opt.active .optCode {
-  color: var(--accent);
 }
 .optTitle {
   flex: 1;
   min-width: 0;
-  font-size: var(--fs-table);
-  font-weight: 600;
+  font-size: var(--fs-body);
+  font-weight: 400;
   color: var(--text-primary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.opt.active .optTitle {
-  color: var(--accent);
-}
 .optLoc {
   font-size: var(--fs-caption);
-  color: var(--text-disabled);
+  color: var(--text-secondary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -119,7 +115,7 @@
   text-align: center;
 }
 .more {
-  padding: 7px 9px var(--sp-4);
+  padding: var(--sp-6) var(--sp-8) var(--sp-4);
   font-size: var(--fs-caption);
   color: var(--text-disabled);
   text-align: center;

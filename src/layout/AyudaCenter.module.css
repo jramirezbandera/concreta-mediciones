@@ -7,7 +7,7 @@
   display: inline-flex;
   gap: var(--sp-2);
   padding: 3px;
-  border-radius: 9px;
+  border-radius: var(--radius-lg);
   background: var(--bg-elevated);
   border: 1px solid var(--border-main);
 }
@@ -17,7 +17,7 @@
 .segBar {
   position: sticky;
   top: -18px; /* el relleno superior del cuerpo del modal: pegada al borde */
-  z-index: 1;
+  z-index: var(--z-raised);
   margin-top: -18px;
   padding: 18px 0 14px;
   background: var(--bg-surface);
@@ -31,7 +31,7 @@
   font-weight: 500;
   color: var(--text-secondary);
   padding: var(--sp-6) var(--sp-12);
-  border-radius: 7px;
+  border-radius: var(--radius-md);
 }
 .segBtn.on {
   background: var(--bg-surface);
@@ -114,7 +114,7 @@
   font-weight: 600;
   cursor: pointer;
   padding: 5px var(--sp-10);
-  border-radius: 7px;
+  border-radius: var(--radius-md);
   white-space: nowrap;
 }
 .stepGo:hover {
@@ -131,7 +131,7 @@
   display: flex;
   gap: var(--sp-10);
   padding: var(--sp-12);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   border: 1px solid var(--border-main);
   background: var(--bg-elevated);
 }
@@ -166,7 +166,7 @@
 }
 .planosSec {
   padding: var(--sp-10) var(--sp-12);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   border: 1px solid var(--border-main);
   background: var(--bg-elevated);
   scroll-margin-top: 76px; /* por debajo de las pestañas fijas */
@@ -223,7 +223,7 @@
   min-width: 22px;
   height: 22px;
   padding: 0 var(--sp-6);
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   background: var(--bg-elevated);
   border: 1px solid var(--border-main);
   border-bottom-width: 2px;

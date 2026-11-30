@@ -5,7 +5,7 @@
   align-items: center;
   gap: var(--sp-12);
   padding: var(--sp-10);
-  border-radius: 9px;
+  border-radius: var(--radius-lg);
   border-bottom: 1px solid var(--border-sub);
 }
 .row:last-child {
@@ -51,7 +51,7 @@
   align-items: center;
   height: 26px;
   padding: 0 9px;
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   cursor: pointer;
   font-family: inherit;
   border: 1px solid var(--border-main);
@@ -92,7 +92,7 @@
     gap: var(--sp-6);
   }
   .chip {
-    height: 32px;
+    height: var(--control-md);
     padding: 0 var(--sp-12);
   }
 }

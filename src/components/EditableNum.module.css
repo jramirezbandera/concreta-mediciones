@@ -2,7 +2,7 @@
   position: relative;
   width: 100%;
   text-align: right;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   padding: 3px var(--sp-6);
   margin: -2px 0;
   border: 0;
@@ -41,7 +41,7 @@
 .input {
   width: 100%;
   text-align: right;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   padding: 3px var(--sp-6);
   margin: -2px 0;
   outline: none;

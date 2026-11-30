@@ -1,3 +1,6 @@
+/* Barra superior: marca y obra | vistas | acciones. La obra se lleva su ancho
+   natural antes que nada; las vistas quedan centradas en lo que sobra. El escalón
+   de apriete lo decide `useNivelBarra` midiendo: no hay umbrales aquí. */
 .bar {
   height: 48px;
   flex-shrink: 0;
@@ -5,76 +8,73 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--sp-8);
+  padding: 0 14px;
   background: var(--bg-surface);
   border-bottom: 1px solid var(--border-main);
 }
+/* Móvil: 16px a la derecha (borde de «Exportar» = --gutter-compact) y 14 a la
+   izquierda: el ☰ lleva margin -4 y 6px de aire propio, así que su dibujo cae en
+   la misma línea de 16px que el contenido. */
+.bar.mobile {
+  padding: 0 16px 0 14px;
+}
 
 .brand {
+  flex: 0 1 auto;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 9px;
-  min-width: 0;
 }
 
-/* Suelo de la marca fuera del móvil: el logo y un trozo legible del nombre de la
-   obra. Sin él, cuando pestañas y acciones no caben, la marca encoge hasta el
-   padding y su contenido se monta sobre las pestañas (E1). */
-.brandFloor {
-  min-width: 132px;
+.menuBtn {
+  margin-left: -4px;
+  flex-shrink: 0;
 }
 
 .logo {
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   flex-shrink: 0;
 }
 
 .name {
+  flex-shrink: 0;
   font-size: var(--fs-title);
   font-weight: 600;
   letter-spacing: -0.01em;
   color: var(--text-primary);
 }
 
-.sep {
-  width: 1px;
-  height: 18px;
-  background: var(--border-main);
-  margin: 0 var(--sp-4);
-}
-
-.kicker {
-  font-size: var(--fs-caption);
-  color: var(--text-secondary);
-}
-
-.dotSep {
-  color: var(--text-disabled);
-  font-size: var(--fs-body);
+/* Hueco del selector de obra: lo que cede la marca cuando no cabe todo. */
+.obraSlot {
+  flex: 0 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
 }
 
 .obra {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
   border: 0;
   background: transparent;
   cursor: pointer;
   padding: var(--sp-2) var(--sp-6);
-  border-radius: 5px;
+  border-radius: var(--radius-md);
   font-family: inherit;
   font-size: var(--fs-body);
-  color: var(--text-secondary);
+  color: var(--text-primary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  max-width: 280px;
+  max-width: 100%;
 }
 .obra:hover {
   background: var(--bg-elevated);
-  color: var(--text-primary);
 }
 
 .tabs {
+  flex: none;
   display: flex;
   align-items: stretch;
   height: 100%;
@@ -94,6 +94,12 @@
   white-space: nowrap;
   color: var(--text-secondary);
 }
+.tabsJustas .tab {
+  padding: 0 9px;
+}
+.tab:hover {
+  color: var(--text-primary);
+}
 .tab.active {
   color: var(--text-primary);
 }
@@ -107,30 +113,69 @@
   background: var(--accent);
   border-radius: 2px 2px 0 0;
 }
-
-/* En tablet y en escritorio justo (TIGHT_W de TopBar.tsx, <1300: las pestañas viven en el TopBar
-   junto a la marca y las acciones) el presupuesto horizontal va justo: apretamos el padding de las pestañas para
-   que el selector de obra tenga sitio y no lo pisen en el extremo estrecho. */
-@media (max-width: 1299px) {
-  .tab {
-    padding: 0 9px;
-  }
+.tabsJustas .tab.active::after {
+  left: 7px;
+  right: 7px;
 }
 
 .actions {
+  flex: none;
   display: flex;
   align-items: center;
-  gap: var(--sp-6);
   justify-content: flex-end;
-  flex-shrink: 0;
+  gap: var(--sp-6);
 }
 
-/* Menú «Más» (móvil): mismo lenguaje que el desplegable del selector de obra. */
-.more {
-  position: relative;
-  display: inline-flex;
+/* Los tres paneles laterales, juntos: abrir uno cierra el otro. */
+.paneles {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 0 var(--sp-4);
+  border-left: 1px solid var(--border-main);
+  border-right: 1px solid var(--border-main);
 }
-/* Punto de aviso en «Más»: dentro hay algo pendiente (la copia de la obra). */
+
+/* Solo queda el asistente, en icono: sin filetes. */
+.panelesSolo {
+  padding: 0;
+  border: 0;
+}
+
+.panelBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-6);
+  height: var(--control-md);
+  padding: 0 10px;
+  border-radius: var(--radius-md);
+  border: 0;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: var(--fs-table);
+  font-weight: 500;
+  white-space: nowrap;
+  background: transparent;
+  color: var(--text-secondary);
+}
+.panelBtn:not(.on):hover {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+}
+/* Panel abierto (vale para el botón con nombre y para el de solo icono). */
+.actions .on,
+.actions .on:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* «⋯» abierto. */
+.actions .open {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+}
+
+/* Punto de aviso en «⋯»: dentro hay algo pendiente (la copia de la obra). */
 .badge {
   position: relative;
 }
@@ -145,105 +190,18 @@
   background: var(--state-warn);
   box-shadow: 0 0 0 2px var(--bg-surface);
 }
-.menu {
-  position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
-  z-index: 40;
-  min-width: 232px;
-  padding: 5px;
-  border: 1px solid var(--border-main);
-  border-radius: 11px;
-  background: var(--bg-elevated);
-  box-shadow: var(--shadow-float);
-}
-.menu[hidden] {
-  display: none;
-}
-/* `.menuSlot button` estiliza como fila el botón que llega de fuera (Importar
-   partidas) sin tocar su componente. */
-.menuItem,
-.menuSlot button {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-10);
-  width: 100%;
-  height: 42px;
-  padding: 0 var(--sp-10);
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--text-primary);
-  font-family: inherit;
-  font-size: var(--fs-body);
-  font-weight: 400;
-  text-align: left;
-  cursor: pointer;
-}
-.menuItem svg,
-.menuSlot button svg {
-  flex-shrink: 0;
-  width: 16px;
-  height: 16px;
-  color: var(--text-secondary);
-}
-.menuItem:hover,
-.menuSlot button:hover {
-  background: var(--bg-surface);
-  color: var(--text-primary);
-}
-.menuItemOn,
-.menuItemOn svg {
-  color: var(--accent);
-}
-.menuItemOn {
-  background: var(--accent-soft);
-}
-.menuUndo {
-  display: flex;
-  gap: var(--sp-4);
-  padding: var(--sp-2);
-}
-.menuDivider {
-  height: 1px;
-  margin: 5px var(--sp-2);
-  background: var(--border-sub);
-}
-
-.refBtn {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-6);
-  height: 30px;
-  padding: 0 11px;
-  border-radius: 6px;
-  border: 0;
-  cursor: pointer;
-  font-family: inherit;
-  font-size: var(--fs-table);
-  font-weight: 500;
-  background: transparent;
-  color: var(--text-secondary);
-}
-.refBtn:not(.on):hover {
-  background: var(--bg-elevated);
-  color: var(--text-primary);
-}
-.refBtn.on {
-  background: var(--accent-soft);
-  color: var(--accent);
-}
 
 .export {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 7px;
-  height: 32px;
+  height: var(--control-md);
   padding: 0 13px;
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   font-size: var(--fs-table);
   font-weight: 600;
+  white-space: nowrap;
   color: var(--on-accent);
   background: var(--accent);
   border: 0;

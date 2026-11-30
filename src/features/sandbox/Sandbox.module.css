@@ -24,7 +24,7 @@
   gap: var(--sp-6);
   height: 30px;
   padding: 0 11px;
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   border: 0;
   cursor: pointer;
   font-family: inherit;
@@ -98,7 +98,7 @@
 .numCell {
   min-width: 130px;
   border: 1px solid var(--border-main);
-  border-radius: 7px;
+  border-radius: var(--radius-md);
   padding: var(--sp-6) var(--sp-8);
 }
 
@@ -136,7 +136,7 @@
 .swatch {
   width: 26px;
   height: 26px;
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   border: 1px solid var(--border-main);
   cursor: pointer;
 }
@@ -151,7 +151,7 @@
   gap: var(--sp-6);
   height: 30px;
   padding: 0 11px;
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   border: 1px solid var(--border-main);
   cursor: pointer;
   font-family: inherit;
@@ -162,4 +162,26 @@
 .themeBtn:hover {
   color: var(--text-primary);
   background: var(--bg-elevated);
+}
+
+/* Primitivas de la fase 1 */
+.nota {
+  font-size: var(--fs-table);
+  color: var(--text-secondary);
+}
+.hojaTexto {
+  margin: 0;
+  padding: var(--sp-8) var(--gutter-compact) var(--sp-16);
+  font-size: var(--fs-body);
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+.tabsDemo {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+.tabPanel {
+  padding: var(--sp-12) var(--sp-10);
+  font-size: var(--fs-body);
+  color: var(--text-secondary);
 }

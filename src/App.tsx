@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { CertificacionesView } from './features/certificaciones';
 import { ExportModal, exportBc3, exportDocx, exportXlsx } from './features/exportar';
-import { CopiaRecordatorio, ObraModal, useEstadoCopia } from './features/obra';
+import { ObraModal, useCopiaAccion } from './features/obra';
 import { PresupuestoView } from './features/presupuesto';
 import { type PrintTarget } from './features/print';
 import { ConflictModal, ReferenciaPanel, refStyles } from './features/referencia';
@@ -10,8 +10,8 @@ import { planosActivos } from './features/planos/flag';
 import { PlanosLateral } from './features/planos/PlanosLateral';
 import { usePlanoUiStore } from './store/planoUiStore';
 import { disposicionPlanos } from './layout/disposicionPlanos';
-import { ImportPartidaButton } from './features/importar/ImportPartidaButton';
-import { Icon } from './components';
+import { useImportPartidas } from './features/importar/useImportPartidas';
+import { Icon, Sheet } from './components';
 import { ClipboardToast } from './layout/ClipboardToast';
 import { Toast } from './layout/Toast';
 import { ResumenView } from './features/resumen';
@@ -24,7 +24,10 @@ import { useTheme } from './hooks/useTheme';
 import { AyudaCenter } from './layout/AyudaCenter';
 import type { AnclaAyuda, HelpTab } from './layout/ayudaContent';
 import { BottomTabBar, Drawer, MobileSummaryBar, ObraSwitcher, Sidebar, StatusBar, TopBar, type View } from './layout';
-import { ROOMY_W } from './layout/TopBar';
+import { entradasMenuMas } from './layout/menuMas';
+import { ResumenCard } from './layout/sidebar/ResumenCard';
+import { VISTAS_CON_CAPITULOS } from './layout/types';
+import { useHistoryStore } from './store/temporal';
 import { selectCounts, selectPec, selectPem, selectTotalConIva, useObraStore, useToastStore } from './store';
 import styles from './App.module.css';
 
@@ -229,10 +232,17 @@ export default function App() {
   );
 
   const [drawerOpen, setDrawerOpen] = useState(false);
+  // Hoja de totales del móvil (la franja PEM/Total la abre): K, GG + BI, IVA.
+  const [totalesOpen, setTotalesOpen] = useState(false);
+  const canUndo = useHistoryStore((s) => s.canUndo);
+  const canRedo = useHistoryStore((s) => s.canRedo);
   const [obraOpen, setObraOpen] = useState(false);
   // Recordatorio de copia (Etapa 0): en compacto vive en el menú «Más», que
   // lleva un punto de aviso mientras la copia está vencida.
-  const copia = useEstadoCopia();
+  const copia = useCopiaAccion();
+  // «Importar partidas» desde el menú «Más»: su selector de ficheros se monta
+  // aquí, fuera del menú, que se desmonta al cerrarse.
+  const importar = useImportPartidas();
   // Realce de la zona de presupuesto al arrastrar un fichero .bc3 externo (T4).
   const [fileOver, setFileOver] = useState(false);
   // Importar como obra de REFERENCIA (no reemplaza la activa): modal sobre el
@@ -334,43 +344,77 @@ export default function App() {
       </Suspense>
     );
 
-  const sidebar = <Sidebar drawer={!bp.isDesktop} onAfterSelect={() => setDrawerOpen(false)} />;
+  // La barra lateral solo en las vistas que van por capítulos (en Ofertas, Anejos
+  // e Importar no hacía nada). Su pie de totales, ni en el cajón del móvil (están
+  // en la franja de abajo) ni en Resumen (la vista ya es eso); y la barra de
+  // estado da PEM y PEC solo si no están ya a la vista: una vez por pantalla.
+  const conCapitulos = VISTAS_CON_CAPITULOS.includes(view);
+  const pieTotales = !bp.isMobile && view !== 'resumen';
+  const totalesEnLateral = bp.isDesktop && conCapitulos && pieTotales;
+  const sidebar = (
+    <Sidebar drawer={!bp.isDesktop} resumen={pieTotales} onAfterSelect={() => setDrawerOpen(false)} />
+  );
+
+  const togglePlanos = planosOn ? () => (planosOpen ? cerrarPlanos() : setPlanosOpen(true)) : undefined;
+  // Acciones sin sitio propio en la barra: van al menú «⋯» (o a «Más» en el móvil).
+  const accionesMas = [
+    ...(view === 'presupuesto'
+      ? [
+          {
+            id: 'importar-partidas',
+            label: 'Importar partidas…',
+            detail: 'Archivos .bc3 (Generador de Precios CYPE)',
+            icon: 'plus' as const,
+            onSelect: importar.elegir,
+          },
+        ]
+      : []),
+    ...(copia
+      ? [
+          {
+            id: 'copia',
+            label: copia.label,
+            detail: copia.texto,
+            warn: copia.vencida,
+            icon: 'backup' as const,
+            onSelect: copia.copiar,
+          },
+        ]
+      : []),
+  ];
 
   return (
-    <div className={styles.app}>
+    <div
+      className={styles.app}
+      // Sin barra lateral, el panel en superposición y los avisos no le dejan hueco.
+      style={bp.isDesktop && !conCapitulos ? ({ '--sidebar-w': '0px' } as React.CSSProperties) : undefined}
+    >
       <TopBar
         view={view}
         onView={changeView}
         theme={theme}
         onToggleTheme={toggleTheme}
         bp={bp}
-        onMenu={() => setDrawerOpen(true)}
+        onMenu={conCapitulos ? () => setDrawerOpen(true) : undefined}
         obraName={obraName}
         refOpen={refOpen}
         onToggleRef={() => setRefOpen()}
         asistenteOpen={asistenteOpen}
         onToggleAsistente={() => setAsistenteOpen()}
         planosOpen={planosOpen}
-        onTogglePlanos={planosOn ? () => (planosOpen ? cerrarPlanos() : setPlanosOpen(true)) : undefined}
+        onTogglePlanos={togglePlanos}
         onExport={() => setExportOpen(true)}
         onObra={() => setObraOpen(true)}
         onHelp={() => openHelp('inicio')}
         obraSwitcher={<ObraSwitcher />}
-        importAction={
-          // En compacto (móvil/tablet) va dentro del menú «Más» del TopBar: fila con
-          // texto. En escritorio, en la barra: solo icono por debajo de ROOMY_W para
-          // no dejar sin sitio el nombre de la obra.
-          view === 'presupuesto' ? (
-            <ImportPartidaButton compact={bp.isDesktop && bp.w < ROOMY_W} />
-          ) : undefined
-        }
-        backupAction={<CopiaRecordatorio variant={bp.isCompact ? 'menu' : 'bar'} />}
-        moreBadge={copia.visible && copia.vencida}
+        moreActions={accionesMas}
+        moreBadge={!!copia?.vencida}
       />
+      {importar.input}
 
       <div className={styles.body}>
         {bp.isDesktop ? (
-          sidebar
+          conCapitulos && sidebar
         ) : (
           <Drawer open={drawerOpen} onClose={() => setDrawerOpen(false)}>
             {sidebar}
@@ -487,12 +531,46 @@ export default function App() {
         <>
           {/* En la pestaña Resumen la franja PEM/TOTAL repetía la página entera. */}
           {view !== 'resumen' && (
-            <MobileSummaryBar pem={pem} total={total} onOpen={() => setDrawerOpen(true)} />
+            <MobileSummaryBar pem={pem} total={total} onOpen={() => setTotalesOpen(true)} />
           )}
-          <BottomTabBar view={view} onView={changeView} />
+          <BottomTabBar
+            view={view}
+            onView={changeView}
+            masItems={entradasMenuMas({
+              view,
+              onView: changeView,
+              theme,
+              onToggleTheme: toggleTheme,
+              conVistas: true,
+              conPaneles: true,
+              refOpen,
+              onToggleRef: () => setRefOpen(),
+              planosOpen,
+              onTogglePlanos: togglePlanos,
+              // En el teléfono no hay Ctrl+Z.
+              conHistorial: true,
+              canUndo,
+              canRedo,
+              acciones: accionesMas,
+              onObra: () => setObraOpen(true),
+              onHelp: () => openHelp('inicio'),
+            })}
+            masBadge={!!copia?.vencida}
+          />
+          <Sheet open={totalesOpen} onClose={() => setTotalesOpen(false)} title="Totales">
+            <div className={styles.totalesHoja}>
+              <ResumenCard compact abierto />
+            </div>
+          </Sheet>
         </>
       ) : (
-        <StatusBar counts={counts} pem={pem} pec={pec} onHelp={() => openHelp('inicio')} />
+        <StatusBar
+          counts={counts}
+          pem={pem}
+          pec={pec}
+          totales={!totalesEnLateral && view !== 'resumen'}
+          onHelp={() => openHelp('inicio')}
+        />
       )}
 
       <ObraModal open={obraOpen} onClose={() => setObraOpen(false)} compact={bp.isMobile} />

@@ -31,7 +31,7 @@ describe('calidad en el presupuesto', () => {
     render(<PresupuestoView compact={false} />);
     expect(screen.getAllByTitle('Plan de control de calidad: por revisar').length).toBeGreaterThan(0);
     fireEvent.click(screen.getByText(p111.code));
-    fireEvent.click(screen.getByRole('button', { name: 'Calidad' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Calidad' }));
     expect(await screen.findByText(/A mano: Asignada a mano/)).toBeInTheDocument();
   });
 });
