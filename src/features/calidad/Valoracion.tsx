@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Icon } from '../../components';
+import { Button, Icon } from '../../components';
 import { fmtCents, fmtNum, fmtPct } from '../../core/money';
 import { calcularPlanCalidad } from '../../core/pcc/calculo';
 import { partidasControl } from '../../core/pcc/capitulo';
@@ -55,7 +55,7 @@ function Capitulo({ r, cap }: { r: PlanCalidad; cap: CoherenciaCapitulo }) {
       {cap.partidas.length === 0 ? (
         <p className={styles.nota}>El capítulo «{cap.title}» no tiene partidas.</p>
       ) : (
-        <div className={styles.tableWrap} style={{ marginTop: 12 }}>
+        <div className={`${styles.tableWrap} ${styles.mt12}`}>
           <table className={`ctable ${styles.table}`}>
             <thead>
               <tr>
@@ -114,11 +114,11 @@ function Capitulo({ r, cap }: { r: PlanCalidad; cap: CoherenciaCapitulo }) {
         </p>
       )}
       {avisos.length > 0 && (
-        <div className={styles.avisos} style={{ marginTop: 12 }}>
+        <div className={`${styles.avisos} ${styles.mt12}`}>
           {avisos.map((a) => (
             <div key={a.id} className={styles.aviso}>
               <Icon name="alert" size={15} />
-              <span style={{ flex: 1 }}>{a.texto}</span>
+              <span className={styles.crece}>{a.texto}</span>
             </div>
           ))}
         </div>
@@ -183,22 +183,22 @@ export function Valoracion({ r, datos }: { r: PlanCalidad; datos: PlanCalidadDat
             {r.emitido.map((x, i) => (
               <div key={`${x.ensayo ?? ''}:${i}`} className={styles.aviso}>
                 <Icon name="alert" size={15} />
-                <span style={{ flex: 1 }}>{x.texto}</span>
+                <span className={styles.crece}>{x.texto}</span>
               </div>
             ))}
           </div>
-          <div className={styles.btnRow} style={{ marginTop: 12 }}>
-            <button
-              type="button"
-              className={`tcol ${styles.btn}`}
+          <div className={`${styles.btnRow} ${styles.mt12}`}>
+            <Button
+              size="sm"
+              icon="check"
               title="Da por buenas las diferencias: lo emitido pasa a ser el cálculo de hoy. Vuelve a exportar el Word para entregarlo."
               onClick={() => {
                 set({ emitido: emitidoDe(r, hoyIso()) });
                 useToastStore.getState().show('Diferencias aceptadas: exporta el Word para entregar el plan de hoy', { label: 'Deshacer', run: () => undo() }, { rev: getDomainRevision() });
               }}
             >
-              <Icon name="check" size={14} /> Recalcular
-            </button>
+              Recalcular
+            </Button>
           </div>
         </section>
       )}
@@ -222,9 +222,9 @@ export function Valoracion({ r, datos }: { r: PlanCalidad; datos: PlanCalidadDat
                   ))}
                 </select>
               </label>
-              <button type="button" className={`tcol ${styles.btn}`} disabled={cargando} onClick={() => void cargar()} style={{ alignSelf: 'flex-end' }}>
-                <Icon name={cargando ? 'loader' : 'download'} size={14} /> Tomar precios de un banco
-              </button>
+              <Button size="sm" icon={cargando ? 'loader' : 'download'} className={styles.alFinal} disabled={cargando} onClick={() => void cargar()}>
+                Tomar precios de un banco
+              </Button>
             </>
           ) : (
             <p className={styles.nota}>
@@ -240,20 +240,21 @@ export function Valoracion({ r, datos }: { r: PlanCalidad; datos: PlanCalidadDat
               {previa.sin > 0 ? `; ${previa.sin} sin código en el banco siguen con su fuente` : ''}.
             </span>
             <span className={styles.btnRow}>
-              <button
-                type="button"
-                className={`tcol ${styles.btnPrimary}`}
+              <Button
+                variant="primary"
+                size="sm"
+                icon="check"
                 onClick={() => {
                   tomar(previa.precios);
                   setPrevia(null);
                   useToastStore.getState().show(`Precios de «${previa.banco}» copiados al plan`, { label: 'Deshacer', run: () => undo() }, { rev: getDomainRevision() });
                 }}
               >
-                <Icon name="check" size={14} /> Aplicar
-              </button>
-              <button type="button" className={`tcol ${styles.btn}`} onClick={() => setPrevia(null)}>
+                Aplicar
+              </Button>
+              <Button size="sm" onClick={() => setPrevia(null)}>
                 Cancelar
-              </button>
+              </Button>
             </span>
           </div>
         )}
@@ -261,7 +262,7 @@ export function Valoracion({ r, datos }: { r: PlanCalidad; datos: PlanCalidadDat
         {r.valoracion.length === 0 ? (
           <p className={styles.nota}>Ningún ensayo a cargo de la propiedad todavía.</p>
         ) : (
-          <div className={styles.tableWrap} style={{ marginTop: 12 }}>
+          <div className={`${styles.tableWrap} ${styles.mt12}`}>
             <table className={`ctable ${styles.table}`}>
               <thead>
                 <tr>
@@ -380,10 +381,10 @@ export function Valoracion({ r, datos }: { r: PlanCalidad; datos: PlanCalidadDat
             </select>
           </label>
           {!datos.capituloControl && r.valoracion.length > 0 && (
-            <button
-              type="button"
-              className={`tcol ${styles.btn}`}
-              style={{ alignSelf: 'flex-end' }}
+            <Button
+              size="sm"
+              icon="plus"
+              className={styles.alFinal}
               title="Una partida por ensayo de la valoración, con su cantidad y su precio, marcada con su ensayo. Cambia el PEM."
               onClick={() => {
                 const { partidas, sinPrecio } = partidasControl(r.valoracion, datos);
@@ -394,8 +395,8 @@ export function Valoracion({ r, datos }: { r: PlanCalidad; datos: PlanCalidadDat
                   .show(`Capítulo «Control de calidad» creado con ${n} partida${n === 1 ? '' : 's'}: cambia el PEM${falta}`, { label: 'Deshacer', run: () => undo() }, { rev: getDomainRevision(), tone: 'warn' });
               }}
             >
-              <Icon name="plus" size={14} /> Crear capítulo de control de calidad
-            </button>
+              Crear capítulo de control de calidad
+            </Button>
           )}
         </div>
         {r.capitulo && <Capitulo r={r} cap={r.capitulo} />}

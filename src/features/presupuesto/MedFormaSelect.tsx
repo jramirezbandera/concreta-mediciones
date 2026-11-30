@@ -53,7 +53,7 @@ export function MedFormaSelect({
         >
           <span className={styles.label}>Medir por</span>
           <span className={styles.value}>{actual.nombre}</span>
-          <Icon name="chevronDown" size={12} style={{ color: 'var(--text-disabled)', flexShrink: 0 }} />
+          <Icon name="chevronDown" size={12} className={styles.chevron} />
         </button>
       )}
     />

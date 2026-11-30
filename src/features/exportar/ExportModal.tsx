@@ -1,93 +1,69 @@
-import type { CSSProperties, ReactNode } from 'react';
-import { Icon, Modal, type IconName } from '../../components';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Button, Modal, Segmented, type TabItem } from '../../components';
 import { useObraStore } from '../../store';
 import type { PrintTarget } from '../print';
 import styles from './Exportar.module.css';
 
-/** Colores de chip por formato (DESIGN.md: PDF=warn, XLSX=ok, DOCX=accent,
- *  BC3=mq). Los formatos llegaron por slice ("mostrar solo lo que funciona",
- *  design review D2): PDF (F7.1), Excel (F7.2), Word (F7.3) y BC3 (F7.4). */
-const CHIP_PDF: CSSProperties = { ['--chip' as string]: 'var(--state-warn)' };
-const CHIP_XLSX: CSSProperties = { ['--chip' as string]: 'var(--state-ok)' };
-const CHIP_DOCX: CSSProperties = { ['--chip' as string]: 'var(--accent)' };
-const CHIP_BC3: CSSProperties = { ['--chip' as string]: 'var(--state-mq)' };
+export type Formato = 'pdf' | 'docx' | 'xlsx' | 'bc3';
 
-function Chip({
-  label,
-  fmt,
-  doc,
-  style,
-  onClick,
-}: {
-  label: string;
-  fmt: string;
-  doc: string;
-  style: CSSProperties;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      className={styles.chip}
-      style={style}
-      title={`Exportar «${doc}» a ${fmt}`}
-      aria-label={`Exportar «${doc}» a ${fmt}`}
-      onClick={onClick}
-    >
-      {label}
-    </button>
-  );
-}
+/** Lo que se puede exportar: un listado del presupuesto, la obra entera en
+ *  .bc3, o una certificación (por su posición en `certs`). */
+export type Listado =
+  | 'obra'
+  | 'presupuesto'
+  | 'mediciones'
+  | 'resumen'
+  | 'cuadro1'
+  | 'cuadro2'
+  | 'liquidacion'
+  | `cert-${number}`;
 
-function Row({
-  icon,
-  accent,
-  title,
-  sub,
-  onPdf,
-  onXlsx,
-  onDocx,
-  onBc3,
-}: {
-  icon: IconName;
-  accent?: boolean;
+const NOMBRE_FORMATO: Record<Formato, string> = {
+  pdf: 'PDF',
+  docx: 'Word',
+  xlsx: 'Excel',
+  bc3: 'BC3',
+};
+
+/** Qué hace cada formato al pulsar: lo único que distingue un PDF de un Word. */
+const QUE_HACE: Record<Formato, string> = {
+  pdf: 'Abre el diálogo de imprimir del navegador: elige «Guardar como PDF».',
+  docx: 'Descarga un .docx para retocarlo en un procesador de textos.',
+  xlsx: 'Descarga un .xlsx con las cifras en celdas.',
+  bc3: 'Descarga un .bc3 (FIEBDC-3), que abre cualquier programa de presupuestos.',
+};
+
+const DOCUMENTO: Formato[] = ['pdf', 'docx', 'xlsx'];
+
+interface Fila {
+  id: Listado;
   title: string;
   sub: string;
-  onPdf: () => void;
-  onXlsx: () => void;
-  onDocx: () => void;
-  /** Solo las filas que también salen en .bc3 (las mediciones sin precios). */
-  onBc3?: () => void;
-}) {
-  return (
-    <div className={styles.row}>
-      <span className={`${styles.rowIcon} ${accent ? styles.accent : ''}`}>
-        <Icon name={icon} size={17} />
-      </span>
-      <div className={styles.rowBody}>
-        <div className={styles.rowTitle}>{title}</div>
-        <div className={styles.rowSub}>{sub}</div>
-      </div>
-      <div className={styles.chips}>
-        <Chip label="PDF" fmt="PDF" doc={title} style={CHIP_PDF} onClick={onPdf} />
-        <Chip label="Word" fmt="Word" doc={title} style={CHIP_DOCX} onClick={onDocx} />
-        <Chip label="Excel" fmt="Excel" doc={title} style={CHIP_XLSX} onClick={onXlsx} />
-        {onBc3 && <Chip label="BC3" fmt="BC3 (FIEBDC-3)" doc={title} style={CHIP_BC3} onClick={onBc3} />}
-      </div>
-    </div>
-  );
+  formatos: Formato[];
+}
+
+/** El destino de impresión/documento de un listado (todos menos «obra»). */
+function targetDe(id: Listado): PrintTarget {
+  if (id.startsWith('cert-')) return { kind: 'cert', index: Number(id.slice(5)) };
+  return { kind: id as Exclude<PrintTarget['kind'], 'cert'> } as PrintTarget;
 }
 
 /**
- * Modal Exportar (F7.1–F7.3): elige listado y formato sobre la primitiva
- * `Modal` (focus-trap de F6.2). `onExportPdf` monta el doc de impresión bajo
- * demanda (→ `window.print()` → "Guardar como PDF" del navegador);
- * `onExportXlsx`/`onExportDocx` generan y descargan el archivo.
+ * Modal Exportar (F7.1–F7.4; auditoría de UI, fase 6): una matriz listado ×
+ * formato que se recorre en dos elecciones —qué listado y en qué formato— y una
+ * sola acción, en vez de un botón por cada cruce (eran unos 30). Un listado que
+ * no sale en un formato lo deja desactivado (la obra completa solo va en .bc3;
+ * el .bc3 solo lleva la obra o las mediciones sin precios).
+ *
+ * `onExportPdf` monta el documento de impresión bajo demanda (→ `window.print()`
+ * → «Guardar como PDF» del navegador); `onExportXlsx`/`onExportDocx` generan y
+ * descargan el archivo.
  */
 export function ExportModal({
   open,
   onClose,
   compact,
+  inicial,
   onExportPdf,
   onExportXlsx,
   onExportDocx,
@@ -96,6 +72,8 @@ export function ExportModal({
   open: boolean;
   onClose: () => void;
   compact?: boolean;
+  /** Listado elegido al abrir (Ofertas abre con «Mediciones sin precios»). */
+  inicial?: Listado;
   onExportPdf: (target: PrintTarget) => void;
   onExportXlsx: (target: PrintTarget) => void;
   onExportDocx: (target: PrintTarget) => void;
@@ -103,122 +81,113 @@ export function ExportModal({
   onExportBc3: (sinPrecios?: boolean) => void;
 }): ReactNode {
   const certs = useObraStore((s) => s.certs);
-  const doPdf = (target: PrintTarget) => {
+  const [listado, setListado] = useState<Listado>(inicial ?? 'presupuesto');
+  const [formato, setFormato] = useState<Formato>('pdf');
+  // Al abrir, el listado que pide quien abre; el formato se recuerda.
+  useEffect(() => {
+    if (open) setListado(inicial ?? 'presupuesto');
+  }, [open, inicial]);
+
+  const obra: Fila[] = [
+    { id: 'obra', title: 'Obra completa', sub: 'Presupuesto y mediciones, para abrirla en otro programa', formatos: ['bc3'] },
+    { id: 'presupuesto', title: 'Presupuesto y mediciones', sub: 'Partidas con precio, descripción y líneas de medición', formatos: DOCUMENTO },
+    {
+      id: 'mediciones',
+      title: 'Mediciones sin precios',
+      sub: 'Para pedir ofertas: el Excel y el .bc3 llevan el precio en blanco para rellenar',
+      formatos: [...DOCUMENTO, 'bc3'],
+    },
+    { id: 'resumen', title: 'Resumen de presupuesto', sub: 'Importes y porcentajes por capítulo', formatos: DOCUMENTO },
+    { id: 'cuadro1', title: 'Cuadro de precios nº 1', sub: 'Precio de cada partida en cifra y en letra', formatos: DOCUMENTO },
+    { id: 'cuadro2', title: 'Cuadro de precios nº 2', sub: 'Precio de cada partida descompuesto', formatos: DOCUMENTO },
+  ];
+  const certificaciones: Fila[] =
+    certs.length > 0
+      ? [
+          {
+            id: 'liquidacion',
+            title: 'Liquidación final',
+            sub: `Presupuestado frente a ejecutado según la certificación nº ${certs[certs.length - 1]!.num}`,
+            formatos: DOCUMENTO,
+          },
+          ...certs.map((c, i): Fila => {
+            const congelados = c.snapshotAt
+              ? ` · precios congelados ${new Date(c.snapshotAt).toLocaleDateString('es-ES')}`
+              : '';
+            return {
+              id: `cert-${i}`,
+              title: `Certificación nº ${c.num}`,
+              sub: `${c.period || 'sin periodo'} · a origen${congelados}`,
+              formatos: DOCUMENTO,
+            };
+          }),
+        ]
+      : [];
+
+  const filas = [...obra, ...certificaciones];
+  const elegida = filas.find((f) => f.id === listado) ?? obra[1]!;
+  // Si el formato recordado no vale para este listado, el primero que sí.
+  const fmt = elegida.formatos.includes(formato) ? formato : elegida.formatos[0]!;
+
+  const exportar = () => {
     onClose();
-    onExportPdf(target);
+    if (fmt === 'bc3') onExportBc3(elegida.id === 'mediciones');
+    else if (fmt === 'pdf') onExportPdf(targetDe(elegida.id));
+    else if (fmt === 'xlsx') onExportXlsx(targetDe(elegida.id));
+    else onExportDocx(targetDe(elegida.id));
   };
-  const doXlsx = (target: PrintTarget) => {
-    onClose();
-    onExportXlsx(target);
-  };
-  const doDocx = (target: PrintTarget) => {
-    onClose();
-    onExportDocx(target);
-  };
-  const doBc3 = (sinPrecios = false) => {
-    onClose();
-    onExportBc3(sinPrecios);
-  };
+
+  const formatos: TabItem<Formato>[] = (Object.keys(NOMBRE_FORMATO) as Formato[]).map((k) => ({
+    id: k,
+    label: NOMBRE_FORMATO[k],
+    disabled: !elegida.formatos.includes(k),
+  }));
+
+  const grupo = (titulo: string, fs: Fila[]) => (
+    <fieldset className={styles.grupo}>
+      <legend className={`sec-head ${styles.legend}`}>{titulo}</legend>
+      {fs.map((f) => (
+        <label key={f.id} className={`${styles.fila} ${f.id === elegida.id ? styles.filaOn : ''}`}>
+          <input
+            type="radio"
+            name="export-listado"
+            className={styles.radio}
+            checked={f.id === elegida.id}
+            onChange={() => setListado(f.id)}
+          />
+          <span className={styles.filaTexto}>
+            <span className={styles.filaTitulo}>{f.title}</span>
+            <span className={styles.filaSub}>{f.sub}</span>
+          </span>
+          <span className={styles.filaFormatos} aria-hidden>
+            {f.formatos.map((k) => NOMBRE_FORMATO[k]).join(' · ')}
+          </span>
+        </label>
+      ))}
+    </fieldset>
+  );
+
   return (
     <Modal
       open={open}
       onClose={onClose}
       compact={compact}
-      icon="download"
       title="Exportar"
       subtitle="Elige el listado y el formato"
       footer={
-        <span className={styles.foot}>
-          PDF imprimible al instante (Guardar como PDF del navegador) · Word y Excel descargan el
-          archivo · BC3 (FIEBDC-3) abre en cualquier programa de presupuestos.
-        </span>
+        <div className={styles.pie}>
+          <div className={styles.pieFormato}>
+            <Segmented ariaLabel="Formato" items={formatos} value={fmt} onChange={setFormato} />
+            <span className={styles.queHace}>{QUE_HACE[fmt]}</span>
+          </div>
+          <Button variant="primary" icon="download" block={compact} onClick={exportar}>
+            Exportar a {NOMBRE_FORMATO[fmt]}
+          </Button>
+        </div>
       }
     >
-      {/* Cabecera: la obra completa en el formato de intercambio del sector. */}
-      <div className={styles.row}>
-        <span className={styles.rowIcon}>
-          <Icon name="download" size={17} />
-        </span>
-        <div className={styles.rowBody}>
-          <div className={styles.rowTitle}>Obra completa</div>
-          <div className={styles.rowSub}>Presupuesto y mediciones en FIEBDC-3 (.bc3)</div>
-        </div>
-        <div className={styles.chips}>
-          <Chip label="BC3" fmt="BC3 (FIEBDC-3)" doc="Obra completa" style={CHIP_BC3} onClick={() => doBc3()} />
-        </div>
-      </div>
-      <Row
-        icon="doc"
-        title="Presupuesto y mediciones"
-        sub="Partidas con precio, descripción y líneas de medición"
-        onPdf={() => doPdf({ kind: 'presupuesto' })}
-        onXlsx={() => doXlsx({ kind: 'presupuesto' })}
-        onDocx={() => doDocx({ kind: 'presupuesto' })}
-      />
-      <Row
-        icon="send"
-        title="Mediciones sin precios"
-        sub="Para pedir ofertas: el Excel y el BC3 llevan el precio en blanco para rellenar"
-        onPdf={() => doPdf({ kind: 'mediciones' })}
-        onXlsx={() => doXlsx({ kind: 'mediciones' })}
-        onDocx={() => doDocx({ kind: 'mediciones' })}
-        onBc3={() => doBc3(true)}
-      />
-      <Row
-        icon="list"
-        title="Resumen de presupuesto"
-        sub="Importes y porcentajes por capítulo"
-        onPdf={() => doPdf({ kind: 'resumen' })}
-        onXlsx={() => doXlsx({ kind: 'resumen' })}
-        onDocx={() => doDocx({ kind: 'resumen' })}
-      />
-      <Row
-        icon="hash"
-        title="Cuadro de precios nº 1"
-        sub="Precio de cada partida en cifra y en letra"
-        onPdf={() => doPdf({ kind: 'cuadro1' })}
-        onXlsx={() => doXlsx({ kind: 'cuadro1' })}
-        onDocx={() => doDocx({ kind: 'cuadro1' })}
-      />
-      <Row
-        icon="layers"
-        title="Cuadro de precios nº 2"
-        sub="Precio de cada partida descompuesto"
-        onPdf={() => doPdf({ kind: 'cuadro2' })}
-        onXlsx={() => doXlsx({ kind: 'cuadro2' })}
-        onDocx={() => doDocx({ kind: 'cuadro2' })}
-      />
-      {certs.length > 0 && (
-        <>
-          <div className={`sec-head ${styles.secHead}`}>Certificaciones de obra</div>
-          <Row
-            icon="check"
-            accent
-            title="Liquidación final"
-            sub={`Presupuestado frente a ejecutado según la certificación nº ${certs[certs.length - 1]!.num}`}
-            onPdf={() => doPdf({ kind: 'liquidacion' })}
-            onXlsx={() => doXlsx({ kind: 'liquidacion' })}
-            onDocx={() => doDocx({ kind: 'liquidacion' })}
-          />
-          {certs.map((c, i) => {
-            const congelados = c.snapshotAt
-              ? ` · precios congelados ${new Date(c.snapshotAt).toLocaleDateString('es-ES')}`
-              : '';
-            return (
-              <Row
-                key={c.id}
-                icon="clipboardCheck"
-                accent
-                title={`Certificación nº ${c.num}`}
-                sub={`${c.period || 'sin periodo'} · a origen${congelados}`}
-                onPdf={() => doPdf({ kind: 'cert', index: i })}
-                onXlsx={() => doXlsx({ kind: 'cert', index: i })}
-                onDocx={() => doDocx({ kind: 'cert', index: i })}
-              />
-            );
-          })}
-        </>
-      )}
+      {grupo('Obra', obra)}
+      {certificaciones.length > 0 && grupo('Certificaciones de obra', certificaciones)}
     </Modal>
   );
 }

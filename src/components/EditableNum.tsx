@@ -124,15 +124,7 @@ export function EditableNum({
       onFocus={armOpenOnFocus(start)}
       aria-label={ariaLabel}
       data-editcell=""
-      className={`mono tcol ${styles.display} ${field ? styles.field : ''}`}
-      style={{
-        fontWeight: bold ? 600 : 400,
-        color: accent
-          ? 'var(--accent)'
-          : bold
-            ? 'var(--text-primary)'
-            : 'var(--text-secondary)',
-      }}
+      className={`mono tcol ${styles.display} ${field ? styles.field : ''} ${bold ? styles.bold : ''} ${accent ? styles.accent : ''}`}
     >
       {fmtNum(value, dec)}
     </button>

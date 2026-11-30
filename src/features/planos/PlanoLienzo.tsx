@@ -759,8 +759,7 @@ export function PlanoLienzo({
         ref={lupaRef}
         width={120}
         height={120}
-        className={`${styles.lupa} ${lupaIzquierda ? styles.lupaIzq : styles.lupaDer} ${lupaArriba ? styles.lupaArriba : styles.lupaAbajo}`}
-        style={lupaVisible ? undefined : { display: 'none' }}
+        className={`${styles.lupa} ${lupaIzquierda ? styles.lupaIzq : styles.lupaDer} ${lupaArriba ? styles.lupaArriba : styles.lupaAbajo}${lupaVisible ? '' : ` ${styles.lupaOculta}`}`}
         aria-hidden="true"
       />
     </div>

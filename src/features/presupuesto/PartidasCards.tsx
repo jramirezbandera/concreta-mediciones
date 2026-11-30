@@ -83,7 +83,7 @@ export function PartidasCards({
                 {addRow && (
                   <button
                     type="button"
-                    className={`tcol add-partida ${styles.addBtn}`}
+                    className={`tcol ${styles.addBtn}`}
                     onClick={() => addPartida(chapter.id, subId)}
                   >
                     <Icon name="plus" size={13} /> Añadir partida{g.sub ? ` a ${g.sub.code}` : ''}

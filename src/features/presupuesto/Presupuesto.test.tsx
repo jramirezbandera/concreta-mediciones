@@ -33,7 +33,8 @@ describe('PresupuestoView (F2.1 lectura + F2.2 detalle)', () => {
   it('el capítulo vacío (05) muestra el estado sin partidas', () => {
     useObraStore.getState().setActive('05'); // Cerramientos: 0 partidas en el seed
     render(<PresupuestoView compact={false} />);
-    expect(screen.getByText('Capítulo sin partidas')).toBeInTheDocument();
+    expect(screen.getByText(/aún no tiene partidas/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Añadir partida' })).toBeInTheDocument();
   });
 
   it('la pestaña Justificación muestra el banco compartido y la señal de override', () => {
@@ -164,14 +165,14 @@ describe('PresupuestoView (F2.1 lectura + F2.2 detalle)', () => {
     expect(screen.getByText('Nº / código')).toBeInTheDocument();
   });
 
-  it('obra SIN capítulos → estado vacío "Empieza tu primera obra" con CTAs (F8.3)', () => {
+  it('obra SIN capítulos → estado vacío de primera vez con CTAs (F8.3)', () => {
     useObraStore.setState({ chapters: [], partidas: {} });
     const onImport = vi.fn();
     render(<PresupuestoView compact={false} onImport={onImport} />);
-    expect(screen.getByText('Empieza tu primera obra')).toBeInTheDocument();
-    fireEvent.click(screen.getByText('Importar .bc3'));
+    expect(screen.getByRole('heading', { name: 'Empieza la obra' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Importar un .bc3' }));
     expect(onImport).toHaveBeenCalledTimes(1);
-    fireEvent.click(screen.getByText('Añadir capítulo'));
+    fireEvent.click(screen.getByRole('button', { name: 'Empezar en blanco' }));
     expect(useObraStore.getState().chapters).toHaveLength(1); // obra en blanco arranca
   });
 });

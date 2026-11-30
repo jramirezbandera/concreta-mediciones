@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Button } from '../../components';
 import { nombreRiesgo, textoItem } from '../../core/ess/catalogo';
 import { conEdicion, type FichaEnSeleccion } from '../../core/ess/seleccion';
 import {
@@ -156,9 +157,8 @@ export function EditorFicha({ f, datos }: { f: FichaEnSeleccion; datos: EstudioS
             value={causa}
             onChange={(e) => setCausa(e.target.value)}
           />
-          <button
-            type="button"
-            className={`tcol ${styles.btn}`}
+          <Button
+            size="sm"
             disabled={!nuevoRiesgo}
             onClick={() => {
               if (!nuevoRiesgo) return;
@@ -176,7 +176,7 @@ export function EditorFicha({ f, datos }: { f: FichaEnSeleccion; datos: EstudioS
             }}
           >
             Añadir
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -265,14 +265,9 @@ function ListaTextos({
             }
           }}
         />
-        <button
-          type="button"
-          className={`tcol ${styles.btn}`}
-          disabled={!nuevo.trim()}
-          onClick={anadir}
-        >
+        <Button size="sm" disabled={!nuevo.trim()} onClick={anadir}>
           Añadir
-        </button>
+        </Button>
       </div>
     </div>
   );

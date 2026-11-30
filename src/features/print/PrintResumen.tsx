@@ -24,12 +24,12 @@ export function PrintResumen({ data }: { data: ResumenListado }) {
       <table className="pd-table">
         <thead>
           <tr>
-            <th style={{ width: 34 }}>Nº</th>
+            <th className="pd-w34">Nº</th>
             <th>Capítulo</th>
-            <th className="pd-num" style={{ width: 54 }}>
+            <th className="pd-num pd-w54">
               {conCI ? '% s/ C.D.' : '% s/ PEM'}
             </th>
-            <th className="pd-num" style={{ width: 90 }}>
+            <th className="pd-num pd-w90">
               Importe
             </th>
           </tr>

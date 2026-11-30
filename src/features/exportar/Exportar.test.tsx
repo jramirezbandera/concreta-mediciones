@@ -7,21 +7,28 @@ beforeEach(() => {
   useObraStore.getState().reset();
 });
 
-describe('ExportModal (F7.1–F7.4) — "mostrar solo lo que funciona"', () => {
-  const noop = () => {};
-  const abierto = (over: Partial<Parameters<typeof ExportModal>[0]> = {}) => (
-    <ExportModal
-      open
-      onClose={noop}
-      onExportPdf={noop}
-      onExportXlsx={noop}
-      onExportDocx={noop}
-      onExportBc3={noop}
-      {...over}
-    />
-  );
+const noop = () => {};
+const abierto = (over: Partial<Parameters<typeof ExportModal>[0]> = {}) => (
+  <ExportModal
+    open
+    onClose={noop}
+    onExportPdf={noop}
+    onExportXlsx={noop}
+    onExportDocx={noop}
+    onExportBc3={noop}
+    {...over}
+  />
+);
 
-  it('lista la obra completa (BC3) + los docs construidos + una fila por certificación', () => {
+/** Elige el listado y el formato y pulsa la única acción del pie. */
+function exportar(listado: string, formato: 'PDF' | 'Word' | 'Excel' | 'BC3') {
+  fireEvent.click(screen.getByRole('radio', { name: new RegExp(`^${listado}`) }));
+  fireEvent.click(screen.getByRole('radio', { name: formato }));
+  fireEvent.click(screen.getByRole('button', { name: `Exportar a ${formato}` }));
+}
+
+describe('ExportModal — matriz listado × formato (auditoría de UI, fase 6)', () => {
+  it('lista la obra completa, los documentos y una fila por certificación', () => {
     render(abierto());
     expect(screen.getByText('Obra completa')).toBeInTheDocument();
     expect(screen.getByText('Presupuesto y mediciones')).toBeInTheDocument();
@@ -33,77 +40,91 @@ describe('ExportModal (F7.1–F7.4) — "mostrar solo lo que funciona"', () => {
     expect(screen.getByText('Certificación nº 3')).toBeInTheDocument();
   });
 
-  it('chips PDF + Word + Excel por fila y UN chip BC3 de cabecera (F7.4)', () => {
+  it('una sola acción en vez de un botón por cruce', () => {
     render(abierto());
-    // 5 docs (presupuesto, mediciones sin precios, resumen, cuadros nº 1 y nº 2)
-    // + liquidación final + 3 certs del seed = 9 chips de cada formato por-listado.
-    expect(screen.getAllByRole('button', { name: /a PDF$/ })).toHaveLength(9);
-    expect(screen.getAllByRole('button', { name: /a Word$/ })).toHaveLength(9);
-    expect(screen.getAllByRole('button', { name: /a Excel$/ })).toHaveLength(9);
-    // BC3: la obra completa y las mediciones sin precios.
-    expect(screen.getAllByRole('button', { name: /BC3/ })).toHaveLength(2);
+    // 6 listados de obra + liquidación + 3 certificaciones del seed = 10 radios de
+    // listado, 4 de formato, y un único botón de exportar.
+    expect(screen.getAllByRole('radio')).toHaveLength(14);
+    expect(screen.getAllByRole('button', { name: /^Exportar a / })).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: /Exportar «/ })).toBeNull();
   });
 
-  it('las mediciones sin precios salen en los cuatro formatos (plan de ofertas, O1)', () => {
-    const onExportBc3 = vi.fn();
-    const onExportXlsx = vi.fn();
-    render(abierto({ onExportBc3, onExportXlsx }));
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Exportar «Mediciones sin precios» a BC3 (FIEBDC-3)' }),
-    );
-    expect(onExportBc3).toHaveBeenCalledWith(true);
-    fireEvent.click(screen.getByRole('button', { name: 'Exportar «Mediciones sin precios» a Excel' }));
-    expect(onExportXlsx).toHaveBeenCalledWith({ kind: 'mediciones' });
+  it('abre en «Presupuesto y mediciones» y en PDF', () => {
+    render(abierto());
+    expect(screen.getByRole('radio', { name: /^Presupuesto y mediciones/ })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'PDF' })).toHaveAttribute('aria-checked', 'true');
   });
 
-  it('el chip BC3 dispara onExportBc3 y cierra el modal (F7.4)', () => {
+  it('`inicial` elige el listado al abrir (Ofertas → mediciones sin precios)', () => {
+    render(abierto({ inicial: 'mediciones' }));
+    expect(screen.getByRole('radio', { name: /^Mediciones sin precios/ })).toBeChecked();
+  });
+
+  it('el BC3 solo vale para la obra completa y las mediciones sin precios', () => {
+    render(abierto());
+    expect(screen.getByRole('radio', { name: 'BC3' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('radio', { name: /^Mediciones sin precios/ }));
+    expect(screen.getByRole('radio', { name: 'BC3' })).toBeEnabled();
+    fireEvent.click(screen.getByRole('radio', { name: /^Obra completa/ }));
+    // La obra completa solo sale en .bc3: los demás formatos, fuera.
+    expect(screen.getByRole('radio', { name: 'PDF' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Exportar a BC3' })).toBeInTheDocument();
+  });
+
+  it('obra completa → onExportBc3(false) y cierra', () => {
     const onClose = vi.fn();
     const onExportBc3 = vi.fn();
     render(abierto({ onClose, onExportBc3 }));
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Exportar «Obra completa» a BC3 (FIEBDC-3)' }),
-    );
+    fireEvent.click(screen.getByRole('radio', { name: /^Obra completa/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Exportar a BC3' }));
     expect(onExportBc3).toHaveBeenCalledWith(false);
     expect(onClose).toHaveBeenCalled();
   });
 
-  it('el chip PDF dispara onExportPdf con su target y cierra el modal', () => {
+  it('las mediciones sin precios salen en .bc3 y en Excel (plan de ofertas, O1)', () => {
+    const onExportBc3 = vi.fn();
+    const onExportXlsx = vi.fn();
+    render(abierto({ onExportBc3, onExportXlsx }));
+    exportar('Mediciones sin precios', 'BC3');
+    expect(onExportBc3).toHaveBeenCalledWith(true);
+    exportar('Mediciones sin precios', 'Excel');
+    expect(onExportXlsx).toHaveBeenCalledWith({ kind: 'mediciones' });
+  });
+
+  it('PDF dispara onExportPdf con su destino y cierra', () => {
     const onClose = vi.fn();
     const onExportPdf = vi.fn();
     render(abierto({ onClose, onExportPdf }));
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Exportar «Resumen de presupuesto» a PDF' }),
-    );
+    exportar('Resumen de presupuesto', 'PDF');
     expect(onExportPdf).toHaveBeenCalledWith({ kind: 'resumen' });
     expect(onClose).toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: 'Exportar «Certificación nº 2» a PDF' }));
+    exportar('Certificación nº 2', 'PDF');
     expect(onExportPdf).toHaveBeenCalledWith({ kind: 'cert', index: 1 });
   });
 
-  it('el chip Excel dispara onExportXlsx con su target y cierra el modal (F7.2)', () => {
-    const onClose = vi.fn();
+  it('Excel dispara onExportXlsx con su destino (F7.2)', () => {
     const onExportXlsx = vi.fn();
-    render(abierto({ onClose, onExportXlsx }));
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Exportar «Presupuesto y mediciones» a Excel' }),
-    );
+    render(abierto({ onExportXlsx }));
+    exportar('Presupuesto y mediciones', 'Excel');
     expect(onExportXlsx).toHaveBeenCalledWith({ kind: 'presupuesto' });
-    expect(onClose).toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: 'Exportar «Certificación nº 1» a Excel' }));
+    exportar('Certificación nº 1', 'Excel');
     expect(onExportXlsx).toHaveBeenCalledWith({ kind: 'cert', index: 0 });
   });
 
-  it('el chip Word dispara onExportDocx con su target y cierra el modal (F7.3)', () => {
-    const onClose = vi.fn();
+  it('Word dispara onExportDocx con su destino (F7.3)', () => {
     const onExportDocx = vi.fn();
-    render(abierto({ onClose, onExportDocx }));
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Exportar «Resumen de presupuesto» a Word' }),
-    );
-    expect(onExportDocx).toHaveBeenCalledWith({ kind: 'resumen' });
-    expect(onClose).toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: 'Exportar «Certificación nº 3» a Word' }));
+    render(abierto({ onExportDocx }));
+    exportar('Cuadro de precios nº 2', 'Word');
+    expect(onExportDocx).toHaveBeenCalledWith({ kind: 'cuadro2' });
+    exportar('Certificación nº 3', 'Word');
     expect(onExportDocx).toHaveBeenCalledWith({ kind: 'cert', index: 2 });
+  });
+
+  it('el formato elegido se recuerda al cambiar de listado', () => {
+    render(abierto());
+    fireEvent.click(screen.getByRole('radio', { name: 'Word' }));
+    fireEvent.click(screen.getByRole('radio', { name: /^Cuadro de precios nº 1/ }));
+    expect(screen.getByRole('button', { name: 'Exportar a Word' })).toBeInTheDocument();
   });
 
   it('la fila de cert estampa la fecha del snapshot de precios (F7.0)', () => {
@@ -114,17 +135,18 @@ describe('ExportModal (F7.1–F7.4) — "mostrar solo lo que funciona"', () => {
 });
 
 describe('ExportModal — liquidación final', () => {
-  it('sale con las certificaciones y lleva su target', () => {
+  it('sale con las certificaciones y lleva su destino', () => {
     const onExportPdf = vi.fn();
-    render(<ExportModal open onClose={() => {}} onExportPdf={onExportPdf} onExportXlsx={() => {}} onExportDocx={() => {}} onExportBc3={() => {}} />);
+    render(abierto({ onExportPdf }));
     expect(screen.getByText(/según la certificación nº 3/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Exportar «Liquidación final» a PDF' }));
+    exportar('Liquidación final', 'PDF');
     expect(onExportPdf).toHaveBeenCalledWith({ kind: 'liquidacion' });
   });
 
   it('sin certificaciones no sale', () => {
     useObraStore.setState({ certs: [] });
-    render(<ExportModal open onClose={() => {}} onExportPdf={() => {}} onExportXlsx={() => {}} onExportDocx={() => {}} onExportBc3={() => {}} />);
+    render(abierto());
     expect(screen.queryByText('Liquidación final')).toBeNull();
+    expect(screen.queryByText('Certificaciones de obra')).toBeNull();
   });
 });

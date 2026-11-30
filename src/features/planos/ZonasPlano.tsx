@@ -13,8 +13,8 @@
    pinta y llama; el rectángulo lo pincha el visor, que sabe pasar de la
    página al dibujo.
    =========================================================================== */
-import { useEffect, useRef, useState } from 'react';
-import { EditableText, Icon } from '../../components';
+import { useEffect, useState } from 'react';
+import { Button, EditableText, Icon, Popover } from '../../components';
 import type { Zona } from '../../core/zonas';
 import styles from './Planos.module.css';
 
@@ -55,7 +55,6 @@ export function ZonasPlano({
   const [abierto, setAbierto] = useState(false);
   const [nombre, setNombre] = useState('');
   const [problema, setProblema] = useState<string | null>(null);
-  const ref = useRef<HTMLSpanElement>(null);
   /** Copiar a otras hojas: las elegidas. `null` = no se está copiando. */
   const [copiar, setCopiar] = useState<ReadonlySet<number> | null>(null);
   const hoja = deHojas ? 'hoja' : 'página';
@@ -73,63 +72,55 @@ export function ZonasPlano({
     }
   }, [nombrando]);
 
-  useEffect(() => {
-    if (!abierto || nombrando) return;
-    const fuera = (e: PointerEvent) => {
-      if (!ref.current?.contains(e.target as Node)) setAbierto(false);
-    };
-    document.addEventListener('pointerdown', fuera);
-    return () => document.removeEventListener('pointerdown', fuera);
-  }, [abierto, nombrando]);
-
-  const guardar = () => {
+  const guardar = (cerrar: () => void) => {
     const p = onGuardarNueva(nombre);
     setProblema(p);
     if (!p) {
       setNombre('');
-      setAbierto(false);
+      cerrar();
     }
   };
   const n = zonas.length;
 
   return (
-    <span ref={ref} className={styles.capasWrap}>
-      <button
-        type="button"
-        className={`tcol ${styles.tool} ${styles.toolAncha} ${marcando || nombrando ? styles.toolOn : n ? styles.toolMarcada : ''}`}
-        aria-expanded={abierto}
-        aria-label={n ? `Zonas: ${n} en esta página` : 'Zonas'}
-        title={
-          marcando
-            ? 'Pincha las dos esquinas de la zona (Esc cancela)'
-            : n
-              ? `Zonas con nombre de esta página (${n})`
-              : 'Zonas con nombre: «Vivienda A», «Nave norte»'
-        }
-        onClick={() => setAbierto((x) => !x)}
-      >
-        <Icon name="squareDashed" size={16} />
-        {n > 0 && <span className={styles.toolCuenta}>{n}</span>}
-      </button>
-      {abierto && (
-        <div
-          className={styles.capasPop}
-          role="dialog"
-          aria-label="Zonas de la página"
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') {
-              e.stopPropagation();
-              if (nombrando || marcando) onCancelar();
-              setAbierto(false);
-            }
-          }}
+    <Popover
+      label="Zonas de la página"
+      align="end"
+      open={abierto}
+      // Mientras se escribe el nombre de la zona recién pinchada, un clic en el
+      // plano no la tira; Escape sí, y la cancela.
+      cerrarFuera={!nombrando}
+      onOpenChange={(v, motivo) => {
+        setAbierto(v);
+        if (!v && motivo === 'escape' && (nombrando || marcando)) onCancelar();
+      }}
+      trigger={({ props }) => (
+        <button
+          type="button"
+          className={`tcol ${styles.tool} ${styles.toolAncha} ${marcando || nombrando ? styles.toolOn : n ? styles.toolMarcada : ''}`}
+          {...props}
+          aria-label={n ? `Zonas: ${n} en esta página` : 'Zonas'}
+          title={
+            marcando
+              ? 'Pincha las dos esquinas de la zona (Esc cancela)'
+              : n
+                ? `Zonas con nombre de esta página (${n})`
+                : 'Zonas con nombre: «Vivienda A», «Nave norte»'
+          }
         >
+          <Icon name="squareDashed" size={16} />
+          {n > 0 && <span className={styles.toolCuenta}>{n}</span>}
+        </button>
+      )}
+    >
+      {(cerrar) => (
+        <div className={styles.capasPop}>
           {nombrando ? (
             <form
               className={styles.zonaNueva}
               onSubmit={(e) => {
                 e.preventDefault();
-                guardar();
+                guardar(cerrar);
               }}
             >
               <label className={styles.zonaRotulo} htmlFor="zona-nombre">
@@ -140,7 +131,7 @@ export function ZonasPlano({
                 className={styles.capasFiltro}
                 value={nombre}
                 placeholder="Vivienda A, Nave norte…"
-                autoFocus
+                data-autofocus
                 onChange={(e) => {
                   setNombre(e.target.value);
                   setProblema(null);
@@ -152,19 +143,18 @@ export function ZonasPlano({
                 </p>
               )}
               <div className={styles.capasAcciones}>
-                <button type="submit" className={styles.capasBtn} disabled={!nombre.trim()}>
+                <Button type="submit" size="sm" variant="primary" disabled={!nombre.trim()}>
                   Guardar
-                </button>
-                <button
-                  type="button"
-                  className={styles.capasBtn}
+                </Button>
+                <Button
+                  size="sm"
                   onClick={() => {
                     onCancelar();
-                    setAbierto(false);
+                    cerrar();
                   }}
                 >
                   Cancelar
-                </button>
+                </Button>
               </div>
             </form>
           ) : copiar ? (
@@ -174,7 +164,7 @@ export function ZonasPlano({
                 e.preventDefault();
                 const p = onCopiar([...copiar].sort((a, b) => a - b));
                 setProblema(p);
-                if (!p) setAbierto(false);
+                if (!p) cerrar();
               }}
             >
               <span className={styles.zonaRotulo} id="zonas-copiar">
@@ -209,19 +199,18 @@ export function ZonasPlano({
                 </p>
               )}
               <div className={styles.capasAcciones}>
-                <button type="submit" className={styles.capasBtn} disabled={!copiar.size}>
+                <Button type="submit" size="sm" variant="primary" disabled={!copiar.size}>
                   Copiar
-                </button>
-                <button
-                  type="button"
-                  className={styles.capasBtn}
+                </Button>
+                <Button
+                  size="sm"
                   onClick={() => {
                     setCopiar(null);
                     setProblema(null);
                   }}
                 >
                   Cancelar
-                </button>
+                </Button>
               </div>
             </form>
           ) : (
@@ -235,22 +224,20 @@ export function ZonasPlano({
                       <EditableText
                         value={z.nombre}
                         ariaLabel={`Nombre de la zona ${z.nombre}`}
-                        style={{ flex: 1, minWidth: 0 }}
                         onCommit={(v) => {
                           if (v.trim() && v.trim() !== z.nombre) setProblema(onRenombrar(z, v));
                         }}
                       />
                     )}
                     {!soloLectura && (
-                      <button
-                        type="button"
-                        className={`tcol ${styles.zonaQuitar}`}
+                      <Button
+                        size="sm"
+                        variant="text"
+                        icon="trash"
                         aria-label={`Quitar la zona ${z.nombre}`}
                         title="Quitar la zona (las medidas hechas con ella no cambian)"
                         onClick={() => onQuitar(z)}
-                      >
-                        <Icon name="trash" size={13} />
-                      </button>
+                      />
                     )}
                   </li>
                 ))}
@@ -269,25 +256,24 @@ export function ZonasPlano({
               {!soloLectura && (
                 <div className={styles.capasAcciones}>
                   {marcando ? (
-                    <button type="button" className={styles.capasBtn} onClick={onCancelar}>
+                    <Button size="sm" onClick={onCancelar}>
                       Dejar de marcar
-                    </button>
+                    </Button>
                   ) : (
-                    <button
-                      type="button"
-                      className={styles.capasBtn}
+                    <Button
+                      size="sm"
+                      icon="plus"
                       onClick={() => {
                         onMarcar();
-                        setAbierto(false);
+                        cerrar();
                       }}
                     >
-                      <Icon name="plus" size={12} /> Marcar una zona
-                    </button>
+                      Marcar una zona
+                    </Button>
                   )}
                   {!marcando && n > 0 && destinos.length > 0 && (
-                    <button
-                      type="button"
-                      className={styles.capasBtn}
+                    <Button
+                      size="sm"
                       title={`Marca las mismas zonas en otra ${hoja} del plano`}
                       onClick={() => {
                         setProblema(null);
@@ -295,7 +281,7 @@ export function ZonasPlano({
                       }}
                     >
                       Copiar a otra {hoja}…
-                    </button>
+                    </Button>
                   )}
                 </div>
               )}
@@ -303,6 +289,6 @@ export function ZonasPlano({
           )}
         </div>
       )}
-    </span>
+    </Popover>
   );
 }

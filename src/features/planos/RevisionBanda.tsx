@@ -11,7 +11,7 @@
    sigue aunque la siguiente línea sea de otro dibujo, o de uno que no está.
    =========================================================================== */
 import { useEffect, useMemo, useRef } from 'react';
-import { Icon } from '../../components';
+import { Button, Icon } from '../../components';
 import { describirConsulta } from '../../core/cadConsulta';
 import { fmtNum } from '../../core/money';
 import { useSessionStore } from '../../persist';
@@ -159,32 +159,31 @@ export function RevisionBanda() {
         >
           <Icon name="chevron" size={15} />
         </button>
-        <button type="button" className={`${styles.btn} ${styles.btnPeligro}`} disabled={readonly} onClick={quitar}>
+        <Button size="sm" danger disabled={readonly} onClick={quitar}>
           Quitar
-        </button>
-        <button
+        </Button>
+        <Button
           ref={aceptarRef}
-          type="button"
-          className={`${styles.btn} ${styles.btnPrimario}`}
+          variant="primary"
+          size="sm"
           disabled={readonly}
           onClick={() => aceptar([p.lineId])}
         >
           Dar por buena
-        </button>
+        </Button>
         {dePartida.length > 1 && (
-          <button type="button" className={styles.btn} disabled={readonly} onClick={() => aceptar(dePartida)}>
+          <Button size="sm" disabled={readonly} onClick={() => aceptar(dePartida)}>
             Las {dePartida.length} de la partida
-          </button>
+          </Button>
         )}
         {lista.length > dePartida.length && (
-          <button
-            type="button"
-            className={styles.btn}
+          <Button
+            size="sm"
             disabled={readonly}
             onClick={() => aceptar(lista.map((x) => x.lineId))}
           >
             Las {lista.length} que quedan
-          </button>
+          </Button>
         )}
         <button
           type="button"

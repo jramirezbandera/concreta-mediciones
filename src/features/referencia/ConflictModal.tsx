@@ -11,7 +11,7 @@
    overlay, hoja inferior en móvil y restauración de foco (cierra parte de T-7).
    =========================================================================== */
 import { useEffect, useState } from 'react';
-import { Icon } from '../../components';
+import { Button } from '../../components';
 import { Modal } from '../../components/Modal';
 import { fmtNum } from '../../core/money';
 import type { Resolution } from '../../core/refdata';
@@ -42,7 +42,6 @@ export function ConflictModal() {
       open
       onClose={cancel}
       compact={bp.isMobile}
-      icon="alert"
       title={
         n === 1
           ? '1 recurso ya existe con otro precio o unidad'
@@ -51,12 +50,10 @@ export function ConflictModal() {
       subtitle="Fusionar usa el de tu presupuesto; bifurcar crea un código nuevo y conserva el de la obra de origen."
       footer={
         <>
-          <button type="button" onClick={cancel} className={`tcol ${styles.cancel}`}>
-            Cancelar
-          </button>
-          <button type="button" onClick={() => resolve(res)} className={styles.confirm}>
-            <Icon name="arrowLeft" size={15} style={{ flexShrink: 0 }} /> Copiar
-          </button>
+          <Button onClick={cancel}>Cancelar</Button>
+          <Button variant="primary" icon="arrowLeft" onClick={() => resolve(res)}>
+            Copiar
+          </Button>
         </>
       }
     >

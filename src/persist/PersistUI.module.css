@@ -25,7 +25,7 @@
   }
 }
 .chip.saved {
-  color: var(--state-ok, #30a46c);
+  color: var(--state-ok);
 }
 .chip.error {
   color: var(--state-danger);
@@ -53,23 +53,4 @@
 .bannerText {
   flex: 1;
   min-width: 0;
-}
-.bannerBtn {
-  flex-shrink: 0;
-  padding: var(--sp-6) 11px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-main);
-  background: var(--bg-surface);
-  color: var(--text-primary);
-  font-size: var(--fs-table);
-  font-weight: 600;
-  font-family: inherit;
-  cursor: pointer;
-}
-.bannerBtn:hover {
-  background: var(--bg-primary);
-}
-.bannerBtn.danger {
-  color: var(--state-danger);
-  border-color: color-mix(in srgb, var(--state-danger) 40%, var(--border-main));
 }

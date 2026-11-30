@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { EmptyAction, EmptyState, Icon } from '../../components';
+import { Button, EmptyState, Tabs } from '../../components';
 import { fmtCents, fmtPct } from '../../core/money';
 import { useObraStore, useToastStore } from '../../store';
 import { exportDocxPcc } from '../exportar';
@@ -31,7 +31,6 @@ const PESTANAS: Array<[PestanaPcc, string]> = [
  */
 export function CalidadView({ compact, onGoPresupuesto }: { compact: boolean; onGoPresupuesto: () => void }) {
   const datos = useObraStore((s) => s.planCalidad);
-  const obraName = useObraStore((s) => s.obra.denominacion);
   const hayPartidas = useObraStore((s) => Object.values(s.partidas).some((ps) => (ps ?? []).length > 0));
   const iniciar = useObraStore((s) => s.iniciarPlanCalidad);
   const r = usePlanCalidad();
@@ -40,31 +39,39 @@ export function CalidadView({ compact, onGoPresupuesto }: { compact: boolean; on
 
   if (!datos || !r) {
     return (
-      <EmptyState
-        icon="flask"
-        title="Plan de control de calidad"
-        text={
-          hayPartidas
-            ? 'Saca del presupuesto el control de recepción, de ejecución y de obra terminada, con los lotes de la estructura y su valoración. Cada partida recibe una propuesta que revisas antes de que cuente.'
-            : 'El plan sale de las partidas del presupuesto: importa un .bc3 o crea las partidas primero.'
-        }
-      >
-        {hayPartidas ? (
-          <EmptyAction
-            primary
-            onClick={() => {
-              const n = iniciar();
-              useToastStore.getState().show(n ? `Plan empezado: ${n} partida${n === 1 ? '' : 's'} con propuesta para revisar` : 'Plan empezado');
-            }}
+      <div className={`fadeUp ${styles.view} ${compact ? styles.compact : ''}`}>
+        <div className={styles.page}>
+          <h1 className={`${styles.title} ${styles.titleVacio}`}>Plan de control de calidad</h1>
+          <EmptyState
+            actions={
+              hayPartidas ? (
+                <Button
+                  variant="primary"
+                  onClick={() => {
+                    const n = iniciar();
+                    useToastStore.getState().show(n ? `Plan empezado: ${n} partida${n === 1 ? '' : 's'} con propuesta para revisar` : 'Plan empezado');
+                  }}
+                >
+                  Empezar el plan de control
+                </Button>
+              ) : (
+                <Button variant="primary" onClick={onGoPresupuesto}>
+                  Ir al presupuesto
+                </Button>
+              )
+            }
           >
-            <Icon name="flask" size={15} /> Empezar el plan de control
-          </EmptyAction>
-        ) : (
-          <EmptyAction primary onClick={onGoPresupuesto}>
-            <Icon name="list" size={15} /> Ir al presupuesto
-          </EmptyAction>
-        )}
-      </EmptyState>
+            {hayPartidas ? (
+              <p>
+                Cada partida recibe una propuesta de control de recepción, de ejecución y de obra terminada, con los lotes de la
+                estructura y su valoración. Nada cuenta hasta que lo revisas.
+              </p>
+            ) : (
+              <p>El plan sale de las partidas del presupuesto, y esta obra aún no tiene ninguna.</p>
+            )}
+          </EmptyState>
+        </div>
+      </div>
     );
   }
 
@@ -78,12 +85,11 @@ export function CalidadView({ compact, onGoPresupuesto }: { compact: boolean; on
   const porRevisar = r.sinRevisar + r.revisar.length;
 
   return (
-    <div className={`fadeUp dot-grid ${styles.view} ${compact ? styles.compact : ''}`}>
+    <div className={`fadeUp ${styles.view} ${compact ? styles.compact : ''}`}>
       <div className={styles.page}>
         <div className={styles.head}>
           <div>
-            <div className={`${styles.kicker}`}>Plan de control de calidad</div>
-            <h1 className={styles.title}>{obraName}</h1>
+            <h1 className={styles.title}>Plan de control de calidad</h1>
           </div>
           <div className={styles.totals}>
             <div className={styles.total} title={r.totalCompleto ? undefined : 'A algún ensayo le falta el precio: mira «Antes de entregar»'}>
@@ -108,34 +114,32 @@ export function CalidadView({ compact, onGoPresupuesto }: { compact: boolean; on
                 <span className={styles.totalLbl}>por revisar</span>
               </div>
             )}
-            <button
-              type="button"
-              className={`tcol ${styles.btnPrimary}`}
+            <Button
+              variant="primary"
+              size="sm"
+              icon="download"
               title={r.pendientes.length ? `Sale con ${r.pendientes.length} pendiente${r.pendientes.length === 1 ? '' : 's'} marcado${r.pendientes.length === 1 ? '' : 's'}` : undefined}
               onClick={() => {
                 exportDocxPcc(hoyIso()).catch(() => useToastStore.getState().show('No se pudo generar el Word. Recarga la página.', undefined, { tone: 'error' }));
               }}
             >
-              <Icon name="download" size={14} /> Exportar Word
-            </button>
+              Exportar Word
+            </Button>
           </div>
         </div>
 
-        <div className={styles.tabs} role="tablist" aria-label="Partes del plan">
-          {PESTANAS.map(([k, label]) => (
-            <button
-              key={k}
-              type="button"
-              role="tab"
-              aria-selected={pestana === k}
-              className={`tcol ${styles.tab} ${pestana === k ? styles.on : ''}`}
-              onClick={() => setPestana(k)}
-            >
-              {label}
-              {k === 'pendientes' && r.pendientes.length > 0 && <span className={`mono ${styles.tabCount}`}>{r.pendientes.length}</span>}
-            </button>
-          ))}
-        </div>
+        <Tabs
+          size="sm"
+          className={styles.tabs}
+          ariaLabel="Partes del plan"
+          items={PESTANAS.map(([k, label]) => ({
+            id: k,
+            label,
+            count: k === 'pendientes' && r.pendientes.length > 0 ? r.pendientes.length : undefined,
+          }))}
+          value={pestana}
+          onChange={setPestana}
+        />
 
         {pestana === 'partidas' && <ListaControl abrir={abrir} onAbrir={setAbrir} />}
         {pestana === 'estructura' && <Estructura r={r} datos={datos} />}

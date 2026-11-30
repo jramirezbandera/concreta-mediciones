@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { CompactHeaderBar, EditableText, EmptyAction, EmptyState, Icon } from '../../components';
+import { Button, CompactHeaderBar, EditableText, EmptyState, Icon } from '../../components';
 import {
   certBaja,
   certCalc,
@@ -96,17 +96,22 @@ export function CertificacionesView({
   // sutil, sin wizard). El estado vacío manda al presupuesto.
   if (Object.values(partidas).every((ps) => ps.length === 0)) {
     return (
-      <div ref={viewRef} className={`${styles.view} ${styles.viewFill}`}>
+      <div ref={viewRef} className={`${styles.view}`}>
         <EmptyState
-          icon="clipboardCheck"
-          title="Nada que certificar todavía"
-          text="Cuando el presupuesto tenga partidas medidas, aquí certificarás la obra ejecutada mes a mes y sacarás la relación valorada."
+          title="Certificaciones"
+          className={styles.emptyInline}
+          actions={
+            onGoPresupuesto && (
+              <Button variant="primary" onClick={onGoPresupuesto}>
+                Ir al presupuesto
+              </Button>
+            )
+          }
         >
-          {onGoPresupuesto && (
-            <EmptyAction primary onClick={onGoPresupuesto}>
-              Ir al presupuesto
-            </EmptyAction>
-          )}
+          <p>
+            Se certifica sobre las partidas del presupuesto, y esta obra aún no tiene ninguna. Cuando las tenga, aquí
+            marcarás cada mes lo ejecutado y sacarás la relación valorada.
+          </p>
         </EmptyState>
       </div>
     );
@@ -147,12 +152,12 @@ export function CertificacionesView({
             <CertSelector />
             <fieldset disabled={emitida} className={styles.lectura}>
               <span className={styles.period}>
-                <Icon name="doc" size={14} style={{ color: 'var(--text-disabled)' }} />
+                <Icon name="doc" size={14} className={styles.periodIcon} />
                 <EditableText
                   value={cur.period}
                   ariaLabel="Periodo de la certificación"
                   placeholder="Periodo…"
-                  style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-primary)' }}
+                  textClassName={styles.periodEdit}
                   onCommit={(v) => setCertField('period', v)}
                 />
               </span>
@@ -229,7 +234,7 @@ export function CertificacionesView({
           navegación de teclado, y montar `data-editgrid` allí engañaría a
           hotkeyGuards (suprimiría atajos globales). `display:contents` → sin caja. */}
       <div
-        style={{ display: 'contents' }}
+        className={styles.editScope}
         ref={filas ? undefined : editTab.ref}
         onKeyDown={
           filas

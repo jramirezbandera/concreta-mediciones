@@ -12,18 +12,22 @@
 }
 
 .input {
-  display: block;
   width: 100%;
   resize: none;
   border-radius: var(--radius-md);
   padding: var(--sp-4) var(--sp-6);
   margin: -3px -6px;
   outline: none;
-  font-size: var(--fs-body);
-  line-height: 1.55;
-  color: var(--text-primary);
   background: var(--bg-primary);
   border: 1px solid var(--accent);
   box-shadow: var(--ring-accent);
   font-family: inherit;
+}
+/* Lo que puede cambiar `textClassName` (tipografía, color, caja): con `:where`
+   no suma especificidad y la clase del que lo usa gana, cargue antes o después. */
+:where(.input) {
+  display: block;
+  font-size: var(--fs-body);
+  line-height: 1.55;
+  color: var(--text-primary);
 }

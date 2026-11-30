@@ -143,25 +143,6 @@
   outline-offset: 2px;
 }
 
-.themeBtn {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-6);
-  height: 30px;
-  padding: 0 11px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-main);
-  cursor: pointer;
-  font-family: inherit;
-  font-size: var(--fs-table);
-  background: transparent;
-  color: var(--text-secondary);
-}
-.themeBtn:hover {
-  color: var(--text-primary);
-  background: var(--bg-elevated);
-}
-
 /* Primitivas de la fase 1 */
 .nota {
   font-size: var(--fs-table);
@@ -180,6 +161,50 @@
 }
 .tabPanel {
   padding: var(--sp-12) var(--sp-10);
+  font-size: var(--fs-body);
+  color: var(--text-secondary);
+}
+
+/* Muestra de EmptyState: las dos variantes, una debajo de otra. */
+.muestraVacios {
+  display: grid;
+  gap: var(--sp-24);
+  width: 100%;
+}
+.muestraPrimera {
+  display: flex;
+  height: 260px;
+  border: 1px solid var(--border-sub);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+.muestraTexto {
+  min-width: 280px;
+  font-size: var(--fs-body);
+  color: var(--text-primary);
+}
+.muestraVacia {
+  min-width: 180px;
+  font-size: var(--fs-body);
+}
+.ancho280 {
+  min-width: 280px;
+}
+.filaBtns {
+  display: flex;
+  gap: var(--sp-6);
+}
+.filaMuestra {
+  display: flex;
+  gap: var(--sp-12);
+  align-items: center;
+  flex-wrap: wrap;
+}
+.notaMono {
+  font-size: var(--fs-table);
+  color: var(--text-disabled);
+}
+.notaCuerpo {
   font-size: var(--fs-body);
   color: var(--text-secondary);
 }

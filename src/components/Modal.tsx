@@ -1,6 +1,6 @@
 import { useId, useRef, type ReactNode, type RefObject } from 'react';
 import { useDialogFocus } from '../hooks/useDialogFocus';
-import { Icon, type IconName } from './Icon';
+import { Icon } from './Icon';
 import styles from './Modal.module.css';
 
 export interface ModalProps {
@@ -8,8 +8,6 @@ export interface ModalProps {
   onClose: () => void;
   title: string;
   subtitle?: string;
-  /** Icono de la cabecera (chip con fondo de acento). */
-  icon?: IconName;
   /** Slot del pie (botones). Si falta, no se pinta el pie. */
   footer?: ReactNode;
   /** En compacto el modal entra como hoja inferior (bottom-sheet). */
@@ -28,7 +26,8 @@ export interface ModalProps {
 
 /**
  * Modal reutilizable con focus-trap (cierra T-7). Diseño portado del prototipo
- * (`app.jsx` ObraModal): overlay + panel surface, cabecera con icono/título/cierre,
+ * (`app.jsx` ObraModal): overlay + panel surface, cabecera con título/cierre (sin
+ * icono: auditoría de UI, 8.2),
  * cuerpo con scroll y pie opcional. Accesible (AA): `role="dialog"`/`aria-modal`,
  * Tab cicla DENTRO del panel, Esc cierra, clic en el overlay cierra, y el foco se
  * RESTAURA al elemento previo al cerrar (todo ello en `useDialogFocus`, que
@@ -39,7 +38,6 @@ export function Modal({
   onClose,
   title,
   subtitle,
-  icon,
   footer,
   compact,
   closeOnOverlay = true,
@@ -69,11 +67,6 @@ export function Modal({
         onClick={(e) => e.stopPropagation()}
       >
         <div className={styles.head}>
-          {icon && (
-            <span className={styles.iconChip}>
-              <Icon name={icon} size={17} />
-            </span>
-          )}
           <div className={styles.heFill}>
             <div id={titleId} className={styles.title}>
               {title}

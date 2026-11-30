@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Button } from '../../components/Button';
 import { Icon } from '../../components/Icon';
 import { planoLegible } from '../../core/planoDatos';
 import type { PlanoMeta } from '../../core/types';
@@ -272,10 +273,9 @@ export function ProjectBackup({ onImported }: ProjectBackupProps) {
 
   const importar = (
     <>
-      <button type="button" className={`t150 ${styles.btn}`} onClick={() => fileRef.current?.click()} disabled={busy}>
-        <Icon name="upload" size={14} />
+      <Button icon="upload" onClick={() => fileRef.current?.click()} disabled={busy}>
         Importar copia
-      </button>
+      </Button>
       <input
         ref={fileRef}
         type="file"
@@ -319,10 +319,9 @@ export function ProjectBackup({ onImported }: ProjectBackupProps) {
             </div>
           ) : (
             <div className={styles.principal}>
-              <button type="button" className={`t150 ${styles.btn} ${styles.btnPrimario}`} onClick={exportarZip} disabled={busy}>
-                <Icon name="download" size={14} />
+              <Button icon="download" onClick={exportarZip} disabled={busy}>
                 Copia completa con planos (.zip)
-              </button>
+              </Button>
               <span className={styles.meta}>
                 {plan ? `${tamano(plan.tamano)} · ${planos(plan.planos)}` : 'Calculando…'}
               </span>
@@ -335,10 +334,9 @@ export function ProjectBackup({ onImported }: ProjectBackupProps) {
             </div>
           )}
           <div className={styles.actions}>
-            <button type="button" className={`t150 ${styles.btn}`} onClick={() => descargarCopia()} disabled={busy}>
-              <Icon name="download" size={14} />
+            <Button icon="download" onClick={() => descargarCopia()} disabled={busy}>
               Solo presupuesto (.json)
-            </button>
+            </Button>
             {importar}
           </div>
           <div className={styles.note}>
@@ -349,10 +347,9 @@ export function ProjectBackup({ onImported }: ProjectBackupProps) {
         </>
       ) : (
         <div className={styles.actions}>
-          <button type="button" className={`t150 ${styles.btn}`} onClick={() => descargarCopia()} disabled={busy}>
-            <Icon name="download" size={14} />
+          <Button icon="download" onClick={() => descargarCopia()} disabled={busy}>
             Exportar .json
-          </button>
+          </Button>
           {importar}
         </div>
       )}

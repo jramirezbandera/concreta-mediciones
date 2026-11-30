@@ -1,4 +1,5 @@
 import { Fragment, type ReactNode } from 'react';
+import { Button } from '../../components';
 import {
   comunidadDeProvincia,
   ECO_CITA_CORTA,
@@ -388,7 +389,7 @@ function RatiosManuales({ rat, onChange }: { rat: DatosRatios; onChange: (p: Par
   const lista = rat.manual ?? [];
   const set = (i: number, patch: Partial<(typeof lista)[number]>) => onChange({ manual: lista.map((m, j) => (j === i ? { ...m, ...patch } : m)) });
   return (
-    <div style={{ marginTop: 12 }}>
+    <div className={styles.mt12}>
       <table className={`ctable ${styles.table}`}>
         <thead>
           <tr>
@@ -423,14 +424,13 @@ function RatiosManuales({ rat, onChange }: { rat: DatosRatios; onChange: (p: Par
           ))}
         </tbody>
       </table>
-      <button
-        type="button"
-        className={`tcol ${styles.btn}`}
-        style={{ marginTop: 8 }}
+      <Button
+        size="sm"
+        className={styles.mt8}
         onClick={() => onChange({ manual: [...lista, { ler: '', tPorM2: 0, m3PorM2: null, fuente: '' }] })}
       >
         Añadir ratio
-      </button>
+      </Button>
     </div>
   );
 }

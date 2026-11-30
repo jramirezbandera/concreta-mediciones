@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { CompactHeaderBar, EmptyAction, EmptyState, Icon } from '../../components';
+import { Button, CompactHeaderBar, EmptyState } from '../../components';
 import type { Chapter, SubChapter } from '../../core/types';
 import { partidaImporte } from '../../core/medicion';
 import { fmtCents, sumCents } from '../../core/money';
@@ -23,25 +23,19 @@ function EmptyChapter({ chapter, sub }: { chapter: Chapter; sub?: SubChapter | n
   const addPartida = useObraStore((s) => s.addPartida);
   const node = sub ?? chapter;
   return (
-    <div className={`dot-grid ${styles.empty}`}>
-      <div className={styles.emptyCard}>
-        <div className={styles.emptyIcon}>
-          <Icon name="folder" size={24} />
-        </div>
-        <div className={styles.emptyTitle}>{sub ? 'Subcapítulo' : 'Capítulo'} sin partidas</div>
-        <p className={styles.emptyText}>
-          «{node.title}» aún no tiene partidas medidas. Añade la primera o crea un subcapítulo
-          desde el árbol.
-        </p>
-        <button
-          type="button"
-          className={styles.emptyAdd}
-          onClick={() => addPartida(chapter.id, sub?.id ?? null)}
-        >
-          <Icon name="plus" size={15} /> Añadir partida
-        </button>
-      </div>
-    </div>
+    <EmptyState
+      className={styles.emptyChapter}
+      actions={
+        <Button variant="primary" icon="plus" onClick={() => addPartida(chapter.id, sub?.id ?? null)}>
+          Añadir partida
+        </Button>
+      }
+    >
+      <p>
+        «{node.title}» aún no tiene partidas. Añade la primera, o arrástralas desde Referencia
+        {sub ? '' : '; los subcapítulos se crean desde el árbol de capítulos'}.
+      </p>
+    </EmptyState>
   );
 }
 
@@ -144,17 +138,30 @@ export function PresupuestoView({
     return (
       <div ref={viewRef} className={`${cls} ${styles.viewFill}`}>
         <EmptyState
-          icon="building"
-          title="Empieza tu primera obra"
-          text={`${isTouchOnly() ? 'Importa' : 'Suelta aquí'} un presupuesto .bc3 (FIEBDC-3), o crea la estructura de capítulos en blanco.`}
+          variant="first"
+          title="Empieza la obra"
+          actions={
+            <>
+              {onImport && (
+                <Button variant="primary" icon="upload" onClick={onImport}>
+                  Importar un .bc3
+                </Button>
+              )}
+              <Button icon="plus" onClick={() => addChapter('Capítulo 1')}>
+                Empezar en blanco
+              </Button>
+              {onOpenHelp && (
+                <Button variant="text" icon="help" onClick={onOpenHelp}>
+                  Cómo funciona
+                </Button>
+              )}
+            </>
+          }
         >
-          {onImport && (
-            <EmptyAction primary onClick={onImport}>
-              Importar .bc3
-            </EmptyAction>
-          )}
-          <EmptyAction onClick={() => addChapter('Capítulo 1')}>Añadir capítulo</EmptyAction>
-          {onOpenHelp && <EmptyAction onClick={onOpenHelp}>¿Primera vez? Cómo funciona</EmptyAction>}
+          <p>
+            {isTouchOnly() ? 'Importa' : 'Suelta aquí'} el presupuesto en .bc3 (FIEBDC-3) y entran sus capítulos,
+            partidas y mediciones; o empieza con un capítulo vacío y ve añadiendo partidas.
+          </p>
         </EmptyState>
       </div>
     );

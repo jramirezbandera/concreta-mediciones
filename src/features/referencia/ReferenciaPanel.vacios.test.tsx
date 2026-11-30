@@ -63,3 +63,14 @@ describe('grupos vacíos de una base', () => {
     expect(screen.queryByLabelText(/Explosivos/)).toBeNull();
   });
 });
+
+describe('fuente guardada que ya no está', () => {
+  it('vale la primera de la lista, la misma que enseña el selector', () => {
+    // Al cambiar de obra o quitar una base, `refSourceId` puede apuntar a una
+    // fuente que no existe: el selector enseñaba la primera y el árbol, vacío.
+    useObraStore.setState({ refSourceId: 'obra:no-existe' });
+    render(<ReferenciaPanel onImport={() => {}} />);
+    expect(screen.getByText('Base con huecos')).toBeInTheDocument();
+    expect(screen.getByLabelText('Colapsar Demoliciones')).toBeInTheDocument();
+  });
+});

@@ -1,4 +1,5 @@
-import { Icon, type IconName } from '../../components/Icon';
+import type { InputHTMLAttributes } from 'react';
+import { Button } from '../../components/Button';
 import { Modal } from '../../components/Modal';
 import { edificioDe, type Edificio } from '../../core/edificio';
 import { useObraStore } from '../../store';
@@ -7,44 +8,61 @@ import { DireccionFacultativaEditor } from './DireccionFacultativaEditor';
 import { ProjectBackup } from './ProjectBackup';
 import styles from './ObraModal.module.css';
 
-/** [ruta, etiqueta, ancho completo en grid]. Ruta anidada → `setObraPath`. */
-type FieldDef = [path: string, label: string, full?: boolean];
-type Section = [title: string, icon: IconName, fields: FieldDef[]];
+/** Cómo se rellena un campo: el teclado que saca el móvil y lo que el navegador
+ *  puede proponer. Un NIF o una referencia catastral no se corrigen ni se
+ *  capitalizan solos. */
+type Tipo = 'texto' | 'nombre' | 'empresa' | 'direccion' | 'ciudad' | 'provincia' | 'codigo' | 'tel' | 'email';
 
-/** Mapa de campos del prototipo (`app.jsx:146-151`). Las rutas con `.` son anidadas. */
+const ATRIBUTOS: Record<Tipo, InputHTMLAttributes<HTMLInputElement>> = {
+  texto: {},
+  nombre: { autoComplete: 'name' },
+  empresa: { autoComplete: 'organization' },
+  direccion: { autoComplete: 'street-address' },
+  ciudad: { autoComplete: 'address-level2' },
+  provincia: { autoComplete: 'address-level1' },
+  codigo: { autoComplete: 'off', spellCheck: false, autoCapitalize: 'characters' },
+  tel: { type: 'tel', autoComplete: 'tel', inputMode: 'tel' },
+  email: { type: 'email', autoComplete: 'email', inputMode: 'email', spellCheck: false, autoCapitalize: 'none' },
+};
+
+/** Ancho del campo en la rejilla de seis columnas. */
+type Ancho = 'entero' | 'medio' | 'tercio';
+
+/** [ruta, etiqueta, tipo, ancho]. Ruta anidada → `setObraPath`. */
+type FieldDef = [path: string, label: string, tipo: Tipo, ancho: Ancho];
+type Section = [title: string, fields: FieldDef[]];
+
+/** Mapa de campos (prototipo `app.jsx:146-151`). Las rutas con `.` son anidadas. */
 const SECTIONS: Section[] = [
   [
     'Obra',
-    'building',
     [
-      ['denominacion', 'Denominación', true],
-      ['direccion', 'Emplazamiento', true],
-      ['localidad', 'Localidad'],
-      ['provincia', 'Provincia'],
-      ['refCatastral', 'Ref. catastral'],
-      ['expediente', 'Expediente nº'],
+      ['denominacion', 'Denominación', 'texto', 'entero'],
+      ['direccion', 'Emplazamiento', 'texto', 'entero'],
+      ['localidad', 'Localidad', 'ciudad', 'medio'],
+      ['provincia', 'Provincia', 'provincia', 'medio'],
+      ['refCatastral', 'Ref. catastral', 'codigo', 'medio'],
+      ['expediente', 'Expediente nº', 'codigo', 'medio'],
     ],
   ],
   [
-    'Promotor (Propiedad)',
-    'idcard',
+    'Promotor (propiedad)',
     [
-      ['promotor.nombre', 'Nombre / razón social', true],
-      ['promotor.nif', 'NIF / CIF'],
-      ['promotor.telefono', 'Teléfono'],
-      ['promotor.email', 'Email'],
-      ['promotor.direccion', 'Dirección', true],
+      ['promotor.nombre', 'Nombre o razón social', 'nombre', 'entero'],
+      ['promotor.nif', 'NIF / CIF', 'codigo', 'tercio'],
+      ['promotor.telefono', 'Teléfono', 'tel', 'tercio'],
+      ['promotor.email', 'Email', 'email', 'tercio'],
+      ['promotor.direccion', 'Dirección', 'direccion', 'entero'],
     ],
   ],
   [
     'Empresa constructora',
-    'hardhat',
     [
-      ['constructor.nombre', 'Empresa', true],
-      ['constructor.cif', 'CIF'],
-      ['constructor.jefe', 'Jefe de obra'],
-      ['constructor.telefono', 'Teléfono'],
-      ['constructor.direccion', 'Dirección', true],
+      ['constructor.nombre', 'Empresa', 'empresa', 'entero'],
+      ['constructor.cif', 'CIF', 'codigo', 'tercio'],
+      ['constructor.jefe', 'Jefe de obra', 'nombre', 'tercio'],
+      ['constructor.telefono', 'Teléfono', 'tel', 'tercio'],
+      ['constructor.direccion', 'Dirección', 'direccion', 'entero'],
     ],
   ],
 ];
@@ -67,6 +85,8 @@ function getPath(obj: unknown, path: string): string {
   return typeof v === 'string' ? v : '';
 }
 
+const FORM_ID = 'obra-datos';
+
 export interface ObraModalProps {
   open: boolean;
   onClose: () => void;
@@ -74,9 +94,13 @@ export interface ObraModalProps {
 }
 
 /**
- * Modal "Datos de la obra" (F6.2): edita denominación/promotor/constructora/
- * dirección facultativa. Personalizan los documentos exportados (F7). Escribe por
- * ruta anidada con `setObraPath`; el breadcrumb del TopBar lee `obra.denominacion`.
+ * Modal «Datos de la obra» (F6.2; auditoría de UI, fase 6): un formulario de
+ * verdad. Cada bloque es un `fieldset` con su `legend`; cada campo, su etiqueta,
+ * su tipo (teléfono, email) y lo que el navegador puede autocompletar; Intro
+ * en cualquier campo cierra, como «Hecho». Se guarda al teclear (`setObraPath`
+ * por ruta anidada), así que no hay «Cancelar» que deshaga nada: Deshacer lo hace.
+ *
+ * La copia de seguridad va al final, aparte: no es un dato de la obra.
  */
 export function ObraModal({ open, onClose, compact }: ObraModalProps) {
   const obra = useObraStore((s) => s.obra);
@@ -90,60 +114,62 @@ export function ObraModal({ open, onClose, compact }: ObraModalProps) {
       onClose={onClose}
       title="Datos de la obra"
       subtitle="Personalizan los documentos exportados"
-      icon="building"
       compact={compact}
       closeOnOverlay={false}
       footer={
-        <button type="button" onClick={onClose} className={`t150 ${styles.done}`}>
+        <Button type="submit" form={FORM_ID} variant="primary" block={compact}>
           Hecho
-        </button>
+        </Button>
       }
     >
-      {SECTIONS.map(([title, icon, fields]) => (
-        <section key={title} className={styles.section}>
-          <div className={styles.secHead}>
-            <Icon name={icon} size={15} />
-            <span className="sec-head">{title}</span>
-          </div>
+      <form
+        id={FORM_ID}
+        className={styles.form}
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          onClose();
+        }}
+      >
+        {SECTIONS.map(([title, fields]) => (
+          <fieldset key={title} className={styles.section}>
+            <legend className={`sec-head ${styles.legend}`}>{title}</legend>
+            <div className={`${styles.grid} ${compact ? styles.one : ''}`}>
+              {fields.map(([path, label, tipo, ancho]) => (
+                <label key={path} className={`${styles.field} ${styles[ancho]}`}>
+                  <span className={styles.fLabel}>{label}</span>
+                  <input
+                    className={styles.input}
+                    name={path}
+                    {...ATRIBUTOS[tipo]}
+                    value={getPath(obra, path)}
+                    onChange={(e) => setObraPath(path, e.target.value)}
+                  />
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        ))}
+        <fieldset className={styles.section}>
+          <legend className={`sec-head ${styles.legend}`}>Edificio</legend>
           <div className={`${styles.grid} ${compact ? styles.one : ''}`}>
-            {fields.map(([path, label, full]) => (
-              <label
-                key={path}
-                className={`${styles.field} ${full && !compact ? styles.full : ''}`}
-              >
-                <span className={`${styles.fLabel}`}>{label}</span>
-                <input
-                  className={styles.input}
-                  value={getPath(obra, path)}
-                  onChange={(e) => setObraPath(path, e.target.value)}
-                />
+            {EDIFICIO.map(([k, label, unidad, dec, min]) => (
+              <label key={k} className={`${styles.field} ${styles.tercio}`}>
+                <span className={styles.fLabel}>{label}</span>
+                <CampoNum ariaLabel={label} unidad={unidad} dec={dec} min={min} placeholder="—" value={edificio[k]} onCommit={(v) => setEdificio({ [k]: v })} />
               </label>
             ))}
           </div>
-        </section>
-      ))}
-      <section className={styles.section}>
-        <div className={styles.secHead}>
-          <Icon name="layers" size={15} />
-          <span className="sec-head">Edificio</span>
-        </div>
-        <div className={`${styles.grid} ${compact ? styles.one : ''}`}>
-          {EDIFICIO.map(([k, label, unidad, dec, min]) => (
-            <label key={k} className={styles.field}>
-              <span className={`${styles.fLabel}`}>{label}</span>
-              <CampoNum ariaLabel={label} unidad={unidad} dec={dec} min={min} placeholder="—" value={edificio[k]} onCommit={(v) => setEdificio({ [k]: v })} />
-            </label>
-          ))}
-        </div>
-        <p className={styles.nota}>Los usan el estudio de residuos y el plan de control de calidad.</p>
-      </section>
-      <section className={styles.section}>
-        <div className={styles.secHead}>
-          <Icon name="compass" size={15} />
-          <span className="sec-head">Dirección facultativa</span>
-        </div>
-        <DireccionFacultativaEditor compact={compact} />
-      </section>
+          <p className={styles.nota}>Los usan el estudio de residuos y el plan de control de calidad.</p>
+        </fieldset>
+        <fieldset className={styles.section}>
+          <legend className={`sec-head ${styles.legend}`}>Dirección facultativa</legend>
+          <DireccionFacultativaEditor compact={compact} />
+        </fieldset>
+        {/* Intro en un campo envía el formulario (un formulario con un solo botón
+            de envío fuera de él no lo hace en todos los navegadores). */}
+        <button type="submit" hidden aria-hidden tabIndex={-1} />
+      </form>
       <ProjectBackup onImported={onClose} />
     </Modal>
   );

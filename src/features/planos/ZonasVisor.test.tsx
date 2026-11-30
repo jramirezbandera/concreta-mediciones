@@ -61,7 +61,7 @@ function marcarZona(lienzo: HTMLElement, nombre: string) {
   fireEvent.click(screen.getByRole('button', { name: /Marcar una zona/ }));
   clic(lienzo, [100, 100]);
   clic(lienzo, [100 + 8 * m, 200 + 8 * m]);
-  const dialogo = screen.getByRole('dialog', { name: 'Zonas de la página' });
+  const dialogo = screen.getByRole('group', { name: 'Zonas de la página' });
   fireEvent.change(within(dialogo).getByLabelText('Nombre de la zona'), {
     target: { value: nombre },
   });
@@ -112,7 +112,7 @@ describe('las zonas en el visor', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
 
     fireEvent.click(screen.getByRole('button', { name: /^Zonas/ }));
-    const dialogo = screen.getByRole('dialog', { name: 'Zonas de la página' });
+    const dialogo = screen.getByRole('group', { name: 'Zonas de la página' });
     fireEvent.click(within(dialogo).getByRole('textbox', { name: 'Nombre de la zona Vivienda A' }));
     const editor = within(dialogo).getByRole('textbox', { name: 'Nombre de la zona Vivienda A' });
     fireEvent.change(editor, { target: { value: 'Vivienda 1' } });
@@ -162,7 +162,7 @@ describe('las zonas en el visor', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Zonas/ }));
     expect(screen.queryByRole('button', { name: /Marcar una zona/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /Quitar la zona/ })).toBeNull();
-    const dialogo = screen.getByRole('dialog', { name: 'Zonas de la página' });
+    const dialogo = screen.getByRole('group', { name: 'Zonas de la página' });
     expect(within(dialogo).getByText('Vivienda A')).toBeInTheDocument();
   });
 });
@@ -218,7 +218,7 @@ describe('copiar las zonas a otra hoja', () => {
   const abrirCopiar = () => {
     fireEvent.click(screen.getByRole('button', { name: /^Zonas/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Copiar a otra hoja…' }));
-    return screen.getByRole('dialog', { name: 'Zonas de la página' });
+    return screen.getByRole('group', { name: 'Zonas de la página' });
   };
 
   it('van a la otra hoja, donde está allí la planta, en un paso de Deshacer', async () => {
@@ -235,7 +235,7 @@ describe('copiar las zonas a otra hoja', () => {
       ['Vivienda B', 2, [62, 6, 69, 16]],
     ]);
     expect(useToastStore.getState().msg).toBe('2 zonas copiadas a la hoja 2');
-    expect(screen.queryByRole('dialog', { name: 'Zonas de la página' })).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Zonas de la página' })).toBeNull();
     // Se ven al pasar a esa hoja.
     act(() => usePlanoUiStore.getState().setPagina(2));
     await waitFor(() => expect(container.querySelectorAll('[data-zona-nombre]')).toHaveLength(2));

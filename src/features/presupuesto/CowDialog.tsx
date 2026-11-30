@@ -13,6 +13,7 @@
    El chrome (overlay/scrim, cabecera, pie, trap de foco, Esc) lo aporta `Modal`.
    =========================================================================== */
 import { useState } from 'react';
+import { Button } from '../../components/Button';
 import { Modal } from '../../components/Modal';
 import { useBreakpoint } from '../../hooks/useBreakpoint';
 import type { CowChoice } from '../../store';
@@ -44,31 +45,22 @@ export function CowDialog({ shared, onChoose, onCancel }: CowDialogProps) {
       open
       onClose={onCancel}
       compact={bp.isMobile}
-      icon={shared ? 'layers' : 'pencil'}
       title={title}
       subtitle={subtitle}
       closeOnOverlay={false}
       footer={
         <>
-          <button type="button" onClick={onCancel} className={`tcol ${styles.cancel}`}>
+          <Button variant="secondary" onClick={onCancel}>
             Cancelar
-          </button>
+          </Button>
           {shared && (
-            <button
-              type="button"
-              onClick={() => onChoose('all', remember)}
-              className={`tcol ${styles.secondary}`}
-            >
+            <Button variant="secondary" onClick={() => onChoose('all', remember)}>
               Editar en todas
-            </button>
+            </Button>
           )}
-          <button
-            type="button"
-            onClick={() => onChoose('copy', remember)}
-            className={styles.confirm}
-          >
+          <Button variant="primary" onClick={() => onChoose('copy', remember)}>
             Crear copia
-          </button>
+          </Button>
         </>
       }
     >

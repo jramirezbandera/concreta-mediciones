@@ -52,8 +52,9 @@
 .lines li {
   color: var(--text-primary);
 }
-.more {
-  color: var(--text-secondary) !important;
+/* Gana a `.lines li` por especificidad. */
+.lines .more {
+  color: var(--text-secondary);
   list-style: none;
   margin-left: -18px;
 }
@@ -81,45 +82,4 @@
   text-align: right;
   color: var(--text-primary);
   font-weight: 600;
-}
-
-.cancel {
-  padding: var(--sp-8) var(--sp-16);
-  border: 1px solid var(--border-main);
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--text-secondary);
-  font-size: var(--fs-body);
-  font-family: inherit;
-  cursor: pointer;
-}
-.cancel:hover {
-  background: var(--bg-elevated);
-  color: var(--text-primary);
-}
-.confirm,
-.danger {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: var(--sp-8) 18px;
-  border: none;
-  border-radius: var(--radius-md);
-  color: var(--on-accent);
-  font-size: var(--fs-body);
-  font-weight: 600;
-  font-family: inherit;
-  cursor: pointer;
-}
-.confirm {
-  background: var(--accent);
-}
-.confirm:hover {
-  background: var(--accent-hover);
-}
-.danger {
-  background: var(--state-danger);
-}
-.danger:hover {
-  filter: brightness(1.05);
 }

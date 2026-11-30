@@ -3,8 +3,8 @@
    fuente del destino. Un buscador más las 5 partidas usadas hace poco en este
    plano; elegir una la abre en el presupuesto.
    =========================================================================== */
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Icon } from '../../components';
+import { useEffect, useMemo, useState } from 'react';
+import { Icon, Popover } from '../../components';
 import { medFormaDe, medFormaDef } from '../../core/medForma';
 import type { Partida } from '../../core/types';
 import { useObraStore } from '../../store';
@@ -38,7 +38,6 @@ export function SelectorPartida({
   const recientesIds = usePlanoUiStore((s) => s.recientes[planoId]);
   const usarPartida = usePlanoUiStore((s) => s.usarPartida);
   const [q, setQ] = useState('');
-  const buscaRef = useRef<HTMLInputElement>(null);
 
   const todas = useMemo<Opcion[]>(
     () => Object.entries(partidas).flatMap(([chapterId, ps]) => ps.map((p) => ({ p, chapterId }))),
@@ -55,10 +54,7 @@ export function SelectorPartida({
   }, [q, todas]);
 
   useEffect(() => {
-    if (abierto) {
-      setQ('');
-      buscaRef.current?.focus();
-    }
+    if (abierto) setQ('');
   }, [abierto]);
 
   function elegir(o: Opcion) {
@@ -77,41 +73,33 @@ export function SelectorPartida({
   );
 
   return (
-    <div className={styles.selectorWrap}>
-      <button
-        type="button"
-        className={`tcol ${styles.selector}`}
-        aria-expanded={abierto}
-        onClick={() => onAbierto(!abierto)}
-      >
-        <span className={styles.selectorRot}>Midiendo en:</span>
-        {partida ? (
-          <>
-            <span className="mono">{partida.pos}</span>
-            <span className="mono">{partida.code}</span>
-            <span className={styles.selectorTitulo}>{partida.title || 'Sin título'}</span>
-            <span className={styles.selectorForma}>· {medFormaDef(medFormaDe(partida)).nombre}</span>
-          </>
-        ) : (
-          <span className={styles.selectorVacio}>ninguna partida abierta</span>
-        )}
-        <Icon name="chevronDown" size={13} />
-      </button>
-      {abierto && (
-        <div
-          className={styles.popover}
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') {
-              e.preventDefault();
-              e.stopPropagation();
-              onAbierto(false);
-            }
-          }}
-        >
+    <Popover
+      label="Partida que se mide"
+      open={abierto}
+      onOpenChange={(v) => onAbierto(v)}
+      trigger={({ props }) => (
+        <button type="button" className={`tcol ${styles.selector}`} {...props}>
+          <span className={styles.selectorRot}>Midiendo en:</span>
+          {partida ? (
+            <>
+              <span className="mono">{partida.pos}</span>
+              <span className="mono">{partida.code}</span>
+              <span className={styles.selectorTitulo}>{partida.title || 'Sin título'}</span>
+              <span className={styles.selectorForma}>· {medFormaDef(medFormaDe(partida)).nombre}</span>
+            </>
+          ) : (
+            <span className={styles.selectorVacio}>ninguna partida abierta</span>
+          )}
+          <Icon name="chevronDown" size={13} />
+        </button>
+      )}
+    >
+      {() => (
+        <div className={styles.selectorPop}>
           <div className={styles.buscador}>
             <Icon name="search" size={14} />
             <input
-              ref={buscaRef}
+              data-autofocus
               value={q}
               placeholder="Buscar partida por código o título"
               aria-label="Buscar partida"
@@ -140,6 +128,6 @@ export function SelectorPartida({
           )}
         </div>
       )}
-    </div>
+    </Popover>
   );
 }

@@ -36,6 +36,10 @@ export interface EditableTextProps {
   value: string;
   onCommit: (value: string) => void;
   className?: string;
+  /** Clase que llevan a la vez el texto y su editor: tipografía, color y
+   *  ancho, para que al abrir la edición no cambie el tamaño de la letra (p. ej.
+   *  el título grande de un capítulo). `className` va solo al texto. */
+  textClassName?: string;
   style?: React.CSSProperties;
   placeholder?: string;
   ariaLabel?: string;
@@ -53,6 +57,7 @@ export function EditableText({
   value,
   onCommit,
   className = '',
+  textClassName = '',
   style,
   placeholder = '—',
   ariaLabel,
@@ -100,7 +105,7 @@ export function EditableText({
         // El `style` del display también se aplica al editor para que tamaño/
         // color de fuente coincidan (p. ej. el título grande de un capítulo).
         style={style}
-        className={styles.input}
+        className={`${styles.input} ${textClassName}`}
       />
     );
   }
@@ -112,7 +117,7 @@ export function EditableText({
       tabIndex={0}
       aria-label={ariaLabel}
       data-editcell=""
-      className={`tcol ${styles.display} ${className}`}
+      className={`tcol ${styles.display} ${className} ${textClassName}`}
       style={style}
       onClick={start}
       onFocus={armOpenOnFocus(start)}

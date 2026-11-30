@@ -350,9 +350,21 @@ interface MarcoProps {
   presentation?: 'auto' | 'popover' | 'sheet';
   /** Ancho mínimo del desplegable, en px. */
   minWidth?: number;
-  onOpenChange?: (open: boolean) => void;
+  /** Al abrirse y al cerrarse. Al cerrarse dice por qué, si no fue la propia
+   *  lista o el panel quien cerró: `escape` o `fuera` (clic fuera, desplazar,
+   *  redimensionar, abrir otro menú). */
+  onOpenChange?: (open: boolean, motivo?: MotivoCierre) => void;
+  /** Abre o cierra desde fuera (p. ej. al acabar de pinchar algo en un lienzo).
+   *  El menú sigue cerrándose solo; `onOpenChange` avisa para que quien lo
+   *  abrió deje su estado a juego. */
+  open?: boolean;
+  /** `false`: un clic fuera no lo cierra (un panel que pide un dato mientras se
+   *  sigue trabajando al lado). Escape sí. */
+  cerrarFuera?: boolean;
   trigger: (t: MenuTrigger) => ReactNode;
 }
+
+export type MotivoCierre = 'escape' | 'fuera';
 
 interface FlotanteProps extends MarcoProps {
   haspopup: MenuHasPopup;
@@ -373,12 +385,16 @@ function Flotante({
   presentation = 'auto',
   minWidth,
   onOpenChange,
+  open: openFuera,
+  cerrarFuera = true,
   trigger,
   haspopup,
   tab,
   children,
 }: FlotanteProps) {
   const [open, setOpen] = useState(false);
+  /** Por qué se cerró la última vez, para `onOpenChange`. */
+  const motivo = useRef<MotivoCierre | undefined>(undefined);
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
   // Abierto desde dentro de un diálogo: va en la capa del diálogo, no en la de
   // los desplegables, que queda por debajo.
@@ -404,7 +420,10 @@ function Flotante({
   useEffect(() => {
     if (open === avisado.current) return;
     avisado.current = open;
-    onOpenChangeRef.current?.(open);
+    const m = open ? undefined : motivo.current;
+    motivo.current = undefined;
+    if (m) onOpenChangeRef.current?.(open, m);
+    else onOpenChangeRef.current?.(open);
   }, [open]);
 
   /** Cierra; con `foco`, lo devuelve al botón (teclado o elección). */
@@ -427,7 +446,10 @@ function Flotante({
   // Uno solo abierto.
   useEffect(() => {
     if (!open) return;
-    const yo = () => cierra(false);
+    const yo = () => {
+      motivo.current = 'fuera';
+      cierra(false);
+    };
     cerrarElAbierto?.();
     cerrarElAbierto = yo;
     return () => {
@@ -435,7 +457,23 @@ function Flotante({
     };
   }, [open, cierra]);
 
-  useEscapeClose(open && !enHoja, () => cierra(true), { encima: true });
+  useEscapeClose(
+    open && !enHoja,
+    () => {
+      motivo.current = 'escape';
+      cierra(true);
+    },
+    { encima: true },
+  );
+
+  // Abierto o cerrado desde fuera: se sigue el valor cuando cambia.
+  const openRef = useRef(open);
+  openRef.current = open;
+  useEffect(() => {
+    if (openFuera === undefined || openFuera === openRef.current) return;
+    if (openFuera) cambia(true);
+    else cierra(false);
+  }, [openFuera, cambia, cierra]);
 
   // El desplegable cuelga de un nodo propio bajo `<body>`, no de `<body>`
   // directamente: si alguien vacía el documento con el menú abierto (una prueba,
@@ -480,7 +518,11 @@ function Flotante({
   // Un panel (no una lista) recibe él el foco al abrirse: sus botones se
   // alcanzan con Tab. La lista de un menú enfoca su propia fila.
   useEffect(() => {
-    if (open && !enHoja && tab === 'cicla') popRef.current?.focus({ preventScroll: true });
+    if (!open || enHoja || tab !== 'cicla') return;
+    // Un campo marcado con `data-autofocus` (el buscador de una lista) se lleva
+    // el foco; si no, el panel, y sus botones se alcanzan con Tab.
+    const campo = popRef.current?.querySelector<HTMLElement>('[data-autofocus]');
+    (campo ?? popRef.current)?.focus({ preventScroll: true });
   }, [open, enHoja, tab]);
 
   // Clic fuera, desplazamiento y cambio de tamaño.
@@ -488,13 +530,17 @@ function Flotante({
     if (!open || enHoja) return;
     const dentro = (n: EventTarget | null) =>
       n instanceof Node && (!!popRef.current?.contains(n) || !!triggerRef.current?.contains(n));
+    const fuera = () => {
+      motivo.current = 'fuera';
+      cierra(false);
+    };
     const onDown = (e: MouseEvent) => {
-      if (!dentro(e.target)) cierra(false);
+      if (cerrarFuera && !dentro(e.target)) fuera();
     };
     const onScroll = (e: Event) => {
-      if (!(e.target instanceof Node && popRef.current?.contains(e.target))) cierra(false);
+      if (cerrarFuera && !(e.target instanceof Node && popRef.current?.contains(e.target))) fuera();
     };
-    const onResize = () => cierra(false);
+    const onResize = () => fuera();
     document.addEventListener('mousedown', onDown);
     document.addEventListener('scroll', onScroll, true);
     window.addEventListener('resize', onResize);
@@ -503,7 +549,7 @@ function Flotante({
       document.removeEventListener('scroll', onScroll, true);
       window.removeEventListener('resize', onResize);
     };
-  }, [open, enHoja, cierra]);
+  }, [open, enHoja, cierra, cerrarFuera]);
 
   const t: MenuTrigger = {
     open,
@@ -550,7 +596,15 @@ function Flotante({
     <>
       {trigger(t)}
       {open && enHoja && (
-        <Sheet open onClose={() => cierra(true)} title={label} overDialog={sobreDialogo}>
+        <Sheet
+          open
+          onClose={() => {
+            motivo.current = 'escape';
+            cierra(true);
+          }}
+          title={label}
+          overDialog={sobreDialogo}
+        >
           {contenido}
         </Sheet>
       )}

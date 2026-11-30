@@ -116,7 +116,6 @@ function ConflictoCarpeta({
       open
       onClose={onClose}
       compact={compact}
-      icon="alert"
       title="La obra cambió en su carpeta"
       subtitle={`Mientras tenías cambios sin llevar a la carpeta ${carpeta}`}
       footer={

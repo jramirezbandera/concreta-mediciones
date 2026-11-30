@@ -11,4 +11,11 @@
   font-size: var(--fs-table);
   font-weight: 500;
   color: var(--text-secondary);
+  background: transparent;
+}
+.trigger.open {
+  background: var(--bg-surface);
+}
+.chev {
+  color: var(--text-disabled);
 }

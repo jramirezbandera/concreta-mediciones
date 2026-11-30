@@ -4,7 +4,7 @@ import { Modal } from './Modal';
 
 function Fixture({ open, onClose }: { open: boolean; onClose: () => void }) {
   return (
-    <Modal open={open} onClose={onClose} title="Título" subtitle="Sub" icon="building">
+    <Modal open={open} onClose={onClose} title="Título" subtitle="Sub">
       <input aria-label="a" />
       <input aria-label="b" />
     </Modal>

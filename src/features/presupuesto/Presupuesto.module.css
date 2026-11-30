@@ -29,6 +29,10 @@
   justify-content: space-between;
   gap: var(--sp-24);
 }
+/* Columna del título (capítulo y «Toda la obra»): puede encoger. */
+.headMain {
+  min-width: 0;
+}
 .chMeta {
   display: flex;
   align-items: center;
@@ -351,37 +355,13 @@
   color: var(--text-primary);
 }
 
-/* ---------- Estado vacío -------------------------------------------------- */
-.empty {
-  flex: 1;
-  display: grid;
-  place-items: center;
+/* ---------- Estado vacío de capítulo ----------------------------------------- */
+/* En línea, donde irían las partidas (auditoría de UI, 8.1). */
+.emptyChapter {
+  padding: var(--sp-20) var(--sp-24);
 }
-.emptyCard {
-  text-align: center;
-  max-width: 320px;
-}
-.emptyIcon {
-  margin: 0 auto var(--sp-12);
-  width: 48px;
-  height: 48px;
-  border-radius: 12px;
-  background: var(--bg-elevated);
-  border: 1px solid var(--border-main);
-  display: grid;
-  place-items: center;
-  color: var(--text-disabled);
-}
-.emptyTitle {
-  font-size: var(--fs-body);
-  font-weight: 500;
-  color: var(--text-primary);
-}
-.emptyText {
-  font-size: var(--fs-table);
-  color: var(--text-secondary);
-  margin-top: var(--sp-4);
-  line-height: 1.5;
+.compact .emptyChapter {
+  padding: var(--sp-16) var(--gutter-compact);
 }
 
 /* ---------- Vista "Toda la obra" ----------------------------------------- */
@@ -591,6 +571,17 @@
   background: transparent;
   color: var(--text-disabled);
 }
+.medDelBtn:hover {
+  background: color-mix(in srgb, var(--state-danger) 16%, transparent);
+  color: var(--state-danger);
+}
+/* a11y §6: con dedo, la X de borrar crece a 44 px de área táctil. */
+@media (pointer: coarse) {
+  .medDelBtn {
+    min-width: var(--control-touch);
+    min-height: var(--control-touch);
+  }
+}
 .medEmpty {
   padding: var(--sp-24) var(--sp-16);
   text-align: center;
@@ -644,8 +635,16 @@
 .medCheck:focus-visible {
   opacity: 1;
 }
-/* Táctil: la X de borrar, oculta hasta el hover en `tokens.css`, siempre a la vista. */
-.medTouch :global(.med-row) :global(.med-del) {
+/* Fila de línea (medición y justificación): resalta al pasar el ratón y solo
+   entonces enseña la X de borrar. En táctil la X está siempre a la vista. */
+.medRow:hover {
+  background: color-mix(in srgb, var(--accent) 4%, transparent);
+}
+.medRow .medDelBtn {
+  opacity: 0;
+}
+.medRow:hover .medDelBtn,
+.medTouch .medRow .medDelBtn {
   opacity: 1;
 }
 .medRow.lineSelected > td {
@@ -903,6 +902,10 @@
   background: var(--bg-surface);
   padding: 18px 22px;
 }
+/* «Cargando…» mientras llega un editor diferido (residuos, calidad). */
+.descLoading {
+  color: var(--text-disabled);
+}
 
 /* ---- celdas editables de medición ---- */
 .medCellBtn {
@@ -1080,6 +1083,10 @@
   font-size: var(--fs-table);
   color: var(--text-disabled);
 }
+/* En la lista (`PriceJustifCards`) la cifra de solo lectura va centrada. */
+.jCIRead.jCIReadCenter {
+  text-align: center;
+}
 .jShared {
   display: inline-flex;
   align-items: center;
@@ -1171,6 +1178,23 @@
 }
 .jFuenteTxt {
   color: var(--text-secondary);
+}
+/* Distintivo de la fuente del precio (`FuenteChip`): el color de la fuente llega
+   en línea (`color`) y el fondo es ese mismo color al 16 %. */
+.fuenteChip {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
+  font-size: var(--fs-badge); /* distintivo: 10 px (antes 9,5 y 9 en línea) */
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  background: color-mix(in srgb, currentColor 16%, transparent);
+}
+.fuenteChip.fuenteChipSmall {
+  padding: 1px 5px;
 }
 .jFuenteSel {
   height: 24px;
@@ -1267,23 +1291,11 @@
   color: var(--text-disabled);
   font-family: inherit;
 }
-
-/* botón de alta primario (estado vacío de capítulo) */
-.emptyAdd {
-  margin-top: 14px;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-6);
-  height: var(--control-md);
-  padding: 0 var(--sp-12);
-  border-radius: var(--radius-md);
-  font-size: var(--fs-body);
-  font-weight: 500;
-  border: 0;
-  cursor: pointer;
-  color: var(--on-accent);
-  background: var(--accent);
-  font-family: inherit;
+/* «Añadir partida / línea / concepto»: texto azul sobre fondo suave al pasar. */
+.addBtn:hover,
+.medAddBtn:hover {
+  color: var(--accent);
+  background: var(--accent-soft);
 }
 
 /* ===========================================================================
@@ -1642,6 +1654,10 @@
   gap: var(--sp-8);
   margin-bottom: var(--sp-6);
 }
+.medCardComment {
+  flex: 1;
+  min-width: 0;
+}
 .medDelCard {
   display: grid;
   place-items: center;
@@ -1736,6 +1752,10 @@
 .jCardGrid {
   display: flex;
   gap: var(--sp-8);
+}
+.jCardField {
+  flex: 1;
+  min-width: 0;
 }
 .jCardAdd {
   align-self: flex-start;
@@ -1848,8 +1868,11 @@
 }
 .medOrigenTd {
   width: 28px;
-  padding: 0 !important;
   text-align: center;
+}
+/* Gana al relleno de `.medTd` por especificidad. */
+.medTd.medOrigenTd {
+  padding: 0;
 }
 
 .origenBtn,
@@ -1915,3 +1938,46 @@
   margin-top: var(--sp-4);
 }
 
+
+/* ---- textos editables: tipografía del texto y de su editor (`textClassName`) ---- */
+/* Van al final para ganar a `.chTitle` y `.bandTitle`, que comparten elemento. */
+.chTitleEdit {
+  display: block;
+  font-size: 23px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.chTitleEditCompact {
+  font-size: var(--fs-lg);
+}
+.bandTitleEdit {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.descEdit {
+  display: block;
+  max-width: 820px;
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--text-secondary);
+}
+.fuenteEdit {
+  flex: 1;
+  min-width: 120px;
+  font-size: var(--fs-body);
+  color: var(--text-secondary);
+}
+.codeEdit {
+  font-size: var(--fs-table);
+}
+.conceptoEdit {
+  flex: 1;
+  font-size: var(--fs-body);
+  color: var(--text-secondary);
+}
+.conceptoCardEdit {
+  display: block;
+  font-size: var(--fs-body);
+  color: var(--text-secondary);
+}

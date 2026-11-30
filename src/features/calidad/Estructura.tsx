@@ -357,7 +357,7 @@ function FilaGrupo({ g, datos, onPatch }: { g: GrupoHormigon; datos: DatosGrupo;
             </span>
           ))}
           {(cimentacion || g.fila === 'pilares_muros') && (
-            <div className={styles.compGrid} style={{ marginTop: 6 }}>
+            <div className={`${styles.compGrid} ${styles.mt6}`}>
               {cimentacion && (
                 <label className={styles.field}>
                   Elementos de cimentación (lotes de ejecución)

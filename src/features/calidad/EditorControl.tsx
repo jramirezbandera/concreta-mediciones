@@ -1,4 +1,4 @@
-import { Icon } from '../../components';
+import { Button } from '../../components';
 import { avisosDesignacion, leerDesignacion } from '../../core/pcc/hormigon';
 import { enCapituloControl } from '../../core/pcc/datos';
 import { diametrosDe, necesitaRevision, proponerControl } from '../../core/pcc/reglas';
@@ -65,28 +65,24 @@ export function EditorControl({ chapterId, p }: { chapterId: string; p: Partida 
           <ChipControl estado={null} /> Sin control asignado.
         </div>
         <div className={styles.btnRow}>
-          <button
-            type="button"
-            className={`tcol ${styles.btn}`}
+          <Button
+            size="sm"
+            icon="target"
             onClick={() => {
               const prop = proponer();
               if (prop) write(prop);
               else useToastStore.getState().show('Ninguna regla reconoce esta partida: elige su familia a mano.');
             }}
           >
-            <Icon name="target" size={14} /> Proponer
-          </button>
+            Proponer
+          </Button>
           <SelectFamilia
             value=""
             onChange={(familia) => write({ estado: 'propuesta', origen: { tipo: 'manual', motivo: 'Asignada a mano' }, ...(familia ? { familia } : {}) })}
           />
-          <button
-            type="button"
-            className={`tcol ${styles.btn}`}
-            onClick={() => write({ estado: 'sinControl', origen: { tipo: 'manual', motivo: 'Sin control' } })}
-          >
+          <Button size="sm" onClick={() => write({ estado: 'sinControl', origen: { tipo: 'manual', motivo: 'Sin control' } })}>
             Sin control
-          </button>
+          </Button>
         </div>
       </div>
     );
@@ -246,35 +242,31 @@ export function EditorControl({ chapterId, p }: { chapterId: string; p: Partida 
 
       <div className={styles.btnRow}>
         {(c.estado === 'propuesta' || revisar) && (
-          <button type="button" className={`tcol ${styles.btnPrimary}`} onClick={() => confirmar([{ chapterId, partidaId: p.id }])}>
-            <Icon name="check" size={14} /> {revisar ? 'Confirmar otra vez' : c.familia || c.hormigon || c.acero ? 'Confirmar' : 'Confirmar sin control'}
-          </button>
+          <Button variant="primary" size="sm" icon="check" onClick={() => confirmar([{ chapterId, partidaId: p.id }])}>
+            {revisar ? 'Confirmar otra vez' : c.familia || c.hormigon || c.acero ? 'Confirmar' : 'Confirmar sin control'}
+          </Button>
         )}
         {c.estado !== 'sinControl' && c.estado !== 'capituloControl' && (
-          <button
-            type="button"
-            className={`tcol ${styles.btn}`}
-            onClick={() => write({ estado: 'sinControl', origen: { tipo: 'manual', motivo: 'Sin control' } })}
-          >
+          <Button size="sm" onClick={() => write({ estado: 'sinControl', origen: { tipo: 'manual', motivo: 'Sin control' } })}>
             Sin control
-          </button>
+          </Button>
         )}
         {homonimos > 0 && (
-          <button
-            type="button"
-            className={`tcol ${styles.btn}`}
+          <Button
+            size="sm"
+            icon="copy"
             title={`Copia este control a las partidas con el código ${p.code}`}
             onClick={() => {
               const n = aplicarHom(chapterId, p.id);
               useToastStore.getState().show(`Control copiado a ${n} partida${n === 1 ? '' : 's'} con el código ${p.code}`);
             }}
           >
-            <Icon name="copy" size={14} /> Aplicar a {homonimos === 1 ? 'la otra' : `las ${homonimos}`} con el mismo código
-          </button>
+            Aplicar a {homonimos === 1 ? 'la otra' : `las ${homonimos}`} con el mismo código
+          </Button>
         )}
-        <button type="button" className={`tcol ${styles.btn}`} onClick={() => write(null)}>
-          <Icon name="x" size={14} /> Quitar
-        </button>
+        <Button size="sm" icon="x" onClick={() => write(null)}>
+          Quitar
+        </Button>
       </div>
     </div>
   );

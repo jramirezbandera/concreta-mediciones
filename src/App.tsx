@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { CertificacionesView } from './features/certificaciones';
-import { ExportModal, exportBc3, exportDocx, exportXlsx } from './features/exportar';
+import { ExportModal, exportBc3, exportDocx, exportXlsx, type Listado } from './features/exportar';
 import { ObraModal, useCopiaAccion } from './features/obra';
 import { PresupuestoView } from './features/presupuesto';
 import { type PrintTarget } from './features/print';
@@ -250,6 +250,8 @@ export default function App() {
   const [refImportOpen, setRefImportOpen] = useState(false);
   // F7.1: chooser de export + doc de impresión montado BAJO DEMANDA (portal).
   const [exportOpen, setExportOpen] = useState(false);
+  /** Listado elegido al abrir Exportar (Ofertas lo abre en «Mediciones sin precios»). */
+  const [exportInicial, setExportInicial] = useState<Listado | undefined>(undefined);
   const [printTarget, setPrintTarget] = useState<PrintTarget | null>(null);
   const [sandbox, setSandbox] = useState(isSandboxHash);
 
@@ -385,9 +387,8 @@ export default function App() {
 
   return (
     <div
-      className={styles.app}
       // Sin barra lateral, el panel en superposición y los avisos no le dejan hueco.
-      style={bp.isDesktop && !conCapitulos ? ({ '--sidebar-w': '0px' } as React.CSSProperties) : undefined}
+      className={`${styles.app} ${bp.isDesktop && !conCapitulos ? styles.sinLateral : ''}`}
     >
       <TopBar
         view={view}
@@ -403,7 +404,10 @@ export default function App() {
         onToggleAsistente={() => setAsistenteOpen()}
         planosOpen={planosOpen}
         onTogglePlanos={togglePlanos}
-        onExport={() => setExportOpen(true)}
+        onExport={() => {
+          setExportInicial(undefined);
+          setExportOpen(true);
+        }}
         onObra={() => setObraOpen(true)}
         onHelp={() => openHelp('inicio')}
         obraSwitcher={<ObraSwitcher />}
@@ -482,16 +486,23 @@ export default function App() {
               onGoPresupuesto={() => changeView('presupuesto')}
             />
           ) : view === 'import' ? (
-            <Suspense fallback={<div style={{ padding: 24, color: 'var(--text-disabled)' }}>Cargando…</div>}>
+            <Suspense fallback={<div className={styles.cargando}>Cargando…</div>}>
               <ImportarView compact={bp.isMobile} />
             </Suspense>
           ) : view === 'anejos' ? (
-            <Suspense fallback={<div style={{ padding: 24, color: 'var(--text-disabled)' }}>Cargando…</div>}>
+            <Suspense fallback={<div className={styles.cargando}>Cargando…</div>}>
               <AnejosView compact={bp.isMobile} onGoPresupuesto={() => changeView('presupuesto')} />
             </Suspense>
           ) : view === 'ofertas' ? (
-            <Suspense fallback={<div style={{ padding: 24, color: 'var(--text-disabled)' }}>Cargando…</div>}>
-              <OfertasView compact={bp.isMobile} onGoPresupuesto={() => changeView('presupuesto')} />
+            <Suspense fallback={<div className={styles.cargando}>Cargando…</div>}>
+              <OfertasView
+                compact={bp.isMobile}
+                onGoPresupuesto={() => changeView('presupuesto')}
+                onExportarMediciones={() => {
+                  setExportInicial('mediciones');
+                  setExportOpen(true);
+                }}
+              />
             </Suspense>
           ) : (
             <ResumenView compact={bp.isMobile} />
@@ -579,6 +590,7 @@ export default function App() {
         open={exportOpen}
         onClose={() => setExportOpen(false)}
         compact={bp.isMobile}
+        inicial={exportInicial}
         onExportPdf={exportPdf}
         onExportXlsx={exportExcel}
         onExportDocx={exportWord}

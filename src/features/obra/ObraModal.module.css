@@ -1,25 +1,42 @@
-.section {
-  margin-bottom: var(--sp-20);
-}
-.section:last-child {
-  margin-bottom: var(--sp-4);
-}
-
-.secHead {
+/* Datos de la obra: un formulario (auditoría de UI, fase 6). Bloques en
+   fieldset, rejilla de seis columnas para dar a cada campo su ancho. */
+.form {
   display: flex;
-  align-items: center;
-  gap: var(--sp-8);
-  margin-bottom: 11px;
-  color: var(--accent);
+  flex-direction: column;
+  gap: var(--sp-20);
+}
+.section {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.legend {
+  padding: 0;
+  margin-bottom: var(--sp-10);
 }
 
 .grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 11px;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--sp-12) var(--sp-10);
 }
 .one {
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
+}
+.entero {
+  grid-column: span 6;
+}
+.medio {
+  grid-column: span 3;
+}
+.tercio {
+  grid-column: span 2;
+}
+.one .entero,
+.one .medio,
+.one .tercio {
+  grid-column: auto;
 }
 
 .field {
@@ -28,9 +45,6 @@
   gap: var(--sp-4);
   min-width: 0;
 }
-.full {
-  grid-column: 1 / -1;
-}
 .fLabel {
   font-size: var(--fs-table);
   font-weight: 500;
@@ -38,10 +52,11 @@
 }
 
 .input {
-  height: 34px;
+  height: var(--control-md);
   border-radius: var(--radius-md);
   padding: 0 var(--sp-10);
   outline: none;
+  font: inherit;
   font-size: var(--fs-body);
   color: var(--text-primary);
   background: var(--bg-primary);
@@ -53,18 +68,10 @@
   border-color: var(--accent);
   box-shadow: var(--ring-accent);
 }
-
-.done {
-  height: 34px;
-  padding: 0 var(--sp-16);
-  border-radius: var(--radius-md);
-  border: 0;
-  cursor: pointer;
-  font-size: var(--fs-body);
-  font-weight: 600;
-  color: var(--on-accent);
-  background: var(--accent);
-  font-family: inherit;
+@media (pointer: coarse) {
+  .input {
+    height: var(--control-touch);
+  }
 }
 
 /* ---- editor de la dirección facultativa (pies de firma por rol) ---- */
@@ -93,29 +100,15 @@
   flex: 0 0 120px;
 }
 .dfDel {
-  flex: 0 0 34px;
-  height: 34px;
-  width: 34px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-main);
-  background: var(--bg-primary);
-  color: var(--text-secondary);
-  cursor: pointer;
+  flex-shrink: 0;
 }
-.dfDel:hover {
-  color: var(--state-danger);
-  border-color: var(--state-danger);
-}
-/* compacto/móvil: cada agente apila sus campos en una tarjeta */
+/* compacto/móvil: cada agente apila sus campos; un filete separa uno de otro
+   (sin tarjeta por agente: un solo nivel de caja, el del diálogo). */
 .dfRowCompact {
   flex-direction: column;
   align-items: stretch;
-  border: 1px solid var(--border-sub);
-  border-radius: var(--radius-lg);
-  padding: var(--sp-10);
+  padding-bottom: var(--sp-12);
+  border-bottom: 1px solid var(--border-sub);
 }
 .dfRowCompact .dfColegiado {
   flex: 1;
@@ -125,23 +118,6 @@
 }
 .dfAdd {
   align-self: flex-start;
-  height: 30px;
-  padding: 0 var(--sp-12);
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-6);
-  border-radius: var(--radius-md);
-  border: 1px dashed var(--border-main);
-  background: transparent;
-  color: var(--accent);
-  cursor: pointer;
-  font-family: inherit;
-  font-size: var(--fs-table);
-  font-weight: 600;
-}
-.dfAdd:hover {
-  border-color: var(--accent);
-  background: var(--accent-soft);
 }
 
 .nota {

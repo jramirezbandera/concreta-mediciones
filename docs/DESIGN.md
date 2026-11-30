@@ -27,7 +27,7 @@ Marca **Concreta** (mismo sistema que "Concreta FEM3D"). Tema **oscuro por defec
 - Radios, alturas de control y capas: por token, ver «Tokens de forma y capa» más abajo.
 - Sombras: `--shadow-panel` (sutil) · `--shadow-float` (popovers/modales/drawer).
 - Margen lateral en compacto (móvil / tarjetas): `--gutter-compact` = 16px, único para cabeceras, bandas, listas de tarjetas, franjas y hojas. El TopBar móvil usa 14px a la izquierda porque el dibujo del ☰ (con su aire) ya cae en la línea de 16.
-- Alturas fijas del marco: TopBar 48 · StatusBar 24 · BottomTabBar 54 · Sidebar 286 · panel Referencia 320–640. Las de los controles van por token (abajo); quedan sin migrar botones de 30 y 34, campos de 34 y el `icon-btn` de 30.
+- Alturas fijas del marco: TopBar 48 · StatusBar 24 · BottomTabBar 54 · Sidebar 286 · panel Referencia 320–640. Las de los controles van por token (abajo); quedan alturas sueltas de 30 y 34 px en campos y controles propios de fila, y el `icon-btn` de 30 (lista en `docs/auditoria-ui.md`, apartado 11).
 - Transiciones: `.t150` 150ms ease-in-out · `.tcol` 150ms. Entrada `cubic-bezier(.22,1,.36,1)`.
 - `.dot-grid`: `radial-gradient(circle, var(--dot) 1px, transparent 1px)` size 24px. Firma visual de Concreta.
 
@@ -78,7 +78,8 @@ En `src/components/`, con su muestra en el Sandbox (`#sandbox`). Antes de pintar
 |---|---|---|
 | `Button` | El botón de la app | `primary` (la acción del bloque, una sola), `secondary` (por defecto), `text` (poco peso, en línea) · tamaños `md` 32 y `sm` 28 · `danger` · solo icono (con `aria-label`) |
 | `Menu` | Desplegable anclado con ratón; hoja inferior en móvil (< 760 px) y en tablet con dedo | `kind="menu"` (acciones) o `"listbox"` (elegir un valor) · grupos, separadores, segundo nivel, segunda línea, conmutadores |
-| `Popover` | Panel flotante de contenido libre (un texto y sus botones), con el marco y el cierre de `Menu` | — |
+| `Popover` | Panel flotante de contenido libre (un texto y sus botones, una lista con buscador), con el marco y el cierre de `Menu` | `open` para abrirlo desde fuera · `cerrarFuera={false}` · `data-autofocus` en el campo que recibe el foco |
+| `EmptyState` | Estado vacío, sin icono ni caja | `first` (primera vez: solo la obra vacía) · `inline` (en línea: todo lo demás) |
 | `MenuList` | La lista de un menú sin el marco flotante, para un panel que ya tiene el suyo | — |
 | `Sheet` | Hoja inferior de contenido libre | con título o con `ariaLabel`, con pie |
 | `Tabs` | Pestañas de subrayado: cambian de vista o de sección | `md`, `sm` · contador, icono |
@@ -97,6 +98,7 @@ No hay más estilos de pestaña que esos dos. Las píldoras con icono, con conta
 - **Marca:** `selected` (una opción entre varias: la obra activa, la vista, la unidad) y `checked` (un conmutador: un panel abierto) llevan el visto azul. Nada más es azul.
 - **Lo largo va en un segundo nivel:** un árbol de destinos («Mover a…») o una lista de cosas que borrar («Borrar una obra…») no se meten en el menú; son una entrada `submenu`. Lo irreversible pide además confirmación en un diálogo.
 - **Orden de las entradas:** navegar, hacer, ajustar; lo destructivo al final, tras un separador.
+- **Abrir desde fuera y por qué se cerró:** `open` abre o cierra el menú o el panel cuando algo de fuera lo pide (las zonas al acabar de pinchar una, «Midiendo en» al medir sin partida); `onOpenChange(open, motivo)` avisa de vuelta, con `motivo` `escape` o `fuera` si no lo cerró la propia lista (Escape cancela lo empezado; un clic fuera, no). `cerrarFuera={false}` deja abierto un panel que pide un dato mientras se sigue trabajando al lado.
 
 ## Reglas de uso
 
@@ -148,13 +150,31 @@ El rojo (`--state-danger`) es solo para lo destructivo y para errores. En un men
 - Sin abreviaturas en la interfaz: «sin IVA», «con IVA», «ejecutado», «costes indirectos». Las únicas que quedan son las etiquetas cortas de las pestañas, último escalón de la barra superior.
 - El punto medio «·» separa datos de una misma línea de metadatos. No une instrucciones ni hace de título.
 
+### Estados vacíos (auditoría de UI, fase 6)
+
+- Dos variantes de `EmptyState` y ninguna lleva icono en cuadro, tarjeta ni rejilla de puntos propia.
+- **Primera vez** (`first`): una sola, la de la obra vacía. Título grande, las maneras de empezar y la rejilla de puntos de fondo (es el único sitio donde queda).
+- **En línea** (`inline`): una frase y su acción, alineadas a la izquierda donde irá el contenido, bajo el título de la pantalla si lo tiene. Un capítulo sin partidas, una vista sin datos, un anejo sin empezar, un panel sin fuente.
+- Cada pantalla dice lo suyo y ofrece su acción real (la que de verdad desbloquea esa pantalla), no un molde común. Las acciones son `Button`; la principal, `primary`.
+
+### Títulos de pantalla
+
+- Sin antetítulo en azul encima. El título es el nombre de la pantalla («Comparativo de ofertas», «Estudio de gestión de residuos»): la obra ya está en la barra superior. El Resumen lleva el nombre de la obra, porque es la hoja de esa obra.
+
 ### Niveles de caja
 
-- Un nivel de caja con borde como máximo. Dentro, separadores de 1 px y espacio.
+- Un nivel de caja con borde como máximo. Dentro, separadores de 1 px y espacio. Un diálogo ya es una caja: lo de dentro (bases oficiales, copia de seguridad, agentes) va en lista con filetes, no en tarjetas.
 - Una lista no pone borde y radio a cada elemento: los separa con una línea.
 - Sin bloques de borde discontinuo para «añadir».
 
-> Estas reglas son el criterio para lo nuevo y para las fases 2–7 de `docs/auditoria-ui.md`. El código existente aún no las cumple en todo: quedan mayúsculas y monoespaciada en prosa hasta que pasen sus fases. Los menús ya las cumplen (fase 3), salvo los del visor de planos.
+> Estas reglas son el criterio para lo nuevo y para las fases 2–7 de `docs/auditoria-ui.md`. El código existente aún no las cumple en todo: quedan mayúsculas y monoespaciada en prosa hasta que pasen sus fases. Los menús ya las cumplen (fases 3 y 6, los del visor de planos incluidos).
+
+### Estilos y colores (auditoría de UI, fase 7)
+
+- **`tokens.css` es tokens, base y utilidades compartidas** (`.mono`, `.caps`, `.sec-head`, `.ctable`, `.badge`, `.icon-btn`, `.tap-target`, `.dot-grid`, `.scroll-thin`, animaciones del cajón). Nada de reglas de un componente ni de `!important`: el aspecto de cada pieza vive en su módulo. Las reglas de impresión y de menos movimiento, en `base.css`.
+- **Estilo en línea solo para lo calculado** en tiempo de ejecución: un ancho o un porcentaje, una posición, una sangría que depende de la profundidad, el alto que llega por prop. Lo fijo, y lo que solo alterna entre dos valores (abierto/cerrado, activo/inactivo), es una clase. Excepción a propósito: `AppErrorBoundary`, que no debe depender de nada más de la app para poder pintarse.
+- **Ningún color escrito a mano en la interfaz**: todo por token. Se quedan, porque son datos y no interfaz: la tinta y el papel del visor de planos (variables con nombre en `.panel` de `Planos.module.css`: el plano es una hoja blanca en los dos temas), los colores de los `canvas` y de la exportación del plano, los del Excel y el Word exportados, el papel de los impresos (`print.css`, `base.css`) y las muestras de acento del Sandbox.
+- **Sin botones propios**: todo botón con texto es `Button`. Quedan como controles propios, por su naturaleza, los botones de herramienta y de icono de filas y barras (`.icon-btn`, el «⋮» de la partida, los chevrones de desplegar) y los tres controles de la barra flotante de dibujo del visor, que miden 44 px con cualquier puntero.
 
 ## Reglas de interacción
 - Edición inline: click sobre valor → input/textarea con anillo accent. Enter confirma, Esc cancela. Números formato español (miles punto, decimales coma).
@@ -162,7 +182,7 @@ El rojo (`--state-danger`) es solo para lo destructivo y para errores. En un men
 - `.no-print` se oculta al imprimir.
 
 ## Breakpoints
-móvil <760 · tablet 760–1023 · desktop ≥1024 · split Referencia ≥1100. Clases `.hide-lg`(<1320) `.hide-md`(<1180) `.hide-sm`(<1080) `.hide-xs`(<480).
+móvil <760 · tablet 760–1023 · desktop ≥1024 · split Referencia ≥1100. (Las clases globales `.hide-lg/md/sm/xs` ya no existen: el marco mide su ancho real, ver «El marco».)
 
 ### El marco (auditoría de UI, fase 4)
 

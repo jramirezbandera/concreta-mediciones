@@ -21,16 +21,6 @@
   text-align: center;
   margin-bottom: var(--sp-4);
 }
-.headIcon {
-  display: inline-grid;
-  place-items: center;
-  width: 52px;
-  height: 52px;
-  border-radius: 14px;
-  background: var(--accent-soft);
-  color: var(--accent);
-  margin-bottom: var(--sp-12);
-}
 .title {
   font-size: var(--fs-hero);
   font-weight: 600;
@@ -197,8 +187,8 @@
   font-weight: 500;
 }
 .gate.ok {
-  background: color-mix(in srgb, var(--state-ok, #30a46c) 12%, transparent);
-  color: var(--state-ok, #30a46c);
+  background: color-mix(in srgb, var(--state-ok) 12%, transparent);
+  color: var(--state-ok);
 }
 .gate.warn {
   background: color-mix(in srgb, var(--state-warn) 12%, transparent);
@@ -233,28 +223,6 @@
   color: var(--text-disabled);
   margin-right: auto;
 }
-.confirm {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  height: 38px;
-  padding: 0 var(--sp-16);
-  border-radius: var(--radius-lg);
-  border: 0;
-  cursor: pointer;
-  font-size: var(--fs-body);
-  font-weight: 600;
-  font-family: inherit;
-  color: var(--on-accent);
-  background: var(--accent);
-}
-.confirm:hover {
-  filter: brightness(1.05);
-}
-.confirm:disabled {
-  opacity: 0.55;
-  cursor: default;
-}
 
 /* ---- modal de confirmación de reemplazo ---- */
 .confirmBody {
@@ -267,43 +235,13 @@
   color: var(--text-primary);
   font-weight: 600;
 }
-.cancel {
-  height: 36px;
-  padding: 0 14px;
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--border-main);
-  background: transparent;
-  cursor: pointer;
-  font-size: var(--fs-body);
-  font-weight: 500;
-  font-family: inherit;
-  color: var(--text-secondary);
-}
-.cancel:hover {
-  background: var(--bg-surface);
-  color: var(--text-primary);
-}
-.danger {
-  height: 36px;
-  padding: 0 14px;
-  border-radius: var(--radius-lg);
-  border: 0;
-  cursor: pointer;
-  font-size: var(--fs-body);
-  font-weight: 600;
-  font-family: inherit;
-  color: var(--on-accent);
-  background: var(--state-danger);
-}
-.danger:hover {
-  filter: brightness(1.05);
-}
 
 /* ---- bases oficiales (modal de Referencia) ---- */
+/* Las bases oficiales: una lista con filetes dentro del diálogo, sin tarjeta
+   por base (un nivel de caja: el del diálogo). */
 .bases {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-8);
   margin-bottom: var(--sp-16);
 }
 .basesTitle {
@@ -312,14 +250,16 @@
   font-weight: 600;
   color: var(--text-secondary);
 }
+.basesTitle + .base {
+  margin-top: var(--sp-6);
+  border-top: 1px solid var(--border-sub);
+}
 .base {
   display: flex;
   align-items: center;
   gap: var(--sp-12);
-  padding: var(--sp-12);
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--border-main);
-  background: var(--bg-surface);
+  padding: var(--sp-12) 0;
+  border-bottom: 1px solid var(--border-sub);
 }
 .baseInfo {
   flex: 1;
@@ -342,30 +282,6 @@
 .baseTienes {
   font-size: var(--fs-table);
   color: var(--accent);
-}
-.baseBtn {
-  flex: none;
-  height: var(--control-md);
-  padding: 0 var(--sp-12);
-  border-radius: 8px;
-  border: 1px solid var(--border-main);
-  background: transparent;
-  cursor: pointer;
-  font-size: var(--fs-table);
-  font-weight: 600;
-  font-family: inherit;
-  color: var(--text-primary);
-  white-space: nowrap;
-}
-.baseBtn:hover {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-.baseBtn:disabled {
-  opacity: 0.5;
-  cursor: default;
-  border-color: var(--border-main);
-  color: var(--text-primary);
 }
 .progreso {
   display: flex;
@@ -421,4 +337,9 @@
   display: flex;
   gap: var(--sp-12);
   flex-wrap: wrap;
+}
+
+/* La flecha de «Cargar al presupuesto» apunta hacia abajo. */
+.icoAbajo {
+  transform: rotate(90deg);
 }

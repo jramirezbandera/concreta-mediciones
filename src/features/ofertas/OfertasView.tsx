@@ -1,5 +1,5 @@
-import { Fragment, useMemo, useRef, useState } from 'react';
-import { EmptyAction, EmptyState, Icon } from '../../components';
+import { Fragment, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Button, EmptyState, Icon } from '../../components';
 import { fmtCents, fmtNum, toEur } from '../../core/money';
 import { compararOfertas, type CeldaOferta, type Oferta, type ResumenOferta } from '../../core/ofertas';
 import { useObraStore, useToastStore } from '../../store';
@@ -29,12 +29,20 @@ const n = (k: number, una: string, varias: string) => `${k} ${k === 1 ? una : va
  * ejecución material y con NUESTRAS cantidades; lo que la oferta trae distinto
  * (cantidades, partidas que no son nuestras, partidas sin precio) se avisa.
  */
-export function OfertasView({ compact, onGoPresupuesto }: { compact: boolean; onGoPresupuesto: () => void }) {
+export function OfertasView({
+  compact,
+  onGoPresupuesto,
+  onExportarMediciones,
+}: {
+  compact: boolean;
+  onGoPresupuesto: () => void;
+  /** Abre Exportar con «Mediciones sin precios» elegido: lo que se manda a las constructoras. */
+  onExportarMediciones?: () => void;
+}) {
   const chapters = useObraStore((s) => s.chapters);
   const partidas = useObraStore((s) => s.partidas);
   const coefK = useObraStore((s) => s.rates.coefK);
   const ofertas = useObraStore((s) => s.ofertas);
-  const obraName = useObraStore((s) => s.obra.denominacion);
   const addOferta = useObraStore((s) => s.addOferta);
   const hayPartidas = Object.values(partidas).some((ps) => (ps ?? []).length > 0);
   const input = useRef<HTMLInputElement>(null);
@@ -87,66 +95,60 @@ export function OfertasView({ compact, onGoPresupuesto }: { compact: boolean; on
     />
   );
 
-  if (!hayPartidas) {
-    return (
-      <EmptyState icon="send" title="Aún no hay presupuesto que comparar" text="Las ofertas se casan con las partidas del presupuesto: primero hace falta tenerlo.">
-        <EmptyAction primary onClick={onGoPresupuesto}>
-          <Icon name="list" size={15} /> Ir al presupuesto
-        </EmptyAction>
-      </EmptyState>
-    );
-  }
-
-  if (lista.length === 0) {
-    return (
-      <EmptyState
-        icon="send"
-        title="Comparativo de ofertas"
-        text={
-          <>
-            Exporta las <b>Mediciones sin precios</b> (Exportar → Excel o BC3) y mándalas a las constructoras. Lo que te
-            devuelva cada una, añádelo aquí: se casa con tus partidas y ves dónde se desvía cada oferta.
-          </>
-        }
-      >
-        <EmptyAction primary onClick={elegir}>
-          <Icon name="upload" size={15} /> {leyendo ? 'Leyendo…' : 'Añadir oferta (.bc3 o Excel)'}
-        </EmptyAction>
-        {fileInput}
-      </EmptyState>
-    );
-  }
-
-  return (
-    <div className={`fadeUp dot-grid ${styles.view} ${compact ? styles.compact : ''}`}>
+  const marco = (contenido: ReactNode, acciones?: ReactNode) => (
+    <div className={`fadeUp ${styles.view} ${compact ? styles.compact : ''}`}>
       <div className={styles.page}>
         <div className={styles.head}>
           <div>
-            <div className={`${styles.kicker}`}>Comparativo de ofertas</div>
-            <h1 className={styles.title}>{obraName}</h1>
-            <p className={styles.sub}>Ejecución material, con las cantidades de tu presupuesto.</p>
+            <h1 className={styles.title}>Comparativo de ofertas</h1>
+            {acciones && <p className={styles.sub}>Ejecución material, con las cantidades de tu presupuesto.</p>}
           </div>
-          <div className={styles.acciones}>
-            <button
-              type="button"
-              className={styles.secundario}
-              title="Exportar el comparativo a Excel"
-              aria-label="Exportar el comparativo a Excel"
-              onClick={() =>
-                exportComparativoXlsx().catch(() =>
-                  useToastStore.getState().show('No se pudo generar el Excel. Reintenta o recarga la página.', undefined, { tone: 'error' }),
-                )
-              }
-            >
-              <Icon name="download" size={15} /> Excel
-            </button>
-            <button type="button" className={styles.primary} onClick={elegir} disabled={leyendo}>
-              <Icon name="upload" size={15} /> {leyendo ? 'Leyendo…' : 'Añadir oferta'}
-            </button>
-          </div>
+          {acciones}
           {fileInput}
         </div>
+        {contenido}
+      </div>
+    </div>
+  );
 
+  if (!hayPartidas)
+    return marco(
+      <EmptyState
+        actions={
+          <Button variant="primary" onClick={onGoPresupuesto}>
+            Ir al presupuesto
+          </Button>
+        }
+      >
+        <p>Las ofertas se casan con las partidas del presupuesto, y esta obra aún no tiene ninguna.</p>
+      </EmptyState>,
+    );
+
+  if (lista.length === 0)
+    return marco(
+      <EmptyState
+        actions={
+          <>
+            <Button variant="primary" icon="upload" onClick={elegir} disabled={leyendo}>
+              {leyendo ? 'Leyendo…' : 'Añadir oferta (.bc3 o Excel)'}
+            </Button>
+            {onExportarMediciones && (
+              <Button icon="download" onClick={onExportarMediciones}>
+                Exportar mediciones sin precios
+              </Button>
+            )}
+          </>
+        }
+      >
+        <p>
+          Manda a las constructoras tus <b>mediciones sin precios</b> y añade aquí lo que te devuelva cada una: se casa con tus
+          partidas y ves, partida a partida, dónde se desvía cada oferta del presupuesto.
+        </p>
+      </EmptyState>,
+    );
+
+  return marco(
+    <>
         <div className={styles.cards}>
           <div className={`${styles.card} ${styles.cardPres}`}>
             <div className={`${styles.cardKicker}`}>Presupuesto</div>
@@ -211,7 +213,7 @@ export function OfertasView({ compact, onGoPresupuesto }: { compact: boolean; on
                       {g.sub && (
                         <tr className={styles.subRow}>
                           <td colSpan={4 + 3 * cmp.ofertas.length} style={{ paddingLeft: 10 + (g.depth - 1) * 14 }}>
-                            {g.sub.code} · {g.sub.title}
+                            <span className="mono">{g.sub.code}</span> {g.sub.title}
                           </td>
                         </tr>
                       )}
@@ -277,8 +279,24 @@ export function OfertasView({ compact, onGoPresupuesto }: { compact: boolean; on
           </div>
         )}
         <div className={styles.spacer} />
-      </div>
-    </div>
+    </>,
+    <div className={styles.acciones}>
+      <Button
+        icon="download"
+        title="Exportar el comparativo a Excel"
+        aria-label="Exportar el comparativo a Excel"
+        onClick={() =>
+          exportComparativoXlsx().catch(() =>
+            useToastStore.getState().show('No se pudo generar el Excel. Reintenta o recarga la página.', undefined, { tone: 'error' }),
+          )
+        }
+      >
+        Excel
+      </Button>
+      <Button variant="primary" icon="upload" onClick={elegir} disabled={leyendo}>
+        {leyendo ? 'Leyendo…' : 'Añadir oferta'}
+      </Button>
+    </div>,
   );
 }
 

@@ -11,7 +11,7 @@
    es lo que deja medirlas; «comprobada» y «no cuadra» los pone el motor.
    =========================================================================== */
 import { useMemo, useState } from 'react';
-import { Icon } from '../../components';
+import { Button, Icon, Segmented } from '../../components';
 import { fmtNum } from '../../core/money';
 import {
   TEXTO_ESTADO_FILA,
@@ -174,18 +174,6 @@ export function QueMedirPanel({
     ui.pedirAlVisor('medir');
   }
 
-  const pestana = (id: FiltroQueMedir, texto: string, n: number) => (
-    <button
-      type="button"
-      role="tab"
-      aria-selected={filtro === id}
-      className={`${styles.qmPestana} ${filtro === id ? styles.qmPestanaOn : ''}`}
-      onClick={() => setFiltro(id)}
-    >
-      {texto} <span className="mono">{n}</span>
-    </button>
-  );
-
   return (
     <aside className={styles.queMedir} aria-label="Qué medir">
       <div className={styles.qmCabecera}>
@@ -200,10 +188,18 @@ export function QueMedirPanel({
           <Icon name="x" size={14} />
         </button>
       </div>
-      <div className={styles.qmFiltros} role="tablist" aria-label="Qué partidas se ven">
-        {pestana('todas', 'Todas', cuenta.total)}
-        {pestana('pendientes', 'Pendientes', cuenta.pendientes)}
-        {pestana('por-revisar', 'Por revisar', cuenta.porRevisar)}
+      <div className={styles.qmFiltros}>
+        <Segmented
+          size="sm"
+          ariaLabel="Qué partidas se ven"
+          value={filtro}
+          onChange={setFiltro}
+          items={[
+            { id: 'todas', label: 'Todas', count: cuenta.total },
+            { id: 'pendientes', label: 'Pendientes', count: cuenta.pendientes },
+            { id: 'por-revisar', label: 'Por revisar', count: cuenta.porRevisar },
+          ]}
+        />
       </div>
       <div className={styles.buscador}>
         <Icon name="search" size={14} />
@@ -215,16 +211,16 @@ export function QueMedirPanel({
         />
       </div>
       {cuenta.propuestas > 0 && (
-        <button
-          type="button"
-          className={`${styles.btn} ${styles.qmRevisar}`}
+        <Button
+          size="sm"
+          className={styles.qmRevisar}
           onClick={() => onRevisar()}
         >
           Revisar{' '}
           {cuenta.propuestas === 1
             ? 'la línea propuesta'
             : `las ${cuenta.propuestas} líneas propuestas`}
-        </button>
+        </Button>
       )}
       {resumenes.length > 0 && (
         <div className={styles.qmPlanResumen} data-plan-resumen="">
@@ -234,15 +230,15 @@ export function QueMedirPanel({
             {cuentaDelPlan.noCuadran ? ` · ${cuentaDelPlan.noCuadran} no cuadran` : ''}
           </span>
           {sinAprobar.length > 0 && (
-            <button
-              type="button"
-              className={`${styles.btn} ${styles.btnPrimario}`}
+            <Button
+              variant="primary"
+              size="sm"
               disabled={soloVer}
               onClick={aprobarTodas}
             >
               Aprobar {sinAprobar.length === 1 ? 'la fila' : `las ${sinAprobar.length} filas`} sin
               aprobar
-            </button>
+            </Button>
           )}
         </div>
       )}

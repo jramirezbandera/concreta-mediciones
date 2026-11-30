@@ -71,7 +71,7 @@ export function Pendientes({ r, onIr }: { r: PlanCalidad; onIr: (pestana: Pestan
             {r.avisos.map((a) => (
               <div key={a.id} className={styles.aviso}>
                 <Icon name="alert" size={15} />
-                <span style={{ flex: 1 }}>{a.texto}</span>
+                <span className={styles.crece}>{a.texto}</span>
                 <button type="button" className={styles.link} onClick={() => onIr(pestanaDe(a), a.partidaId)}>
                   Ir
                 </button>

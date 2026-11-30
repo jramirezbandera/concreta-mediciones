@@ -131,6 +131,43 @@
   text-align: right;
   white-space: nowrap;
 }
+/* Anchos fijos de columna de los listados (antes en línea en cada <th>). */
+.pd-w28 {
+  width: 28px;
+}
+.pd-w30 {
+  width: 30px;
+}
+.pd-w34 {
+  width: 34px;
+}
+.pd-w40 {
+  width: 40px;
+}
+.pd-w52 {
+  width: 52px;
+}
+.pd-w54 {
+  width: 54px;
+}
+.pd-w60 {
+  width: 60px;
+}
+.pd-w64 {
+  width: 64px;
+}
+.pd-w70 {
+  width: 70px;
+}
+.pd-w90 {
+  width: 90px;
+}
+.pd-w96 {
+  width: 96px;
+}
+.pd-w30p {
+  width: 30%;
+}
 .pd-sub td {
   font-size: 9px;
   font-weight: 600;

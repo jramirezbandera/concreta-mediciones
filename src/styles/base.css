@@ -18,6 +18,11 @@
 
 /* La firma dot-grid pierde sentido en papel: fondo blanco al imprimir. */
 @media print {
+  /* Con prioridad: ocultar al imprimir tiene que ganar al `display` que cada
+     componente pone en su módulo, cargue antes o después. */
+  .no-print {
+    display: none !important;
+  }
   .dot-grid {
     background-image: none !important;
     background-color: #fff !important;

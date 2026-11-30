@@ -76,7 +76,7 @@ export function UdSelect({ value, onCommit, ariaLabel }: UdSelectProps) {
           className={`mono tcol ${styles.trigger}`}
         >
           {value || <span className={styles.placeholder}>ud</span>}
-          <Icon name="chevronDown" size={11} style={{ color: 'var(--text-disabled)', flexShrink: 0 }} />
+          <Icon name="chevronDown" size={11} className={styles.chev} />
         </button>
       )}
     />

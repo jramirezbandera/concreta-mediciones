@@ -18,7 +18,7 @@
    para …» [Volver] [Descartar]). Uno a la vez: empezar otra forma lo descarta.
    =========================================================================== */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Icon } from '../../components';
+import { Button, Icon } from '../../components';
 import { leerConsulta, patron, type Consulta, type UnidadDibujo } from '../../core/cadConsulta';
 import { prepararLineasCad, type EntradaLineasCad, type LineasCad } from '../../core/cadLineas';
 import { rawUuid } from '../../core/id';
@@ -1731,9 +1731,9 @@ export function PlanoViewer({
             <span className={styles.avisoTexto}>{aviso.texto}</span>
             {aviso.ayuda && <BotonAyuda seccion={aviso.ayuda} />}
             {aviso.acciones?.map((a) => (
-              <button key={a.texto} type="button" className={styles.btn} onClick={a.run}>
+              <Button key={a.texto} size="sm" onClick={a.run}>
                 {a.texto}
-              </button>
+              </Button>
             ))}
           </>
         )}
@@ -1789,9 +1789,9 @@ export function PlanoViewer({
         {docE.estado === 'error' && (
           <div className={styles.estadoLienzo} role="alert">
             <p>{docE.texto}</p>
-            <button type="button" className={styles.btn} onClick={() => setIntentoDoc((x) => x + 1)}>
+            <Button size="sm" onClick={() => setIntentoDoc((x) => x + 1)}>
               Reintentar
-            </button>
+            </Button>
           </div>
         )}
         {docE.estado === 'no-disponible' && <NoDisponible plano={plano} soloLectura={!!soloLectura} />}
@@ -1864,9 +1864,9 @@ export function PlanoViewer({
             <p>
               No se pudo pintar esta página de «{plano.archivo}»{pintado.causa ? `: ${pintado.causa}` : ''}.
             </p>
-            <button type="button" className={styles.btn} onClick={() => lienzoApi.current?.reintentar()}>
+            <Button size="sm" onClick={() => lienzoApi.current?.reintentar()}>
               Reintentar
-            </button>
+            </Button>
           </div>
         )}
         {doc && partida && !formas.length && vacioOtras.length > 0 && estado.fase === 'reposo' && (
@@ -1884,7 +1884,7 @@ export function PlanoViewer({
         )}
         {estado.fase === 'dibujando' && (
           <div className={styles.control} data-no-foco="">
-            <button type="button" className={`${styles.btnControl} ${styles.btnPrimario}`} onClick={() => dispatch({ tipo: 'terminar' })}>
+            <button type="button" className={`${styles.btnControl} ${styles.btnControlPrimario}`} onClick={() => dispatch({ tipo: 'terminar' })}>
               Terminar ({estado.puntos.length})
             </button>
             <button type="button" className={styles.btnControl} onClick={() => dispatch({ tipo: 'retroceso' })}>
@@ -2133,12 +2133,12 @@ function PreguntaSupDirecta({ onSupDirecta }: { onSupDirecta: (v: boolean) => vo
   return (
     <div className={styles.pregunta}>
       <span>Esta partida se mide por Longitud × Anchura.</span>
-      <button type="button" className={`${styles.btn} ${styles.btnPrimario}`} onClick={() => onSupDirecta(true)}>
+      <Button variant="primary" size="sm" onClick={() => onSupDirecta(true)}>
         Medir esta partida por Superficie directa
-      </button>
-      <button type="button" className={styles.btn} onClick={() => onSupDirecta(false)}>
+      </Button>
+      <Button size="sm" onClick={() => onSupDirecta(false)}>
         Usar Rectángulo
-      </button>
+      </Button>
     </div>
   );
 }
@@ -2277,12 +2277,12 @@ function Nombrando({
       <span className={styles.previa}>{previa}</span>
       {pide}
       <div className={styles.nombrandoAcciones}>
-        <button type="button" className={styles.btn} onClick={onCancelar}>
+        <Button size="sm" onClick={onCancelar}>
           Descartar
-        </button>
-        <button type="button" className={`${styles.btn} ${styles.btnPrimario}`} onClick={onCrear}>
+        </Button>
+        <Button variant="primary" size="sm" onClick={onCrear}>
           Crear línea
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -2298,17 +2298,16 @@ function Creada({ lineId, partida, onAnadir }: { lineId: string; partida: Partid
       <span className={styles.creadaOk}>
         <Icon name="check" size={14} /> Línea {i + 1} · {fmtNum(lineParcial(l))} {partida.ud}
       </span>
-      <button
-        type="button"
-        className={styles.btn}
+      <Button
+        size="sm"
         onClick={() => document.querySelector(`[data-lineid="${l.id}"]`)?.scrollIntoView?.({ block: 'center' })}
       >
         Ver línea
-      </button>
+      </Button>
       {onAnadir && (
-        <button type="button" className={styles.btn} onClick={onAnadir}>
+        <Button size="sm" onClick={onAnadir}>
           Añadir también a…
-        </button>
+        </Button>
       )}
       <span className={styles.pistas}>Clic para la siguiente medida · Esc termina</span>
     </div>
@@ -2352,20 +2351,20 @@ function PopoverForma({
       </div>
       {tambienEn.length > 0 && <div className={styles.franjaTexto}>También en: {tambienEn.join(', ')}</div>}
       <div className={styles.popFormaBtns}>
-        <button type="button" className={styles.btn} onClick={onVerLinea}>
+        <Button size="sm" onClick={onVerLinea}>
           Ver línea
-        </button>
+        </Button>
         {!soloLectura && (
           <>
-            <button type="button" className={styles.btn} onClick={onRemedir}>
+            <Button size="sm" onClick={onRemedir}>
               Volver a medir
-            </button>
-            <button type="button" className={styles.btn} onClick={onAnadir}>
+            </Button>
+            <Button size="sm" onClick={onAnadir}>
               Añadir también a…
-            </button>
-            <button type="button" className={`${styles.btn} ${styles.btnPeligro}`} onClick={onBorrar}>
+            </Button>
+            <Button size="sm" danger onClick={onBorrar}>
               Borrar
-            </button>
+            </Button>
           </>
         )}
       </div>
@@ -2429,27 +2428,27 @@ function NoDisponible({ plano, soloLectura }: { plano: PlanoMeta; soloLectura: b
           </p>
           <div className={styles.popoverAcciones}>
             {otro.encaja && (
-              <button type="button" className={`${styles.btn} ${styles.btnPrimario}`} disabled={busy} onClick={() => void usarEste(otro.file)}>
+              <Button variant="primary" size="sm" disabled={busy} onClick={() => void usarEste(otro.file)}>
                 Usar este PDF para este plano
-              </button>
+              </Button>
             )}
-            <button type="button" className={styles.btn} disabled={busy} onClick={() => void comoRevision(otro.file)}>
+            <Button size="sm" disabled={busy} onClick={() => void comoRevision(otro.file)}>
               Adjuntar como revisión nueva
-            </button>
-            <button type="button" className={styles.btn} disabled={busy} onClick={() => setOtro(null)}>
+            </Button>
+            <Button size="sm" disabled={busy} onClick={() => setOtro(null)}>
               Cancelar
-            </button>
+            </Button>
           </div>
         </div>
       ) : (
-        <button
-          type="button"
-          className={`${styles.btn} ${styles.btnPrimario}`}
+        <Button
+          variant="primary"
+          size="sm"
           disabled={busy || soloLectura}
           onClick={() => ref.current?.click()}
         >
           Adjuntar PDF
-        </button>
+        </Button>
       )}
       <input
         ref={ref}

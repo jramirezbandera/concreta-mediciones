@@ -1,4 +1,5 @@
 import { fmtPct } from '../core/money';
+import styles from './Chip.module.css';
 
 /**
  * Chip de costes indirectos de origen: una partida importada de una base (.bc3 de
@@ -10,20 +11,7 @@ export function CiChip({ pct, small = false }: { pct: number; small?: boolean })
   return (
     <span
       title={`Costes indirectos de la base de origen: ${fmtPct(pct, 1)} (no incluido en el precio unitario)`}
-      style={{
-        flexShrink: 0,
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: 3,
-        padding: small ? '1px 5px' : '1px 6px',
-        borderRadius: 20,
-        fontSize: small ? 9 : 9.5,
-        fontWeight: 600,
-        letterSpacing: '.04em',
-        whiteSpace: 'nowrap',
-        background: 'color-mix(in srgb, var(--accent) 16%, transparent)',
-        color: 'var(--accent)',
-      }}
+      className={`${styles.chip} ${styles.ci} ${small ? styles.small : ''}`}
     >
       CI {fmtPct(pct, 1)}
     </span>

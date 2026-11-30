@@ -74,12 +74,12 @@ export function PrintCuadro1({ data }: { data: CuadrosPrecios }) {
       cols={4}
       cabecera={
         <tr>
-          <th style={{ width: 52 }}>Nº · Código</th>
+          <th className="pd-w52">Nº · Código</th>
           <th>Designación</th>
-          <th className="pd-num" style={{ width: 60 }}>
+          <th className="pd-num pd-w60">
             En cifra (€)
           </th>
-          <th style={{ width: '30%' }}>En letra (€)</th>
+          <th className="pd-w30p">En letra (€)</th>
         </tr>
       }
       fila={(r) => (
@@ -101,9 +101,9 @@ export function PrintCuadro2({ data }: { data: CuadrosPrecios }) {
       cols={3}
       cabecera={
         <tr>
-          <th style={{ width: 52 }}>Nº · Código</th>
+          <th className="pd-w52">Nº · Código</th>
           <th>Designación y descomposición</th>
-          <th className="pd-num" style={{ width: 60 }}>
+          <th className="pd-num pd-w60">
             Precio (€)
           </th>
         </tr>

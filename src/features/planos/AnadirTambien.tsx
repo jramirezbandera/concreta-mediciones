@@ -14,7 +14,7 @@
      store) con la fila de su interpretación.
    =========================================================================== */
 import { useMemo, useRef, useState } from 'react';
-import { Icon, Modal } from '../../components';
+import { Button, Icon, Modal } from '../../components';
 import { medFormaDe } from '../../core/medForma';
 import { fmtNum } from '../../core/money';
 import { escalaDe, origenLegible } from '../../core/planoDatos';
@@ -191,17 +191,16 @@ export function AnadirTambien({
       onClose={onCerrar}
       title="Añadir también a…"
       subtitle={linea.comment || undefined}
-      icon="plus"
       initialFocus={cancelar}
       closeOnOverlay={false}
       footer={
         <>
-          <button ref={cancelar} type="button" className={styles.btn} onClick={onCerrar}>
+          <Button ref={cancelar} size="sm" onClick={onCerrar}>
             Cancelar
-          </button>
-          <button type="button" className={`${styles.btn} ${styles.btnPrimario}`} disabled={!n} onClick={anadir}>
+          </Button>
+          <Button variant="primary" size="sm" disabled={!n} onClick={anadir}>
             {n ? `Añadir a ${n} ${n === 1 ? 'partida' : 'partidas'}` : 'Elige partidas'}
-          </button>
+          </Button>
         </>
       }
     >

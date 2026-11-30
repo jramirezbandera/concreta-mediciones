@@ -48,19 +48,8 @@ export function FuenteChip({ p, small = false }: { p: Partida; small?: boolean }
     <span
       data-fuente={f.tipo}
       title={`Precio: ${textoFuente(f)}`}
-      style={{
-        flexShrink: 0,
-        display: 'inline-flex',
-        alignItems: 'center',
-        padding: small ? '1px 5px' : '1px 6px',
-        borderRadius: 20,
-        fontSize: small ? 9 : 9.5,
-        fontWeight: 600,
-        letterSpacing: '.04em',
-        whiteSpace: 'nowrap',
-        background: `color-mix(in srgb, ${color} 16%, transparent)`,
-        color,
-      }}
+      className={`${styles.fuenteChip} ${small ? styles.fuenteChipSmall : ''}`}
+      style={{ color }}
     >
       {rotulo}
     </span>
@@ -103,7 +92,7 @@ export function FuentePrecioPie({ p, chapterId }: { p: Partida; chapterId: strin
                 ? 'Qué oferta: empresa y fecha…'
                 : 'Quién lo ha dado, o de dónde sale…'
             }
-            style={{ fontSize: 13, color: 'var(--text-secondary)', flex: 1, minWidth: 120 }}
+            textClassName={styles.fuenteEdit}
             onCommit={(v) => poner(f.tipo as FuenteDada, v)}
           />
         </>

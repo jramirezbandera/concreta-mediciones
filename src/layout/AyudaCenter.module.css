@@ -2,42 +2,17 @@
   min-width: min(460px, 82vw);
 }
 
-/* ---------- pestañas (segmented) ----------------------------------------- */
-.seg {
-  display: inline-flex;
-  gap: var(--sp-2);
-  padding: 3px;
-  border-radius: var(--radius-lg);
-  background: var(--bg-elevated);
-  border: 1px solid var(--border-main);
-}
-/* Las pestañas, fijas arriba al bajar (el «?» del visor salta a una sección):
-   siempre se ve en qué pestaña estás. La banda ocupa el relleno superior del
-   cuerpo del modal y tapa lo que pasa por debajo. */
+/* ---------- pestañas (subrayado, primitiva Tabs) ------------------------- */
+/* Fijas arriba al bajar (el «?» del visor salta a una sección): siempre se ve
+   en qué pestaña estás. La banda ocupa el relleno superior del cuerpo del modal
+   y tapa lo que pasa por debajo. */
 .segBar {
   position: sticky;
   top: -18px; /* el relleno superior del cuerpo del modal: pegada al borde */
   z-index: var(--z-raised);
-  margin-top: -18px;
-  padding: 18px 0 14px;
+  margin: -18px 0 var(--sp-16);
+  padding-top: var(--sp-8);
   background: var(--bg-surface);
-}
-.segBtn {
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-  font: inherit;
-  font-size: var(--fs-table);
-  font-weight: 500;
-  color: var(--text-secondary);
-  padding: var(--sp-6) var(--sp-12);
-  border-radius: var(--radius-md);
-}
-.segBtn.on {
-  background: var(--bg-surface);
-  color: var(--accent);
-  font-weight: 600;
-  box-shadow: var(--shadow-float);
 }
 
 /* ---------- móvil: secciones apiladas ------------------------------------ */
@@ -106,74 +81,46 @@
 .stepGo {
   flex-shrink: 0;
   align-self: center;
-  border: 1px solid var(--border-main);
-  background: var(--bg-elevated);
-  color: var(--accent);
-  font: inherit;
-  font-size: var(--fs-table);
-  font-weight: 600;
-  cursor: pointer;
-  padding: 5px var(--sp-10);
-  border-radius: var(--radius-md);
-  white-space: nowrap;
-}
-.stepGo:hover {
-  background: var(--accent-soft);
 }
 
-/* ---------- funcionalidades ---------------------------------------------- */
-.featGrid {
+/* ---------- funcionalidades: lista con filetes, sin tarjetas ni iconos ---- */
+.featList {
+  margin: 0;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: var(--sp-12);
+  column-gap: var(--sp-24);
 }
 .feat {
-  display: flex;
-  gap: var(--sp-10);
-  padding: var(--sp-12);
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--border-main);
-  background: var(--bg-elevated);
-}
-.featIcon {
-  flex-shrink: 0;
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
-  background: var(--accent-soft);
-  color: var(--accent);
+  padding: var(--sp-10) 0;
+  border-bottom: 1px solid var(--border-sub);
 }
 .featTitle {
-  font-size: var(--fs-table);
+  font-size: var(--fs-body);
   font-weight: 600;
   color: var(--text-primary);
 }
 .featDesc {
+  margin: var(--sp-2) 0 0;
   font-size: var(--fs-table);
   line-height: 1.5;
   color: var(--text-secondary);
-  margin-top: var(--sp-2);
 }
 
 /* ---------- medir sobre planos, paso a paso ----------------------------------- */
 .planos {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-12);
-  margin-top: var(--sp-16);
+  margin-top: var(--sp-24);
 }
 .planosSec {
-  padding: var(--sp-10) var(--sp-12);
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--border-main);
-  background: var(--bg-elevated);
-  scroll-margin-top: 76px; /* por debajo de las pestañas fijas */
+  padding: var(--sp-10) var(--sp-8);
+  margin: 0 calc(-1 * var(--sp-8));
+  border-radius: var(--radius-md);
+  border-bottom: 1px solid var(--border-sub);
+  scroll-margin-top: 64px; /* por debajo de las pestañas fijas */
 }
 .planosSec:focus {
   outline: none;
-  border-color: var(--accent);
   box-shadow: var(--ring-accent);
 }
 .planosSec h3 {
@@ -238,7 +185,7 @@
 }
 
 @media (max-width: 560px) {
-  .featGrid {
+  .featList {
     grid-template-columns: 1fr;
   }
 }

@@ -1,0 +1,25 @@
+/* Chips de partida: costes indirectos de origen (`CiChip`) y precio
+   contradictorio (`ContraChip`). Son distintivos: 10 px (`--fs-badge`). */
+.chip {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
+  font-size: var(--fs-badge);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.small {
+  padding: 1px 5px;
+}
+.ci {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--accent);
+}
+.contra {
+  background: color-mix(in srgb, var(--state-warn) 18%, transparent);
+  color: var(--state-warn);
+}

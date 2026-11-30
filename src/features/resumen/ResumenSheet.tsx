@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { EditableNum, Icon, InfoTip, IvaSelect } from '../../components';
+import { Button, EditableNum, IvaSelect, Popover } from '../../components';
 import type { ResumenListado } from '../../core/listado';
 import { fmtCents, fmtNum, fmtPct, pctToRate } from '../../core/money';
 import type { Rates } from '../../core/types';
@@ -22,21 +22,52 @@ const AYUDA = {
   total: 'PEC + IVA: lo que paga el promotor, y la cifra a la que «asciende» el presupuesto.',
 } as const;
 
-/** Fila de porcentaje (CI/GG/BI): % editable + importe, con su ayuda. */
+const GLOSARIO: Array<[string, string]> = [
+  ['Costes indirectos', AYUDA.ci],
+  ['PEM', AYUDA.pem],
+  ['Gastos generales', AYUDA.gg],
+  ['Beneficio industrial', AYUDA.bi],
+  ['PEC', AYUDA.pec],
+  ['IVA', AYUDA.iva],
+  ['Presupuesto total', AYUDA.total],
+];
+
+/** Una sola ayuda para toda la cadena (auditoría de UI, 8.7): qué es cada
+ *  eslabón y sobre qué se calcula, en el orden en que salen en la hoja. */
+function Glosario() {
+  return (
+    <Popover
+      label="Qué es cada concepto"
+      align="end"
+      trigger={({ props }) => (
+        <Button {...props} size="sm" variant="text" icon="help" aria-label="Qué es cada concepto" title="Qué es cada concepto" />
+      )}
+    >
+      {() => (
+        <dl className={styles.glosario}>
+          {GLOSARIO.map(([t, d]) => (
+            <div key={t} className={styles.glosarioFila}>
+              <dt>{t}</dt>
+              <dd>{d}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </Popover>
+  );
+}
+
+/** Fila de porcentaje (CI/GG/BI): % editable + importe. */
 function PctRow({
   label,
-  ayuda,
   rate,
   value,
-  color,
   onRate,
   children,
 }: {
   label: string;
-  ayuda: string;
   rate: number;
   value: number; // céntimos
-  color: string;
   onRate?: (rate: number) => void;
   /** Aviso bajo la fila (la propuesta de CI de las partidas importadas). */
   children?: React.ReactNode;
@@ -45,9 +76,7 @@ function PctRow({
     <>
       <div className={styles.pctRow}>
         <span className={styles.pctLeft}>
-          <span className={styles.swatch} style={{ background: color }} />
           <span className={styles.pctLabel}>{label}</span>
-          <InfoTip term={label}>{ayuda}</InfoTip>
         </span>
         <span className={styles.pctEdit}>
           <span className={styles.pctEditNum}>
@@ -101,7 +130,7 @@ export function ResumenSheet({
 
   return (
     <div className={styles.sheet}>
-      <div className="sec-head" style={{ marginBottom: 4 }}>
+      <div className={`sec-head ${styles.desgloseHead}`}>
         Desglose por capítulos
       </div>
       <div>
@@ -109,7 +138,6 @@ export function ResumenSheet({
           <div key={r.id} className={styles.chapRow}>
             <span className={`mono ${styles.chapCode}`}>{r.code}</span>
             <span className={styles.chapTitle}>{r.title}</span>
-            <span className={styles.leader} />
             <span className={`mono ${styles.chapPct}`}>{fmtPct(r.pct, 1)}</span>
             <span className={`mono ${styles.chapImp}`}>{fmtNum(r.importe / 100)}</span>
           </div>
@@ -117,6 +145,10 @@ export function ResumenSheet({
       </div>
 
       <div className={styles.totals}>
+        <div className={styles.totalsHead}>
+          <span className="sec-head">De los costes directos al total</span>
+          <Glosario />
+        </div>
         {ci > 0 && (
           <div className={styles.totalRow}>
             <span className={styles.totalLabel}>Costes directos (suma de capítulos)</span>
@@ -125,82 +157,63 @@ export function ResumenSheet({
         )}
         <PctRow
           label="Costes indirectos"
-          ayuda={AYUDA.ci}
           rate={rates.ci}
           value={ci}
-          color="color-mix(in srgb, var(--accent) 70%, var(--bg-elevated))"
           onRate={(r) => onRates?.({ ci: r })}
         >
           {ofrece && (
             <div className={styles.ciHint}>
-              <Icon name="help" size={13} />
               <span className={styles.ciHintText}>
                 Las partidas importadas declaran un CI del{' '}
                 <b className="mono">{fmtPct(ciPropuesto, 1)}</b> en su banco de origen; este
                 presupuesto aún no lo aplica.
               </span>
-              <button
-                type="button"
-                className={styles.ciApply}
-                onClick={() => onRates?.({ ci: pctToRate(ciPropuesto) })}
-              >
+              <Button size="sm" onClick={() => onRates?.({ ci: pctToRate(ciPropuesto) })}>
                 Aplicar {fmtPct(ciPropuesto, 1)}
-              </button>
-              <button
-                type="button"
-                className={styles.ciDismiss}
+              </Button>
+              <Button
+                size="sm"
+                variant="text"
+                icon="x"
                 aria-label="Descartar la propuesta de costes indirectos"
                 onClick={() => setPropuestaOff(true)}
-              >
-                <Icon name="x" size={13} />
-              </button>
+              />
             </div>
           )}
         </PctRow>
         <div className={styles.pemRow}>
           <span className={styles.pemLabel}>
             Presupuesto de Ejecución Material (PEM)
-            <InfoTip term="PEM">{AYUDA.pem}</InfoTip>
           </span>
           <span className={`mono ${styles.pemVal}`}>{fmtCents(pem)}</span>
         </div>
         <PctRow
           label="Gastos generales"
-          ayuda={AYUDA.gg}
           rate={rates.gg}
           value={gg}
-          color="color-mix(in srgb, var(--accent) 45%, var(--bg-elevated))"
           onRate={(r) => onRates?.({ gg: r })}
         />
         <PctRow
           label="Beneficio industrial"
-          ayuda={AYUDA.bi}
           rate={rates.bi}
           value={bi}
-          color="color-mix(in srgb, var(--accent) 25%, var(--bg-elevated))"
           onRate={(r) => onRates?.({ bi: r })}
         />
         <div className={`${styles.totalRow} ${styles.strong}`}>
           <span className={styles.totalLabel}>
             Presupuesto de Ejecución por Contrata (sin IVA)
-            <InfoTip term="PEC">{AYUDA.pec}</InfoTip>
           </span>
           <span className={`mono ${styles.totalVal}`}>{fmtCents(pec)}</span>
         </div>
         <div className={styles.pctRow}>
           <span className={styles.pctLeft}>
-            <span className={styles.swatch} style={{ background: 'var(--text-disabled)' }} />
             <IvaSelect rate={rates.iva} onChange={(r) => onRates?.({ iva: r })} />
-            <InfoTip term="IVA">{AYUDA.iva}</InfoTip>
           </span>
           <span className={`mono ${styles.pctVal}`}>{fmtCents(iva)}</span>
         </div>
         <div className={styles.bigRow}>
           <span className={styles.bigLabel}>
             Presupuesto total
-            <InfoTip term="Presupuesto total" align="end">
-              {AYUDA.total}
-            </InfoTip>
           </span>
           <span className={`mono ${styles.bigVal}`}>{fmtCents(total)}</span>
         </div>

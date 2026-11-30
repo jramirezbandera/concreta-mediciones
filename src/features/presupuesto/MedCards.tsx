@@ -71,7 +71,7 @@ const MedLineCard = memo(function MedLineCard({
         >
           {selected && <Icon name="check" size={12} />}
         </button>
-        <span style={{ flex: 1, minWidth: 0 }} data-editfield="" data-col="0">
+        <span className={styles.medCardComment} data-editfield="" data-col="0">
           <MedComment
             value={line.comment}
             ariaLabel="Comentario de la línea"

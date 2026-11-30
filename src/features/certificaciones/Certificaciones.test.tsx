@@ -121,11 +121,11 @@ describe('CertificacionesView (F4.1)', () => {
     expect(screen.getByText('Ejec. esta cert.')).toBeInTheDocument();
   });
 
-  it('obra SIN partidas → "Nada que certificar todavía" + CTA al presupuesto (F8.3)', () => {
+  it('obra SIN partidas → estado vacío en línea + CTA al presupuesto (F8.3)', () => {
     useObraStore.setState({ partidas: {} });
     const onGoPresupuesto = vi.fn();
     render(<CertificacionesView compact={false} onGoPresupuesto={onGoPresupuesto} />);
-    expect(screen.getByText('Nada que certificar todavía')).toBeInTheDocument();
+    expect(screen.getByText(/esta obra aún no tiene ninguna/)).toBeInTheDocument();
     fireEvent.click(screen.getByText('Ir al presupuesto'));
     expect(onGoPresupuesto).toHaveBeenCalledTimes(1);
   });

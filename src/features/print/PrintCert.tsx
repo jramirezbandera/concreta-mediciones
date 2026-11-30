@@ -23,25 +23,25 @@ export function PrintCert({ data }: { data: CertListado }) {
           <table className="pd-table">
             <thead>
               <tr>
-                <th style={{ width: 52 }}>Nº · Código</th>
+                <th className="pd-w52">Nº · Código</th>
                 <th>Descripción</th>
-                <th style={{ width: 28 }}>Ud.</th>
-                <th className="pd-num" style={{ width: 54 }}>
+                <th className="pd-w28">Ud.</th>
+                <th className="pd-num pd-w54">
                   Ofertada
                 </th>
-                <th className="pd-num" style={{ width: 54 }}>
+                <th className="pd-num pd-w54">
                   Ejecutada
                 </th>
-                <th className="pd-num" style={{ width: 52 }}>
+                <th className="pd-num pd-w52">
                   Precio
                 </th>
-                <th className="pd-num" style={{ width: 64 }}>
+                <th className="pd-num pd-w64">
                   A origen
                 </th>
-                <th className="pd-num" style={{ width: 64 }}>
+                <th className="pd-num pd-w64">
                   Anterior
                 </th>
-                <th className="pd-num" style={{ width: 64 }}>
+                <th className="pd-num pd-w64">
                   Esta cert.
                 </th>
               </tr>

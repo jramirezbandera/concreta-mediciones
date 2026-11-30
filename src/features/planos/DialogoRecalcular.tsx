@@ -10,7 +10,7 @@
    · Recalcular cambia la escala y las líneas en UN paso de Deshacer.
    =========================================================================== */
 import { useMemo, useRef, useState } from 'react';
-import { Modal } from '../../components';
+import { Button, Modal } from '../../components';
 import { fmtNum } from '../../core/money';
 import { escalaDe } from '../../core/planoDatos';
 import { planRecalculo, type ApartePlano } from '../../core/planoRecalculo';
@@ -92,17 +92,16 @@ export function DialogoRecalcular({
       open
       onClose={onCancelar}
       title="¿La escala anterior estaba mal?"
-      icon="ruler"
       initialFocus={cancelar}
       closeOnOverlay={false}
       footer={
         <>
-          <button ref={cancelar} type="button" className={styles.btn} onClick={onCancelar}>
+          <Button ref={cancelar} size="sm" onClick={onCancelar}>
             Cancelar
-          </button>
-          <button type="button" className={`${styles.btn} ${styles.btnPrimario}`} onClick={recalcular}>
+          </Button>
+          <Button variant="primary" size="sm" onClick={recalcular}>
             {n ? `Recalcular ${plural(n, 'línea', 'líneas')}` : 'Cambiar la escala'}
-          </button>
+          </Button>
         </>
       }
     >

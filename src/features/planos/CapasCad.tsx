@@ -2,12 +2,12 @@
    CapasCad — encender y apagar las capas de un dibujo CAD en el visor (C1).
 
    Un botón de la barra de herramientas con el número de capas ocultas y un
-   popover con la lista: un buscador (un proyecto trae más de cien capas),
+   `Popover` (la primitiva: Escape, clic fuera, hoja en móvil) con la lista: un buscador (un proyecto trae más de cien capas),
    «Todas» y «Ninguna», y una casilla por capa con sus entidades. Lo que está
    oculto no se pinta; no cambia nada de la obra.
    =========================================================================== */
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Icon } from '../../components';
+import { useMemo, useState } from 'react';
+import { Button, Icon, Popover } from '../../components';
 import type { CapaCad } from './cadTipos';
 import styles from './Planos.module.css';
 
@@ -22,18 +22,7 @@ export function CapasCad({
   ocultas: ReadonlySet<string>;
   onCambio: (ocultas: Set<string>) => void;
 }) {
-  const [abierto, setAbierto] = useState(false);
   const [filtro, setFiltro] = useState('');
-  const ref = useRef<HTMLSpanElement>(null);
-
-  useEffect(() => {
-    if (!abierto) return;
-    const fuera = (e: PointerEvent) => {
-      if (!ref.current?.contains(e.target as Node)) setAbierto(false);
-    };
-    document.addEventListener('pointerdown', fuera);
-    return () => document.removeEventListener('pointerdown', fuera);
-  }, [abierto]);
 
   const vistas = useMemo(() => {
     const f = sinAcentos(filtro.trim());
@@ -59,30 +48,25 @@ export function CapasCad({
   const n = ocultas.size;
 
   return (
-    <span ref={ref} className={styles.capasWrap}>
-      <button
-        type="button"
-        className={`tcol ${styles.tool} ${styles.toolAncha} ${n ? styles.toolMarcada : ''}`}
-        aria-expanded={abierto}
-        aria-label={n ? `Capas: ${n} ocultas` : 'Capas'}
-        title={n ? `Capas del dibujo (${n} ocultas)` : 'Capas del dibujo'}
-        onClick={() => setAbierto((x) => !x)}
-      >
-        <Icon name="layers" size={16} />
-        {n > 0 && <span className={styles.toolCuenta}>{n}</span>}
-      </button>
-      {abierto && (
-        <div
-          className={styles.capasPop}
-          role="dialog"
-          aria-label="Capas del dibujo"
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') {
-              e.stopPropagation();
-              setAbierto(false);
-            }
-          }}
+    <Popover
+      label="Capas del dibujo"
+      align="end"
+      onOpenChange={(v) => !v && setFiltro('')}
+      trigger={({ props }) => (
+        <button
+          type="button"
+          className={`tcol ${styles.tool} ${styles.toolAncha} ${n ? styles.toolMarcada : ''}`}
+          {...props}
+          aria-label={n ? `Capas: ${n} ocultas` : 'Capas'}
+          title={n ? `Capas del dibujo (${n} ocultas)` : 'Capas del dibujo'}
         >
+          <Icon name="layers" size={16} />
+          {n > 0 && <span className={styles.toolCuenta}>{n}</span>}
+        </button>
+      )}
+    >
+      {() => (
+        <div className={styles.capasPop}>
           <input
             type="search"
             className={styles.capasFiltro}
@@ -90,15 +74,15 @@ export function CapasCad({
             aria-label="Buscar capa"
             value={filtro}
             onChange={(e) => setFiltro(e.target.value)}
-            autoFocus
+            data-autofocus
           />
           <div className={styles.capasAcciones}>
-            <button type="button" className={styles.capasBtn} onClick={() => todas(true)}>
+            <Button size="sm" onClick={() => todas(true)}>
               Todas
-            </button>
-            <button type="button" className={styles.capasBtn} onClick={() => todas(false)}>
+            </Button>
+            <Button size="sm" onClick={() => todas(false)}>
               Ninguna
-            </button>
+            </Button>
             <span className={styles.capasCuenta}>
               {vistas.length === capas.length ? '' : `${vistas.length} de ${capas.length}`}
             </span>
@@ -117,12 +101,10 @@ export function CapasCad({
                 </label>
               </li>
             ))}
-            {vistas.length === 0 && (
-              <li className={styles.capasVacio}>Ninguna capa con ese nombre.</li>
-            )}
+            {vistas.length === 0 && <li className={styles.capasVacio}>Ninguna capa con ese nombre.</li>}
           </ul>
         </div>
       )}
-    </span>
+    </Popover>
   );
 }

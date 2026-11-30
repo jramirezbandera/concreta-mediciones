@@ -13,12 +13,6 @@
   padding: var(--sp-16) var(--gutter-compact);
 }
 
-.kicker {
-  font-size: var(--fs-table);
-  font-weight: 600;
-  color: var(--accent);
-  margin-bottom: var(--sp-6);
-}
 .title {
   font-size: var(--fs-hero);
   font-weight: 600;
@@ -30,8 +24,10 @@
   font-size: var(--fs-lg);
 }
 
+/* La hoja es el único nivel de caja de la vista (auditoría de UI, 8.4): lo de
+   fuera (fuentes, observaciones) va sobre el fondo, sin tarjeta. */
 .sheet {
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   border: 1px solid var(--border-main);
   background: var(--bg-surface);
   padding: 22px 26px;
@@ -61,15 +57,10 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  /* cede el sitio que falte: el código, el % y el importe no encogen */
-  flex: 0 1 auto;
+  /* ocupa el hueco (sin línea de puntos hasta el importe: auditoría 8.8) y
+     cede el sitio que falte; el código, el % y el importe no encogen */
+  flex: 1 1 auto;
   min-width: 0;
-}
-.leader {
-  flex: 1 0 var(--sp-12);
-  border-bottom: 1px dotted var(--border-main);
-  margin: 0 var(--sp-4);
-  transform: translateY(-3px);
 }
 .chapPct {
   font-size: var(--fs-caption);
@@ -92,7 +83,37 @@
 
 /* totales */
 .totals {
-  margin-top: var(--sp-16);
+  margin-top: var(--sp-20);
+}
+.totalsHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-8);
+  margin-bottom: var(--sp-4);
+}
+
+/* Glosario de la cadena económica (la única «?» de la hoja). */
+.glosario {
+  margin: 0;
+  padding: var(--sp-12) var(--sp-16);
+  max-width: 420px;
+  max-height: min(70vh, 520px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-10);
+}
+.glosarioFila dt {
+  font-size: var(--fs-body);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.glosarioFila dd {
+  margin: var(--sp-2) 0 0;
+  font-size: var(--fs-table);
+  line-height: 1.5;
+  color: var(--text-secondary);
 }
 .pemRow {
   display: flex;
@@ -128,12 +149,6 @@
   align-items: center;
   gap: var(--sp-8);
   min-width: 0;
-}
-.swatch {
-  width: 9px;
-  height: 9px;
-  border-radius: 2px;
-  flex-shrink: 0;
 }
 .pctLabel {
   font-size: var(--fs-body);
@@ -240,9 +255,6 @@
 .compact .pctLeft {
   flex: 1 1 100%;
 }
-.compact .pctEdit {
-  margin-left: calc(9px + var(--sp-8)); /* bajo la etiqueta, no bajo el swatch */
-}
 .compact .bigRow {
   flex-wrap: wrap;
   row-gap: var(--sp-4);
@@ -251,17 +263,12 @@
   margin-left: auto;
 }
 
-/* observaciones */
-.notesCard {
-  margin-top: var(--sp-16);
-  border-radius: 12px;
-  border: 1px solid var(--border-main);
-  background: var(--bg-surface);
-  padding: 18px 22px;
-  box-shadow: var(--shadow-panel);
+/* fuentes y observaciones: secciones sobre el fondo, sin tarjeta */
+.bloque {
+  margin-top: 28px;
 }
-.compact .notesCard {
-  padding: 14px var(--sp-16);
+.bloqueHead {
+  margin: 0 0 var(--sp-10);
 }
 
 /* De dónde salen los precios (B4). */
@@ -297,7 +304,7 @@
   width: 100%;
   min-height: 130px;
   resize: vertical;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   padding: 11px 13px;
   outline: none;
   font-size: var(--fs-body);
@@ -317,107 +324,25 @@
   height: 40px;
 }
 
-/* estado vacío (sin capítulos) — patrón de "Estados de UI de M1" */
-.emptyWrap {
-  display: grid;
-  place-items: center;
-}
-.emptyCard {
-  text-align: center;
-  max-width: 320px;
-}
-.emptyIcon {
-  margin: 0 auto var(--sp-12);
-  width: 48px;
-  height: 48px;
-  border-radius: 12px;
-  background: var(--bg-elevated);
-  border: 1px solid var(--border-main);
-  display: grid;
-  place-items: center;
-  color: var(--text-disabled);
-}
-.emptyTitle {
-  font-size: var(--fs-body);
-  font-weight: 500;
-  color: var(--text-primary);
-}
-.emptyText {
-  font-size: var(--fs-table);
-  color: var(--text-secondary);
-  margin-top: var(--sp-4);
-  line-height: 1.5;
-}
-.emptyBtn {
-  margin-top: 14px;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  height: var(--control-md);
-  padding: 0 13px;
-  border-radius: var(--radius-md);
-  font-size: var(--fs-table);
-  font-weight: 600;
-  color: var(--on-accent);
-  background: var(--accent);
-  border: 0;
-  cursor: pointer;
-  font-family: inherit;
-}
-.emptyBtn:hover {
-  background: var(--accent-hover);
-}
-
 /* Propuesta de CI de las partidas importadas (chip «CI x%» del banco de origen):
    se ofrece bajo la fila de indirectos, no se aplica sola — mover el PEM es
    decisión del usuario, y aquí es donde la puede tomar con el número delante. */
 .ciHint {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: var(--sp-8);
-  margin: 0 0 var(--sp-4);
-  padding: var(--sp-8) var(--sp-10);
-  border-radius: 8px;
-  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border-main));
-  background: color-mix(in srgb, var(--accent) 7%, var(--bg-surface));
-  color: var(--accent);
+  margin: 0 0 var(--sp-8);
 }
 .ciHintText {
-  flex: 1;
+  flex: 1 1 260px;
   min-width: 0;
   font-size: var(--fs-caption);
   line-height: 1.5;
   color: var(--text-secondary);
 }
-.ciApply {
-  flex-shrink: 0;
-  height: 24px;
-  padding: 0 var(--sp-10);
-  border-radius: var(--radius-md);
-  border: 0;
-  cursor: pointer;
-  font-family: inherit;
-  font-size: var(--fs-caption);
-  font-weight: 600;
-  color: var(--on-accent);
-  background: var(--accent);
-}
-.ciApply:hover {
-  background: var(--accent-hover);
-}
-.ciDismiss {
-  flex-shrink: 0;
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: var(--radius-md);
-  border: 0;
-  cursor: pointer;
-  background: none;
-  color: var(--text-disabled);
-}
-.ciDismiss:hover {
-  background: var(--bg-elevated);
-  color: var(--text-secondary);
+
+/* Rótulo «Desglose por capítulos» de la hoja. */
+.desgloseHead {
+  margin-bottom: var(--sp-4);
 }

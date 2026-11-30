@@ -24,7 +24,7 @@
        antes una en blanco (D9); se llama como el catálogo (D15).
    =========================================================================== */
 import { useEffect, useRef, useState } from 'react';
-import { Modal } from '../../components';
+import { Button, Modal } from '../../components';
 import {
   BASES_OFICIALES,
   baseOficial,
@@ -266,16 +266,15 @@ export function ReferenciaImportModal({
       onClose={onClose}
       title="Añadir base de referencia"
       subtitle="Se añade como obra nueva para copiar partidas — no reemplaza la actual"
-      icon="upload"
       compact={compact}
       footer={
         <>
-          <button type="button" className={styles.cancel} onClick={onClose} disabled={importing}>
+          <Button onClick={onClose} disabled={importing}>
             Cancelar
-          </button>
-          <button type="button" className={styles.confirm} onClick={confirm} disabled={!result || ocupado}>
+          </Button>
+          <Button variant="primary" onClick={confirm} disabled={!result || ocupado}>
             {importing ? 'Añadiendo…' : 'Añadir como referencia'}
-          </button>
+          </Button>
         </>
       }
     >
@@ -329,17 +328,17 @@ export function ReferenciaImportModal({
                 )}
               </div>
               {tienes ? (
-                <button type="button" className={styles.baseBtn} disabled={ocupado} onClick={() => usar(b, tienes)}>
+                <Button disabled={ocupado} onClick={() => usar(b, tienes)}>
                   Usar
-                </button>
+                </Button>
               ) : b.descarga ? (
-                <button type="button" className={styles.baseBtn} disabled={ocupado} onClick={() => descargar(b)}>
+                <Button disabled={ocupado} onClick={() => descargar(b)}>
                   Descargar y añadir
-                </button>
+                </Button>
               ) : (
-                <button type="button" className={styles.baseBtn} disabled={ocupado} onClick={() => abrirPagina(b)}>
+                <Button disabled={ocupado} onClick={() => abrirPagina(b)}>
                   Abrir página oficial
-                </button>
+                </Button>
               )}
             </div>
           );

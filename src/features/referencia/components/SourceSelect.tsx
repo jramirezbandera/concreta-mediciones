@@ -84,7 +84,7 @@ export function SourceSelect({
               <span className={styles.srcName}>{cur ? cur.name : 'Sin fuentes de referencia'}</span>
               <span className={styles.srcOrg}>{cur ? cur.org : 'Añade una base o crea otra obra'}</span>
             </span>
-            <Icon name="chevronDown" size={15} style={{ color: 'var(--text-disabled)', flexShrink: 0 }} />
+            <Icon name="chevronDown" size={15} className={styles.icoTenue} />
           </button>
         )}
       />

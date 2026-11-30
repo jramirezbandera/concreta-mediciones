@@ -1,5 +1,5 @@
 import { useRef, type ReactNode } from 'react';
-import { Modal } from '../../components';
+import { Button, Modal } from '../../components';
 import { medFormaDef } from '../../core/medForma';
 import type { PegadoPreparado } from '../../core/medPaste';
 import { fmtCents, fmtNum } from '../../core/money';
@@ -274,23 +274,22 @@ export function MedPasteReview({ compact = false }: { compact?: boolean }) {
       open
       onClose={closeReview}
       title={c.title}
-      icon="alert"
       compact={compact}
       closeOnOverlay={false}
       initialFocus={cancelRef}
       footer={
         <>
-          <button ref={cancelRef} type="button" className={styles.cancel} onClick={closeReview}>
+          <Button ref={cancelRef} variant="secondary" onClick={closeReview}>
             Cancelar
-          </button>
+          </Button>
           {c.secondary && c.onSecondary && (
-            <button type="button" className={styles.cancel} onClick={run(c.onSecondary)}>
+            <Button variant="secondary" onClick={run(c.onSecondary)}>
               {c.secondary}
-            </button>
+            </Button>
           )}
-          <button type="button" className={c.danger ? styles.danger : styles.confirm} onClick={run(c.onPrimary)}>
+          <Button variant="primary" danger={c.danger} onClick={run(c.onPrimary)}>
             {c.primary}
-          </button>
+          </Button>
         </>
       }
     >

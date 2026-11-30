@@ -59,7 +59,7 @@ export function ChapterHeader({
         </nav>
       )}
       <div className={styles.chHeadRow}>
-        <div style={{ minWidth: 0 }}>
+        <div className={styles.headMain}>
           <div className={styles.chMeta}>
             <span className={`mono ${styles.chCodeChip}`}>{chapter.code}</span>
             <span className={styles.chCount}>
@@ -76,7 +76,7 @@ export function ChapterHeader({
               ariaLabel="Título del capítulo"
               placeholder="Título del capítulo…"
               className={styles.chTitle}
-              style={{ display: 'block', fontSize: compact ? 18 : 23, fontWeight: 600, letterSpacing: '-0.02em' }}
+              textClassName={`${styles.chTitleEdit} ${compact ? styles.chTitleEditCompact : ''}`}
               onCommit={onRename}
             />
           ) : (

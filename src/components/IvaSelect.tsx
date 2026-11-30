@@ -39,12 +39,11 @@ export function IvaSelect({ rate, onChange, align = 'left' }: IvaSelectProps) {
         <button
           type="button"
           {...props}
-          className={`tcol ${styles.trigger}`}
+          className={`tcol ${styles.trigger} ${open ? styles.open : ''}`}
           title="Cambiar tipo de IVA"
-          style={{ background: open ? 'var(--bg-surface)' : 'transparent' }}
         >
           IVA {fmtPct(rate * 100, 0)}
-          <Icon name="chevronDown" size={12} style={{ color: 'var(--text-disabled)' }} />
+          <Icon name="chevronDown" size={12} className={styles.chev} />
         </button>
       )}
     />

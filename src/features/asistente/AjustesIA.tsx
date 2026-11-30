@@ -55,7 +55,6 @@ export function AjustesIA({ open, onClose, compact }: AjustesIAProps) {
       onClose={onClose}
       title="Asistente de IA"
       subtitle={AI_PROVIDER_LABELS[provider]}
-      icon="assistant"
       compact={compact}
       closeOnOverlay={false}
     >

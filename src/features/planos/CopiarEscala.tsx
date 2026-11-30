@@ -6,7 +6,7 @@
    el menú ⋯.
    =========================================================================== */
 import { useEffect, useRef, useState } from 'react';
-import { Modal } from '../../components';
+import { Button, Modal } from '../../components';
 import { escalaDe, etiquetaDe } from '../../core/planoDatos';
 import { escalaDeclarada, etiquetaPropuesta } from '../../core/planoTexto';
 import type { PlanoMeta } from '../../core/types';
@@ -94,21 +94,20 @@ export function DialogoCopiarEscala({
       open
       onClose={onCerrar}
       title={`Usar ${n ? textoEscala(n) : 'esta escala'} en otras páginas`}
-      icon="ruler"
       initialFocus={cancelar}
       footer={
         <>
-          <button ref={cancelar} type="button" className={styles.btn} onClick={onCerrar}>
+          <Button ref={cancelar} size="sm" onClick={onCerrar}>
             Cancelar
-          </button>
-          <button
-            type="button"
-            className={`${styles.btn} ${styles.btnPrimario}`}
+          </Button>
+          <Button
+            variant="primary"
+            size="sm"
             disabled={!candidatas || marcadas.size === 0}
             onClick={copiar}
           >
             {`Usar en ${marcadas.size} ${marcadas.size === 1 ? 'página' : 'páginas'}`}
-          </button>
+          </Button>
         </>
       }
     >
@@ -126,13 +125,13 @@ export function DialogoCopiarEscala({
           <p className={styles.franjaTexto}>Ninguna otra página sin calibrar tiene el mismo tamaño y esta escala.</p>
         )}
         {candidatas && candidatas.length > 1 && (
-          <button
-            type="button"
-            className={`${styles.btn} ${styles.marcarTodas}`}
+          <Button
+            size="sm"
+            className={styles.marcarTodas}
             onClick={() => setMarcadas(marcadas.size === candidatas.length ? new Set() : new Set(candidatas.map((c) => c.n)))}
           >
             {marcadas.size === candidatas.length ? 'Desmarcar todas' : 'Marcar todas'}
-          </button>
+          </Button>
         )}
         {candidatas && candidatas.length > 0 && (
           <ul className={styles.recalculoPartidas}>

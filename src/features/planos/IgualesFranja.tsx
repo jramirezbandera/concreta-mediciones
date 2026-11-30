@@ -7,6 +7,7 @@
    =========================================================================== */
 import type { ReactNode } from 'react';
 import type { LineasCad } from '../../core/cadLineas';
+import { Button } from '../../components';
 import { lineParcial } from '../../core/medicion';
 import { fmtNum } from '../../core/money';
 import type { Partida } from '../../core/types';
@@ -131,9 +132,9 @@ export function IgualesFranja({
           </select>
         </label>
         {op.ambito === 'zona' && (
-          <button type="button" className={styles.btn} onClick={onZona}>
+          <Button size="sm" onClick={onZona}>
             Cambiar la zona
-          </button>
+          </Button>
         )}
         {el.clase === 'bloque' && (
           <label className={styles.igualesCasilla}>
@@ -191,12 +192,12 @@ export function IgualesFranja({
         )}
         {pide}
         <div className={styles.nombrandoAcciones}>
-          <button type="button" className={styles.btn} onClick={onSoltar}>
+          <Button size="sm" onClick={onSoltar}>
             Descartar
-          </button>
-          <button type="button" className={`${styles.btn} ${styles.btnPrimario}`} disabled={!ok} onClick={onCrear}>
+          </Button>
+          <Button variant="primary" size="sm" disabled={!ok} onClick={onCrear}>
             {n > 1 ? `Añadir ${n} líneas` : 'Añadir la línea'}
-          </button>
+          </Button>
         </div>
       </div>
     </div>

@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import {
   Button,
+  EmptyState,
   IvaSelect,
   Menu,
   type MenuEntry,
@@ -178,7 +179,7 @@ export function Primitivas() {
             <>
               <b>Planta baja · rev. B</b>
               <span>Página 2 · 1:50 · Superficie</span>
-              <span style={{ display: 'flex', gap: 6 }}>
+              <span className={styles.filaBtns}>
                 <Button size="sm" onClick={cerrar}>
                   Ver en plano
                 </Button>
@@ -195,7 +196,7 @@ export function Primitivas() {
           title="Menús sobre un diálogo"
           subtitle="Se abren por encima; Escape cierra primero el menú"
         >
-          <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+          <div className={styles.filaMuestra}>
             <IvaSelect rate={ivaDemo} onChange={setIvaDemo} />
             <UdSelect value={udDemo} onCommit={setUdDemo} ariaLabel="Unidad" />
             <TypeSelect value="MAT" onCommit={() => {}} ariaLabel="Tipo de recurso" />
@@ -300,6 +301,40 @@ export function Primitivas() {
             { id: 'parcial', label: 'Esta certificación' },
           ]}
         />
+      </Section>
+
+      <Section title="Estado vacío · en línea y primera vez">
+        <div className={styles.muestraVacios}>
+          <EmptyState
+            title="Comparativo de ofertas"
+            actions={
+              <>
+                <Button variant="primary" icon="upload">
+                  Añadir oferta (.bc3 o Excel)
+                </Button>
+                <Button icon="download">Exportar mediciones sin precios</Button>
+              </>
+            }
+          >
+            <p>Una frase con lo que sale aquí y por qué aún no hay nada; la acción que lo desbloquea, debajo.</p>
+          </EmptyState>
+          <div className={styles.muestraPrimera}>
+            <EmptyState
+              variant="first"
+              title="Empieza la obra"
+              actions={
+                <>
+                  <Button variant="primary" icon="upload">
+                    Importar un .bc3
+                  </Button>
+                  <Button icon="plus">Empezar en blanco</Button>
+                </>
+              }
+            >
+              <p>Solo la obra vacía: título grande y las maneras de empezar, sobre la rejilla de puntos.</p>
+            </EmptyState>
+          </div>
+        </div>
       </Section>
     </>
   );

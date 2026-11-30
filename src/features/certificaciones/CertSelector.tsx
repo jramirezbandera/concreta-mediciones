@@ -53,9 +53,9 @@ export function CertSelector() {
       ]}
       trigger={({ props }) => (
         <button type="button" {...props} className={`tcol ${styles.selBtn}`}>
-          <Icon name="clipboardCheck" size={15} style={{ color: 'var(--text-secondary)' }} />
+          <Icon name="clipboardCheck" size={15} className={styles.selIcon} />
           Certificación nº {cur?.num ?? '—'}
-          <Icon name="chevronDown" size={14} style={{ color: 'var(--text-disabled)' }} />
+          <Icon name="chevronDown" size={14} className={styles.selChevron} />
         </button>
       )}
     />

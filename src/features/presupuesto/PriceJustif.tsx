@@ -66,7 +66,7 @@ export function PriceJustif({ p, chapterId }: { p: Partida; chapterId: string })
             const dispType = isCI ? it.type : (rec?.type ?? it.type);
             const importe = itemImporteRec(it, recursos, base);
             return (
-              <tr key={i} className="med-row">
+              <tr key={i} className={styles.medRow}>
                 <td className={`${styles.jTd} ${styles.jTipoTd}`}>
                   {isCI ? (
                     <Badge type={it.type} />
@@ -87,7 +87,7 @@ export function PriceJustif({ p, chapterId }: { p: Partida; chapterId: string })
                       ariaLabel="Código del recurso"
                       placeholder="Código…"
                       className="mono"
-                      style={{ fontSize: 12 }}
+                      textClassName={styles.codeEdit}
                       onCommit={(v) => guard.code(i, v)}
                     />
                   )}
@@ -101,7 +101,7 @@ export function PriceJustif({ p, chapterId }: { p: Partida; chapterId: string })
                         value={desc}
                         ariaLabel="Concepto del recurso"
                         placeholder="Concepto…"
-                        style={{ fontSize: 13, color: 'var(--text-secondary)', flex: 1 }}
+                        textClassName={styles.conceptoEdit}
                         onCommit={(v) => guard.recurso(i, 'desc', v)}
                       />
                     )}
@@ -145,7 +145,7 @@ export function PriceJustif({ p, chapterId }: { p: Partida; chapterId: string })
                   <button
                     type="button"
                     title="Eliminar concepto"
-                    className={`tcol med-del ${styles.medDelBtn}`}
+                    className={`tcol ${styles.medDelBtn}`}
                     onClick={() => guard.deleteItem(i)}
                   >
                     <Icon name="x" size={14} />
@@ -167,7 +167,7 @@ export function PriceJustif({ p, chapterId }: { p: Partida; chapterId: string })
       <div className={styles.jFoot}>
         <button
           type="button"
-          className={`tcol add-partida ${styles.medAddBtn}`}
+          className={`tcol ${styles.medAddBtn}`}
           onClick={() => guard.addItem()}
         >
           <Icon name="plus" size={14} /> Añadir concepto

@@ -2,10 +2,10 @@ import { useState, type ReactNode } from 'react';
 import {
   Badge,
   Bar,
+  Button,
   ContraChip,
   EditableNum,
   EditableText,
-  GhostBtn,
   Icon,
   ICONS,
   type IconName,
@@ -24,7 +24,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className={styles.section}>
       <div className={styles.sectionHead}>
-        <span className="sec-head" style={{ color: 'var(--text-secondary)' }}>
+        <span className="sec-head">
           {title}
         </span>
       </div>
@@ -83,32 +83,25 @@ export function Sandbox({ onBack }: { onBack: () => void }) {
               />
             ))}
           </div>
-          <button
-            type="button"
-            className={styles.themeBtn}
-            aria-pressed={prefs.dotGrid}
-            onClick={() => setTweak('dotGrid', !prefs.dotGrid)}
-          >
-            <Icon name="grid" size={14} />
+          <Button size="sm" icon="grid" aria-pressed={prefs.dotGrid} onClick={() => setTweak('dotGrid', !prefs.dotGrid)}>
             dot-grid
-          </button>
-          <button type="button" className={styles.themeBtn} onClick={toggleTheme}>
-            <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={14} />
+          </Button>
+          <Button size="sm" icon={theme === 'dark' ? 'sun' : 'moon'} onClick={toggleTheme}>
             {theme === 'dark' ? 'Claro' : 'Oscuro'}
-          </button>
+          </Button>
         </div>
       </div>
 
       <div className={styles.content}>
         <Section title="Planos (ejemplo)">
           <Cell label="Un plano A3 a 1:50 ya calibrado, con un tabique de 5,00 m y una estancia de 20,00 m². Esta pestaña deja de guardar: recarga para volver a tu obra.">
-            <GhostBtn
+            <Button icon="plano"
               onClick={() => {
                 void abrirEjemploPlanos().then(onBack);
               }}
             >
-              <Icon name="plano" size={14} /> Abrir el ejemplo de planos
-            </GhostBtn>
+              Abrir el ejemplo de planos
+            </Button>
           </Cell>
         </Section>
         <Primitivas />
@@ -155,12 +148,12 @@ export function Sandbox({ onBack }: { onBack: () => void }) {
 
         <Section title="Edición inline de texto">
           <Cell label="Descripción">
-            <div style={{ minWidth: 280, fontSize: 13, color: 'var(--text-primary)' }}>
+            <div className={styles.muestraTexto}>
               <EditableText value={text} onCommit={setText} ariaLabel="Descripción" />
             </div>
           </Cell>
           <Cell label="Vacío (placeholder)">
-            <div style={{ minWidth: 180, fontSize: 13 }}>
+            <div className={styles.muestraVacia}>
               <EditableText
                 value={emptyText}
                 onCommit={setEmptyText}
@@ -173,14 +166,14 @@ export function Sandbox({ onBack }: { onBack: () => void }) {
 
         <Section title="Selector de IVA">
           <IvaSelect rate={iva} onChange={setIva} />
-          <span className="mono" style={{ fontSize: 12, color: 'var(--text-disabled)' }}>
+          <span className={`mono ${styles.notaMono}`}>
             rate = {iva}
           </span>
         </Section>
 
         <Section title="Creación inline">
           {creating ? (
-            <div style={{ minWidth: 280 }}>
+            <div className={styles.ancho280}>
               <InlineCreate
                 placeholder="Nombre del capítulo…"
                 onCommit={(v) => {
@@ -191,23 +184,15 @@ export function Sandbox({ onBack }: { onBack: () => void }) {
               />
             </div>
           ) : (
-            <GhostBtn icon="plus" onClick={() => setCreating(true)}>
+            <Button variant="text" icon="plus" onClick={() => setCreating(true)}>
               Añadir capítulo
-            </GhostBtn>
+            </Button>
           )}
           {created.length > 0 && (
-            <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
+            <span className={styles.notaCuerpo}>
               Creados: {created.join(', ')}
             </span>
           )}
-        </Section>
-
-        <Section title="Botones fantasma">
-          <GhostBtn icon="download">Exportar</GhostBtn>
-          <GhostBtn icon="split" active>
-            Referencia
-          </GhostBtn>
-          <GhostBtn icon="building">Datos de obra</GhostBtn>
         </Section>
 
         <Section title={`Iconos (${iconNames.length})`}>

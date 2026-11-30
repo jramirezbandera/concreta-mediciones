@@ -6,6 +6,7 @@
    anclado al segmento, en el lienzo (`CampoMetros`).
    =========================================================================== */
 import { useEffect, useRef } from 'react';
+import { Button } from '../../components';
 import { fmtPct } from '../../core/money';
 import { leerCota, type EstadoCiclo } from '../../core/planoCiclo';
 import { DESVIACION_TOPE } from '../../core/planoGeom';
@@ -124,18 +125,18 @@ export function CalibrarPasos({
           <BotonAyuda seccion="planos-calibrar" />
           {a.tipo === 'no-cuadra-plano' && (
             <>
-              <button type="button" className={styles.btn} onClick={() => onUsar('cota')}>
+              <Button size="sm" onClick={() => onUsar('cota')}>
                 Usar {textoEscala(a.nCota)} (la cota)
-              </button>
-              <button type="button" className={styles.btn} onClick={() => onUsar('plano')}>
+              </Button>
+              <Button size="sm" onClick={() => onUsar('plano')}>
                 Usar {textoEscala(a.declarada)} (el plano)
-              </button>
+              </Button>
             </>
           )}
           {a.tipo === 'plausibilidad' && (
-            <button type="button" className={`${styles.btn} ${styles.btnPrimario}`} onClick={onEsCorrecta}>
+            <Button variant="primary" size="sm" onClick={onEsCorrecta}>
               Sí, es correcta
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -167,16 +168,16 @@ export function CalibrarPasos({
         </label>
         <span className={styles.toolFill} />
         {hayCota && (
-          <button type="button" className={styles.btn} onClick={onQuitarCota}>
+          <Button size="sm" onClick={onQuitarCota}>
             Quitar cota
-          </button>
+          </Button>
         )}
-        <button type="button" className={styles.btn} onClick={onCancelar}>
+        <Button size="sm" onClick={onCancelar}>
           Cancelar
-        </button>
-        <button type="button" className={`${styles.btn} ${styles.btnPrimario}`} onClick={onConfirmar}>
+        </Button>
+        <Button variant="primary" size="sm" onClick={onConfirmar}>
           {!hayCota && declarada ? `Usar ${textoEscala(declarada)}` : 'Calibrar'}
-        </button>
+        </Button>
       </div>
     </div>
   );

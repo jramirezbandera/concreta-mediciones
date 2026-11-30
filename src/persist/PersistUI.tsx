@@ -3,7 +3,7 @@
    banner de recuperación ante datos corruptos. "El fallo se ve, no se traga".
    =========================================================================== */
 import { useEffect, useState } from 'react';
-import { Icon } from '../components';
+import { Button, Icon } from '../components';
 import { useToastStore } from '../store';
 import { RELOAD_FAILED, reloadToLatest } from '../update/appVersion';
 import { OBRA_KEY, loadRaw } from './persist';
@@ -69,12 +69,12 @@ function RecoveryBanner() {
         No se pudieron leer los datos guardados (versión antigua o dañados). Tu trabajo guardado no
         se ha sobrescrito.
       </span>
-      <button type="button" className={styles.bannerBtn} onClick={() => void exportRaw(key)}>
+      <Button size="sm" onClick={() => void exportRaw(key)}>
         Exportar copia
-      </button>
-      <button
-        type="button"
-        className={`${styles.bannerBtn} ${styles.danger}`}
+      </Button>
+      <Button
+        size="sm"
+        danger
         onClick={() => {
           // discardRecovery es dueño del banner: borra la obra dañada del registro,
           // activa otra (o una en blanco) y reabre el banner si quedan más corruptas.
@@ -83,7 +83,7 @@ function RecoveryBanner() {
         }}
       >
         Descartar y empezar
-      </button>
+      </Button>
     </div>
   );
 }
@@ -112,9 +112,9 @@ function MasNuevaBanner() {
           ? 'Esta obra se guardó con una versión más nueva de Concreta: recarga la página. Aquí solo se puede ver.'
           : `La obra «${masNueva.nombre}» se guardó con una versión más nueva de Concreta: recarga la página para abrirla.`}
       </span>
-      <button type="button" className={styles.bannerBtn} onClick={recargar} disabled={busy}>
+      <Button size="sm" onClick={recargar} disabled={busy}>
         {busy ? 'Recargando…' : 'Recargar'}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -136,12 +136,12 @@ function CambiosAntiguosBanner() {
       <span className={styles.bannerText}>
         Una versión antigua de Concreta guardó cambios en esta obra después de actualizarla.
       </span>
-      <button type="button" className={styles.bannerBtn} disabled={busy} onClick={() => run(abrirCambiosAntiguos)}>
+      <Button size="sm" disabled={busy} onClick={() => run(abrirCambiosAntiguos)}>
         Abrir esos cambios como obra aparte
-      </button>
-      <button type="button" className={styles.bannerBtn} disabled={busy} onClick={() => run(ignorarCambiosAntiguos)}>
+      </Button>
+      <Button size="sm" disabled={busy} onClick={() => run(ignorarCambiosAntiguos)}>
         Ignorar
-      </button>
+      </Button>
     </div>
   );
 }

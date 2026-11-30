@@ -21,12 +21,6 @@
   flex-wrap: wrap;
   margin-bottom: var(--sp-16);
 }
-.kicker {
-  font-size: var(--fs-table);
-  font-weight: 600;
-  color: var(--accent);
-  margin-bottom: var(--sp-6);
-}
 .title {
   font-size: var(--fs-hero);
   font-weight: 600;
@@ -47,47 +41,6 @@
   display: flex;
   gap: var(--sp-8);
 }
-.secundario {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-6);
-  padding: var(--sp-8) var(--sp-12);
-  border: 1px solid var(--border-main);
-  border-radius: 8px;
-  background: var(--bg-surface);
-  color: var(--text-primary);
-  font: inherit;
-  font-size: var(--fs-body);
-  font-weight: 500;
-  cursor: pointer;
-}
-.secundario:hover {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
-.primary {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-6);
-  padding: var(--sp-8) var(--sp-16);
-  border: 0;
-  border-radius: 8px;
-  background: var(--accent);
-  color: var(--on-accent);
-  font: inherit;
-  font-size: var(--fs-body);
-  font-weight: 600;
-  cursor: pointer;
-}
-.primary:hover {
-  background: var(--accent-hover);
-}
-.primary:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
-
 /* tarjetas de resumen */
 .cards {
   display: grid;
@@ -109,9 +62,10 @@
 .cardPres {
   background: var(--bg-elevated);
 }
+/* La más baja lo dice su rótulo en verde («La más baja»): sin borde ni
+   resplandor (auditoría de UI, 8.9). */
 .cardMejor {
-  border-color: var(--state-ok);
-  box-shadow: 0 0 0 1px var(--state-ok), var(--shadow-panel);
+  border-color: color-mix(in srgb, var(--state-ok) 45%, var(--border-main));
 }
 .cardKicker {
   font-size: var(--fs-table);
@@ -220,7 +174,9 @@
   border-bottom: 1px solid var(--border-sub);
   vertical-align: top;
 }
-.table thead th {
+/* `:where` baja la especificidad a la de una clase: así `.grupoHead`, `.colNum`
+   y `.num`, que van detrás, ganan sin forzar la prioridad. */
+.table :where(thead th) {
   position: sticky;
   top: 0;
   background: var(--bg-elevated);
@@ -231,19 +187,19 @@
   white-space: nowrap;
 }
 .grupoHead {
-  text-align: center !important;
+  text-align: center;
   max-width: 220px;
   overflow: hidden;
   text-overflow: ellipsis;
   border-left: 1px solid var(--border-main);
-  color: var(--text-primary) !important;
+  color: var(--text-primary);
 }
 .colDesc {
   min-width: 240px;
 }
 .colNum,
 .num {
-  text-align: right !important;
+  text-align: right;
   white-space: nowrap;
 }
 .sep {
@@ -285,7 +241,7 @@
 .falta {
   color: var(--text-secondary);
   font-style: italic;
-  text-align: center !important;
+  text-align: center;
 }
 .otraCant {
   display: inline-flex;

@@ -5,7 +5,7 @@
    («Liberar ya»), sin marcar. Buscar y borrar viven en `persist/liberar`.
    =========================================================================== */
 import { useEffect, useRef, useState } from 'react';
-import { Modal } from '../../components';
+import { Button, Modal } from '../../components';
 import { fmtNum } from '../../core/money';
 import { buscarPdfSinUso, liberarPdf, type Busqueda, type PdfSinUso } from '../../persist';
 import { useToastStore } from '../../store';
@@ -80,26 +80,25 @@ export function DialogoLiberar({ onCerrar }: { onCerrar: (liberado: boolean) => 
       open
       onClose={() => onCerrar(false)}
       title="Liberar espacio"
-      icon="trash"
       initialFocus={cancelar}
       footer={
         nada ? (
-          <button ref={cancelar} type="button" className={styles.btn} onClick={() => onCerrar(false)}>
+          <Button ref={cancelar} size="sm" onClick={() => onCerrar(false)}>
             Cerrar
-          </button>
+          </Button>
         ) : (
           <>
-            <button ref={cancelar} type="button" className={styles.btn} onClick={() => onCerrar(false)}>
+            <Button ref={cancelar} size="sm" onClick={() => onCerrar(false)}>
               Cancelar
-            </button>
-            <button
-              type="button"
-              className={`${styles.btn} ${styles.btnPeligro}`}
+            </Button>
+            <Button
+              size="sm"
+              danger
               disabled={!elegidos.length || busy}
               onClick={() => void liberar()}
             >
               {elegidos.length ? `Liberar ${tam(total)}` : 'Liberar'}
-            </button>
+            </Button>
           </>
         )
       }

@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { Icon, type IconName } from '../../components';
+import { Tabs, type IconName } from '../../components';
 import { useAnejoStore, type Anejo } from './anejoStore';
 import styles from './Anejos.module.css';
 
@@ -25,22 +25,15 @@ export function AnejosView({ compact, onGoPresupuesto }: { compact: boolean; onG
   return (
     <div className={`${styles.anejos} ${compact ? styles.compact : ''}`}>
       <div className={styles.bar}>
-        <div className={styles.switch} role="tablist" aria-label="Anejos">
-          {ANEJOS.map(([k, label, icon]) => (
-            <button
-              key={k}
-              type="button"
-              role="tab"
-              aria-selected={anejo === k}
-              className={`tcol ${styles.opt} ${anejo === k ? styles.on : ''}`}
-              onClick={() => setAnejo(k)}
-            >
-              <Icon name={icon} size={14} /> {label}
-            </button>
-          ))}
-        </div>
+        <Tabs
+          ariaLabel="Anejos"
+          // En el móvil, sin icono: así caben los tres nombres enteros.
+          items={ANEJOS.map(([k, label, icon]) => ({ id: k, label, icon: compact ? undefined : icon }))}
+          value={anejo}
+          onChange={setAnejo}
+        />
       </div>
-      <Suspense fallback={<div style={{ padding: 24, color: 'var(--text-disabled)' }}>Cargando…</div>}>
+      <Suspense fallback={<div className={styles.cargando}>Cargando…</div>}>
         {anejo === 'residuos' ? (
           <ResiduosView compact={compact} onGoPresupuesto={onGoPresupuesto} />
         ) : anejo === 'calidad' ? (

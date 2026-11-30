@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Icon, Modal } from '../../components';
+import { Button, Icon, Modal } from '../../components';
 import { fmtCents, fmtNum } from '../../core/money';
 import { isTouchOnly } from '../../hooks/touchOnly';
 import { selectPem, useObraStore } from '../../store';
@@ -38,9 +38,6 @@ export function ImportarView({ compact }: { compact: boolean }) {
     <div className={`fadeUp ${styles.view} ${compact ? styles.compact : ''}`}>
       <div className={styles.inner}>
         <header className={styles.header}>
-          <div className={styles.headIcon}>
-            <Icon name="upload" size={compact ? 22 : 26} />
-          </div>
           <h1 className={styles.title}>Importar obra</h1>
           <p className={styles.desc}>
             {isTouchOnly() ? 'Elige' : 'Arrastra'} un archivo <strong>.bc3</strong> (FIEBDC-3) para cargar capítulos, partidas, mediciones y banco de recursos.
@@ -55,15 +52,10 @@ export function ImportarView({ compact }: { compact: boolean }) {
           <Bc3ResultSummary result={result} fileName={fileName}>
             <div className={styles.actions}>
               <span className={styles.replaceHint}>Reemplazará la obra actual.</span>
-              <button
-                type="button"
-                className={styles.confirm}
-                onClick={() => setConfirming(true)}
-                disabled={busy}
-              >
-                <Icon name="arrowLeft" size={15} style={{ transform: 'rotate(90deg)' }} />
+              <Button variant="primary" onClick={() => setConfirming(true)} disabled={busy}>
+                <Icon name="arrowLeft" size={15} className={styles.icoAbajo} />
                 Cargar al presupuesto
-              </button>
+              </Button>
             </div>
           </Bc3ResultSummary>
         )}
@@ -74,16 +66,13 @@ export function ImportarView({ compact }: { compact: boolean }) {
         onClose={() => setConfirming(false)}
         title="Reemplazar la obra actual"
         subtitle="Esta acción no se puede deshacer"
-        icon="alert"
         compact={compact}
         footer={
           <>
-            <button type="button" className={styles.cancel} onClick={() => setConfirming(false)}>
-              Cancelar
-            </button>
-            <button type="button" className={styles.danger} onClick={confirm}>
+            <Button onClick={() => setConfirming(false)}>Cancelar</Button>
+            <Button variant="primary" danger onClick={confirm}>
               Reemplazar y cargar
-            </button>
+            </Button>
           </>
         }
       >

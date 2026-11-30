@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Icon } from '../../components';
+import { Button } from '../../components';
 import { fmtNum } from '../../core/money';
 import { partidaCantidad } from '../../core/medicion';
 import { familiaDef, necesitaRevision } from '../../core/pcc/reglas';
@@ -77,9 +77,10 @@ export function ListaControl({ abrir, onAbrir }: { abrir: string | null; onAbrir
         <div className={styles.cardTitle}>Partidas</div>
         <div className={styles.btnRow}>
           {porConfirmar.length > 0 && (
-            <button
-              type="button"
-              className={`tcol ${styles.btnPrimary}`}
+            <Button
+              variant="primary"
+              size="sm"
+              icon="check"
               onClick={() => {
                 const n = confirmar(porConfirmar.map((x) => ({ chapterId: x.ch.id, partidaId: x.p.id })));
                 useToastStore
@@ -87,20 +88,20 @@ export function ListaControl({ abrir, onAbrir }: { abrir: string | null; onAbrir
                   .show(`${n} partida${n === 1 ? '' : 's'} confirmada${n === 1 ? '' : 's'}`, { label: 'Deshacer', run: () => undo() }, { rev: getDomainRevision() });
               }}
             >
-              <Icon name="check" size={14} /> Confirmar {porConfirmar.length === 1 ? 'la partida' : `las ${porConfirmar.length}`}
-            </button>
+              Confirmar {porConfirmar.length === 1 ? 'la partida' : `las ${porConfirmar.length}`}
+            </Button>
           )}
-          <button
-            type="button"
-            className={`tcol ${styles.btn}`}
+          <Button
+            size="sm"
+            icon="target"
             title="Aplica las reglas a las partidas sin asignar"
             onClick={() => {
               const n = proponer();
               useToastStore.getState().show(n ? `${n} partida${n === 1 ? '' : 's'} con propuesta nueva` : 'Ninguna partida sin asignar reconocida por las reglas');
             }}
           >
-            <Icon name="target" size={14} /> Proponer en las sin asignar
-          </button>
+            Proponer en las sin asignar
+          </Button>
         </div>
       </div>
       <div className={styles.filters} role="group" aria-label="Filtrar partidas">

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { EmptyAction, EmptyState, Icon } from '../../components';
+import { Button, EmptyState, Tabs } from '../../components';
 import { seleccionDeFichas } from '../../core/ess/seleccion';
 import { useObraStore, useToastStore } from '../../store';
 import { exportDocxEss } from '../exportar';
@@ -38,7 +38,6 @@ export function SeguridadView({
   compact: boolean;
   onGoPresupuesto: () => void;
 }) {
-  const obraName = useObraStore((s) => s.obra.denominacion);
   const hayPartidas = useObraStore((s) =>
     Object.values(s.partidas).some((ps) => (ps ?? []).length > 0),
   );
@@ -49,31 +48,39 @@ export function SeguridadView({
 
   if (!e || !r) {
     return (
-      <EmptyState
-        icon="hardhat"
-        title="Estudio de seguridad y salud"
-        text={
-          hayPartidas
-            ? 'Saca del presupuesto el estudio básico: las fichas de riesgos de lo que tiene la obra, propuestas por sus partidas, y la justificación del art. 4 con el PEC de la obra. Tú marcas, quitas y editas.'
-            : 'Las fichas salen de las partidas del presupuesto: importa un .bc3 o crea las partidas primero.'
-        }
-      >
-        {hayPartidas ? (
-          <EmptyAction
-            primary
-            onClick={() => {
-              iniciar();
-              useToastStore.getState().show('Estudio empezado: revisa las fichas propuestas');
-            }}
+      <div className={`fadeUp ${styles.view} ${compact ? styles.compact : ''}`}>
+        <div className={styles.page}>
+          <h1 className={`${styles.title} ${styles.titleVacio}`}>Estudio de seguridad y salud</h1>
+          <EmptyState
+            actions={
+              hayPartidas ? (
+                <Button
+                  variant="primary"
+                  onClick={() => {
+                    iniciar();
+                    useToastStore.getState().show('Estudio empezado: revisa las fichas propuestas');
+                  }}
+                >
+                  Empezar el estudio
+                </Button>
+              ) : (
+                <Button variant="primary" onClick={onGoPresupuesto}>
+                  Ir al presupuesto
+                </Button>
+              )
+            }
           >
-            <Icon name="hardhat" size={15} /> Empezar el estudio
-          </EmptyAction>
-        ) : (
-          <EmptyAction primary onClick={onGoPresupuesto}>
-            <Icon name="list" size={15} /> Ir al presupuesto
-          </EmptyAction>
-        )}
-      </EmptyState>
+            {hayPartidas ? (
+              <p>
+                El estudio básico con las fichas de riesgos de lo que tiene la obra, propuestas por sus partidas, y la
+                justificación del art. 4 con el PEC. Tú marcas, quitas y editas.
+              </p>
+            ) : (
+              <p>Las fichas de riesgos salen de las partidas del presupuesto, y esta obra aún no tiene ninguna.</p>
+            )}
+          </EmptyState>
+        </div>
+      </div>
     );
   }
 
@@ -81,12 +88,11 @@ export function SeguridadView({
     (f) => f.marcada,
   ).length;
   return (
-    <div className={`fadeUp dot-grid ${styles.view} ${compact ? styles.compact : ''}`}>
+    <div className={`fadeUp ${styles.view} ${compact ? styles.compact : ''}`}>
       <div className={styles.page}>
         <div className={styles.head}>
           <div>
-            <div className={`${styles.kicker}`}>Estudio de seguridad y salud</div>
-            <h1 className={styles.title}>{obraName}</h1>
+            <h1 className={styles.title}>Estudio de seguridad y salud</h1>
           </div>
           <div className={styles.totals}>
             <div
@@ -94,8 +100,7 @@ export function SeguridadView({
               title="Resultado de los cuatro supuestos del art. 4.1 del RD 1627/1997"
             >
               <span
-                className={`mono ${styles.totalVal}`}
-                style={r.art4.resultado === 'completo' ? { color: 'var(--state-fail)' } : undefined}
+                className={`mono ${styles.totalVal} ${r.art4.resultado === 'completo' ? styles.totalValFallo : ''}`}
               >
                 {r.art4.resultado === 'basico'
                   ? 'Básico'
@@ -115,9 +120,10 @@ export function SeguridadView({
               <span className={`mono ${styles.totalVal}`}>{nFichas}</span>
               <span className={styles.totalLbl}>fichas en el estudio</span>
             </div>
-            <button
-              type="button"
-              className={`tcol ${styles.btnPrimary}`}
+            <Button
+              variant="primary"
+              size="sm"
+              icon="download"
               disabled={r.art4.resultado === 'completo'}
               title={
                 r.art4.resultado === 'completo'
@@ -136,28 +142,23 @@ export function SeguridadView({
                 );
               }}
             >
-              <Icon name="download" size={14} /> Exportar Word
-            </button>
+              Exportar Word
+            </Button>
           </div>
         </div>
 
-        <div className={styles.tabs} role="tablist" aria-label="Partes del estudio">
-          {PESTANAS.map(([k, label]) => (
-            <button
-              key={k}
-              type="button"
-              role="tab"
-              aria-selected={pestana === k}
-              className={`tcol ${styles.tab} ${pestana === k ? styles.on : ''}`}
-              onClick={() => setPestana(k)}
-            >
-              {label}
-              {k === 'pendientes' && r.pendientes.length > 0 && (
-                <span className={`mono ${styles.tabCount}`}>{r.pendientes.length}</span>
-              )}
-            </button>
-          ))}
-        </div>
+        <Tabs
+          size="sm"
+          className={styles.tabs}
+          ariaLabel="Partes del estudio"
+          items={PESTANAS.map(([k, label]) => ({
+            id: k,
+            label,
+            count: k === 'pendientes' && r.pendientes.length > 0 ? r.pendientes.length : undefined,
+          }))}
+          value={pestana}
+          onChange={setPestana}
+        />
 
         {pestana === 'fichas' && <Fichas r={r} datos={e.datos} />}
         {pestana === 'datos' && <DatosSs e={e} />}

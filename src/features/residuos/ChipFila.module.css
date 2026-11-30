@@ -1,0 +1,36 @@
+/* Chips «RCD» y «PCC» de la fila del presupuesto (RcdChip, PccChip). Módulo
+   propio y pequeño: la fila los carga siempre; las vistas de los anejos y sus
+   estilos van aparte (lazy). */
+
+.chip {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
+  font-size: var(--fs-badge);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.small {
+  padding: 1px 5px;
+}
+
+/* Tono por estado */
+.warn {
+  background: color-mix(in srgb, var(--state-warn) 16%, transparent);
+  color: var(--state-warn);
+}
+.ok {
+  background: color-mix(in srgb, var(--state-ok) 16%, transparent);
+  color: var(--state-ok);
+}
+.neutral {
+  background: color-mix(in srgb, var(--state-neutral) 16%, transparent);
+  color: var(--text-secondary);
+}
+.mq {
+  background: color-mix(in srgb, var(--state-mq) 16%, transparent);
+  color: var(--state-mq);
+}

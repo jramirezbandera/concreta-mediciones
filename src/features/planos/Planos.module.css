@@ -19,10 +19,18 @@
   cursor: default;
 }
 
+/* La tinta de la capa y el papel del plano: colores FIJOS, no tokens de tema.
+   Se dibujan sobre la hoja blanca del PDF o del CAD, que no cambia con el tema
+   (el plano nunca se invierte); si siguieran el tema, en oscuro el halo blanco
+   saldría negro y la tinta perdería contraste sobre el papel. Se declaran en
+   `.panel`, antepasado de todo el visor (lienzo, lupa y capa). */
 .panel {
-  --capa-accent: #0284c7;
-  --capa-warn: #b45309;
-  --capa-peligro: #dc2626;
+  --papel: #fff; /* la hoja, la lupa, y el halo que separa la tinta de la línea negra */
+  --capa-accent: #0284c7; /* las formas medidas (sky-600) */
+  --capa-warn: #b45309; /* lo retocado (ámbar-700) */
+  --capa-peligro: #dc2626; /* el contorno que se cruza */
+  --tinta-zona: #2563eb; /* las zonas con nombre (blue-600) */
+  --tinta-iman: #f59e0b; /* la marca del imán y lo que se va a medir (ámbar-500) */
   height: 100%;
   display: flex;
   flex-direction: column;
@@ -123,31 +131,9 @@
   background: var(--accent-soft);
 }
 
-/* ---- menús y popovers (vocabulario del ⋮ y del InfoTip) ------------------------- */
-.menuWrap {
-  position: relative;
-  min-width: 0;
-}
-.menu,
-.popover {
-  position: absolute;
-  top: calc(100% + 4px);
-  left: 0;
-  z-index: 60;
-  min-width: 220px;
-  max-width: 360px;
-  max-height: 60vh;
-  overflow: auto;
-  padding: var(--sp-4);
-  background: var(--bg-surface);
-  border: 1px solid var(--border-main);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-float);
-}
-.menuDer {
-  left: auto;
-  right: 0;
-}
+/* ---- popover propio que queda (fila de partida en «Añadir también») --------------- */
+/* Los menús de la cabecera (plano, página, ⋯) y los paneles de capas y zonas son
+   las primitivas `Menu` y `Popover` (auditoría de UI, fase 6). */
 .menuItem {
   display: flex;
   align-items: center;
@@ -162,20 +148,6 @@
 }
 .menuItem:hover:not(:disabled) {
   background: var(--bg-elevated);
-}
-.menuItem:disabled {
-  color: var(--text-disabled);
-}
-.menuItemOn {
-  background: var(--accent-soft);
-}
-.menuMeta {
-  margin-left: auto;
-  font-size: var(--fs-caption);
-  color: var(--text-secondary);
-}
-.menuPeligro {
-  color: var(--state-danger);
 }
 
 /* ---- visor ------------------------------------------------------------------- */
@@ -291,10 +263,6 @@
   flex: 1;
 }
 /* [C1] Las capas de un dibujo CAD: el botón (con las que hay ocultas) y su lista. */
-.capasWrap {
-  position: relative;
-  display: inline-flex;
-}
 .toolAncha {
   width: auto;
   min-width: 32px;
@@ -308,25 +276,18 @@
   font-size: var(--fs-caption);
   font-variant-numeric: tabular-nums;
 }
+/* El contenido de los paneles de capas y de zonas; el marco lo pone `Popover`. */
 .capasPop {
-  position: absolute;
-  top: calc(100% + 4px);
-  right: 0;
-  z-index: 40;
   width: min(300px, calc(100vw - 32px));
   display: flex;
   flex-direction: column;
   gap: var(--sp-6);
   padding: var(--sp-10);
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--border-main);
-  background: var(--bg-surface);
-  box-shadow: var(--shadow-float);
   font-size: var(--fs-table);
   color: var(--text-primary);
 }
 .capasFiltro {
-  height: 30px;
+  height: var(--control-sm);
   padding: 0 var(--sp-8);
   border-radius: var(--radius-md);
   border: 1px solid var(--border-main);
@@ -338,18 +299,6 @@
   display: flex;
   align-items: center;
   gap: var(--sp-6);
-}
-.capasBtn {
-  height: 26px;
-  padding: 0 var(--sp-8);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-main);
-  background: var(--bg-surface);
-  color: var(--text-primary);
-  font-size: var(--fs-table);
-}
-.capasBtn:hover {
-  background: var(--bg-elevated);
 }
 .capasCuenta {
   margin-left: auto;
@@ -380,6 +329,13 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* El nombre editable de una zona ocupa el resto de la fila, tanto el texto como
+   su editor: `EditableText` pasa `className` solo al texto, no a la `textarea`. */
+.capasFila > [role='textbox'],
+.capasFila > textarea {
+  flex: 1;
+  min-width: 0;
+}
 .capasN {
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
@@ -403,34 +359,18 @@
   margin: 0;
   color: var(--state-warn);
 }
-.zonaQuitar {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  border: 0;
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--text-secondary);
-  cursor: pointer;
-}
-.zonaQuitar:hover {
-  background: var(--bg-elevated);
-  color: var(--state-warn);
-}
 .zonaNombrada rect {
   fill: none;
-  stroke: #2563eb;
+  stroke: var(--tinta-zona);
   stroke-width: 1.5;
   stroke-dasharray: 10 5;
 }
 .zonaNombrada text {
-  fill: #2563eb;
+  fill: var(--tinta-zona);
   font-size: 12px;
   font-weight: 600;
   paint-order: stroke;
-  stroke: #fff;
+  stroke: var(--papel);
   stroke-width: 3px;
   pointer-events: none;
 }
@@ -461,7 +401,7 @@
 }
 .pagina {
   position: absolute;
-  background: #fff;
+  background: var(--papel);
   /* El filo de la hoja: en claro, blanco sobre casi blanco no se distinguía. */
   box-shadow: 0 0 0 1px var(--border-main), var(--shadow-panel);
   image-rendering: auto;
@@ -475,7 +415,7 @@
 }
 .halo {
   fill: none;
-  stroke: #fff;
+  stroke: var(--papel);
   stroke-width: 4;
   stroke-linejoin: round;
   stroke-linecap: round;
@@ -501,7 +441,7 @@
 }
 .puntoRecuento {
   fill: var(--capa-accent);
-  stroke: #fff;
+  stroke: var(--papel);
   stroke-width: 1.5;
 }
 /* [C1] Lo que midió el agente sobre un dibujo CAD: no se edita, solo se ve. */
@@ -574,7 +514,7 @@
   stroke-width: 1.5;
 }
 .dibujo rect {
-  fill: #fff;
+  fill: var(--papel);
   stroke: var(--capa-accent);
   stroke-width: 1.5;
 }
@@ -599,7 +539,7 @@
   fill: none;
 }
 .cotaPunto {
-  fill: #fff;
+  fill: var(--papel);
   stroke: var(--capa-accent);
   stroke-width: 2;
 }
@@ -613,7 +553,7 @@
   stroke: var(--capa-accent);
   stroke-width: 2;
   paint-order: stroke;
-  filter: drop-shadow(0 0 1px #fff);
+  filter: drop-shadow(0 0 1px var(--papel));
 }
 .ancla {
   position: absolute;
@@ -627,7 +567,7 @@
   border: 1px solid var(--border-main);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-float);
-  background: #fff;
+  background: var(--papel);
   pointer-events: none;
   z-index: 4;
 }
@@ -642,6 +582,9 @@
 }
 .lupaAbajo {
   bottom: var(--sp-8);
+}
+.lupaOculta {
+  display: none;
 }
 .estadoLienzo {
   position: absolute;
@@ -722,40 +665,16 @@
 .btnControl:hover {
   background: var(--bg-elevated);
 }
-
-/* ---- botones ----------------------------------------------------------------- */
-.btn {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-6);
-  height: var(--control-sm);
-  padding: 0 var(--sp-10);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-main);
-  background: var(--bg-surface);
-  color: var(--text-primary);
-  font-size: var(--fs-table);
-  font-weight: 500;
-  white-space: nowrap;
-}
-.btn:hover:not(:disabled) {
-  background: var(--bg-elevated);
-}
-.btn:disabled {
-  opacity: 0.5;
-}
-.btnPrimario,
-.btnControl.btnPrimario {
+/* «Terminar»: la acción principal de la barra. Los demás botones del visor
+   son la primitiva `Button`; estos no, porque la barra flotante pide 44 px
+   con cualquier puntero (se dibuja con el dedo o con el ratón). */
+.btnControlPrimario {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--on-accent);
 }
-.btnPrimario:hover:not(:disabled) {
+.btnControlPrimario:hover {
   background: var(--accent-hover);
-}
-.btnPeligro {
-  color: var(--state-danger);
-  border-color: color-mix(in srgb, var(--state-danger) 40%, var(--border-main));
 }
 
 /* ---- franja inferior ----------------------------------------------------------- */
@@ -788,11 +707,8 @@
   color: var(--text-secondary);
   white-space: nowrap;
 }
-.selectorWrap {
-  position: relative;
-  min-width: 0;
-}
 .selector {
+  flex: 0 1 auto;
   display: inline-flex;
   align-items: center;
   gap: var(--sp-6);
@@ -821,9 +737,6 @@
 .selector > span {
   white-space: nowrap;
 }
-.selectorWrap {
-  flex: 0 1 auto;
-}
 @media (max-width: 759px) {
   .selectorRot,
   .selectorForma,
@@ -838,11 +751,12 @@
 .selectorVacio {
   color: var(--text-secondary);
 }
-.popover {
-  top: auto;
-  bottom: calc(100% + 4px);
+/* «Midiendo en ▾»: el contenido; el marco y el sitio (encima si abajo no cabe)
+   los pone `Popover`. */
+.selectorPop {
   width: 420px;
-  max-width: 80vw;
+  max-width: calc(100vw - 32px);
+  padding: var(--sp-6);
 }
 .buscador {
   display: flex;
@@ -1106,14 +1020,31 @@
   flex-direction: column;
   gap: var(--sp-8);
 }
+/* Un fichero arrastrado encima: se marca la lista entera, que es donde se suelta. */
+.listaEncima {
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.listaVacia {
+  padding: var(--sp-8) var(--sp-4);
+}
+.listaOtro {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-8);
+  padding: var(--sp-4) 0;
+}
+/* La lista de planos: filas separadas por un filete, sin caja por plano. */
 .fichaPlano {
   display: flex;
   align-items: flex-start;
   gap: var(--sp-10);
   width: 100%;
-  padding: var(--sp-10) var(--sp-12);
-  border: 1px solid var(--border-main);
-  border-radius: var(--radius-lg);
+  padding: var(--sp-10) var(--sp-8);
+  border: 0;
+  border-bottom: 1px solid var(--border-sub);
+  border-radius: 0;
   text-align: left;
   color: var(--text-primary);
 }
@@ -1137,27 +1068,6 @@
 .fichaPaginas {
   font-size: var(--fs-caption);
   color: var(--text-secondary);
-}
-.soltar {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--sp-8);
-  padding: var(--sp-24) var(--sp-16);
-  border: 1.5px dashed var(--border-main);
-  border-radius: 12px;
-  color: var(--text-secondary);
-  text-align: center;
-}
-.soltarEncima {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-}
-.soltarTitulo {
-  margin: 0;
-  color: var(--text-primary);
-  font-weight: 600;
-  font-size: var(--fs-title);
 }
 .espacio {
   margin: 0;
@@ -1191,14 +1101,15 @@
   gap: var(--sp-8);
 }
 
-/* «?» a la ayuda */
+/* «?» a la ayuda. El borde gana al reinicio `:where(.panel) button` sin más:
+   allí el `:where` deja la especificidad en la del elemento. */
 .ayuda {
   display: inline-grid;
   place-items: center;
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  border: 1px solid var(--border-main) !important;
+  border: 1px solid var(--border-main);
   color: var(--text-secondary);
   font-size: var(--fs-caption);
   font-weight: 600;
@@ -1206,7 +1117,7 @@
 }
 .ayuda:hover {
   color: var(--accent);
-  border-color: var(--accent) !important;
+  border-color: var(--accent);
 }
 
 .srOnly {
@@ -1385,10 +1296,10 @@ button.chip {
 .iman path,
 .iman circle {
   fill: none;
-  stroke: #f59e0b;
+  stroke: var(--tinta-iman);
   stroke-width: 2;
   stroke-linejoin: round;
-  filter: drop-shadow(0 0 1px #fff);
+  filter: drop-shadow(0 0 1px var(--papel));
 }
 .zona {
   fill: color-mix(in srgb, var(--capa-accent) 6%, transparent);
@@ -1398,12 +1309,12 @@ button.chip {
 }
 /* Lo que se va a medir, antes de añadirlo. */
 .marcaPrevia .marcaTrazo {
-  stroke: #f59e0b;
+  stroke: var(--tinta-iman);
   opacity: 0.85;
 }
 .marcaPrevia .marcaPunto {
-  stroke: #f59e0b;
-  fill: color-mix(in srgb, #f59e0b 30%, transparent);
+  stroke: var(--tinta-iman);
+  fill: color-mix(in srgb, var(--tinta-iman) 30%, transparent);
 }
 .iguales {
   display: flex;
@@ -1481,31 +1392,24 @@ button.chip {
   padding: 0 var(--sp-4) 0 var(--sp-12);
   font-size: var(--fs-table);
 }
+/* El filtro de la lista: la primitiva Segmented, a todo el ancho del panel. */
 .qmFiltros {
   flex-shrink: 0;
-  display: flex;
-  gap: var(--sp-4);
   padding: 0 var(--sp-8) var(--sp-6);
 }
-.qmPestana {
-  flex: 1;
-  height: 26px;
-  padding: 0 var(--sp-6);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-sub);
-  color: var(--text-secondary);
-  font-size: var(--fs-caption);
-  white-space: nowrap;
+.qmFiltros > [role='radiogroup'] {
+  display: flex;
 }
-.qmPestana:hover {
-  background: var(--bg-elevated);
+/* El panel baja a 240 px: los tres segmentos con su cuenta caben con menos relleno. */
+.qmFiltros > [role='radiogroup'] > button {
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: var(--sp-4);
+  padding: 0 var(--sp-4);
 }
-.qmPestanaOn {
-  color: var(--accent);
-  border-color: var(--accent);
-  background: var(--accent-soft);
-}
-.qmRevisar {
+/* Un `Button` que parte su texto en dos líneas si no cabe: `button.` para
+   ganar a la altura fija y al relleno de `sm` sea cual sea el orden de las hojas. */
+button.qmRevisar {
   flex-shrink: 0;
   margin: var(--sp-6) var(--sp-8) 0;
   justify-content: center;
@@ -1649,7 +1553,7 @@ button.qmPorRevisar {
   color: var(--text-secondary);
   font-size: var(--fs-caption);
 }
-.qmPlanResumen .btn {
+.qmPlanResumen > button {
   justify-content: center;
   white-space: normal;
   height: auto;

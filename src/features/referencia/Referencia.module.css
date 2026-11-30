@@ -48,15 +48,12 @@
   font-family: inherit;
   text-align: left;
 }
+/* Solo el icono, sin cuadro (auditoría de UI, 8.2). */
 .srcIcon {
   display: grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: var(--radius-md);
   flex-shrink: 0;
-  background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--text-secondary);
 }
 .srcText {
   flex: 1;
@@ -143,7 +140,7 @@
 .chapCode {
   font-size: var(--fs-caption);
   font-weight: 600;
-  color: var(--accent);
+  color: var(--text-secondary);
   flex-shrink: 0;
 }
 .chapTitle {
@@ -160,6 +157,8 @@
   color: var(--text-disabled);
   flex-shrink: 0;
 }
+/* Copiar: un botón neutro por fila, no un cuadro azul repetido en cada una
+   (el azul es para lo elegido y la acción principal). */
 .chapCopy,
 .partCopy {
   display: grid;
@@ -168,8 +167,8 @@
   border-radius: var(--radius-md);
   cursor: pointer;
   border: 0;
-  background: var(--bg-elevated);
-  color: var(--accent);
+  background: transparent;
+  color: var(--text-secondary);
 }
 .chapCopy {
   width: 24px;
@@ -177,7 +176,8 @@
 }
 .chapCopy:hover,
 .partCopy:hover {
-  background: var(--accent-soft);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
 }
 
 .partList {
@@ -514,42 +514,9 @@
   text-align: center;
 }
 
-/* Estado vacío del panel (sin fuentes): mensaje + CTA para añadir referencia. */
+/* Estado vacío del panel (sin fuentes): en línea, donde irá la lista. */
 .empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: var(--sp-12);
-  padding: 34px 22px;
-  color: var(--text-secondary);
-}
-.emptyIcon {
-  color: var(--text-disabled);
-}
-.emptyText {
-  margin: 0;
-  font-size: var(--fs-table);
-  line-height: 1.55;
-  max-width: 260px;
-}
-.emptyCta {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  height: 36px;
-  padding: 0 14px;
-  border-radius: var(--radius-lg);
-  border: 0;
-  cursor: pointer;
-  font-family: inherit;
-  font-size: var(--fs-table);
-  font-weight: 600;
-  color: var(--on-accent);
-  background: var(--accent);
-}
-.emptyCta:hover {
-  filter: brightness(1.05);
+  padding: var(--sp-16);
 }
 /* Solo gira si el usuario no pidió reducir movimiento (DESIGN.md §interacción). */
 @media (prefers-reduced-motion: no-preference) {
@@ -561,4 +528,11 @@
   to {
     transform: rotate(360deg);
   }
+}
+.icoTenue {
+  color: var(--text-disabled);
+  flex-shrink: 0;
+}
+.fijo {
+  flex-shrink: 0;
 }

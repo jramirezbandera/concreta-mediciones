@@ -28,25 +28,25 @@ export function PrintLiquidacion({ data }: { data: Liquidacion }) {
           <table className="pd-table">
             <thead>
               <tr>
-                <th style={{ width: 52 }}>Nº · Código</th>
+                <th className="pd-w52">Nº · Código</th>
                 <th>Descripción</th>
-                <th style={{ width: 28 }}>Ud.</th>
-                <th className="pd-num" style={{ width: 52 }}>
+                <th className="pd-w28">Ud.</th>
+                <th className="pd-num pd-w52">
                   Presup.
                 </th>
-                <th className="pd-num" style={{ width: 64 }}>
+                <th className="pd-num pd-w64">
                   Importe
                 </th>
-                <th className="pd-num" style={{ width: 52 }}>
+                <th className="pd-num pd-w52">
                   Ejecutada
                 </th>
-                <th className="pd-num" style={{ width: 64 }}>
+                <th className="pd-num pd-w64">
                   Importe
                 </th>
-                <th className="pd-num" style={{ width: 64 }}>
+                <th className="pd-num pd-w64">
                   Diferencia
                 </th>
-                <th className="pd-num" style={{ width: 40 }}>
+                <th className="pd-num pd-w40">
                   %
                 </th>
               </tr>
@@ -102,13 +102,13 @@ export function PrintLiquidacion({ data }: { data: Liquidacion }) {
         <thead>
           <tr>
             <th>Resumen</th>
-            <th className="pd-num" style={{ width: 96 }}>
+            <th className="pd-num pd-w96">
               Presupuestado
             </th>
-            <th className="pd-num" style={{ width: 96 }}>
+            <th className="pd-num pd-w96">
               Ejecutado
             </th>
-            <th className="pd-num" style={{ width: 96 }}>
+            <th className="pd-num pd-w96">
               Diferencia
             </th>
           </tr>

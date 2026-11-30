@@ -14,9 +14,14 @@
 }
 /* Estado vacío: la raíz en columna flex para que el EmptyState (flex:1) llene
    la altura (si no, el dot-grid mide su contenido y parece recortado). */
-.viewFill {
-  display: flex;
-  flex-direction: column;
+/* Obra sin partidas: el estado vacío en línea, donde irá la tabla. */
+.emptyInline {
+  padding: var(--sp-24);
+}
+@media (max-width: 759px) {
+  .emptyInline {
+    padding: var(--sp-16) var(--gutter-compact);
+  }
 }
 
 /* ---------- cabecera (selector + periodo + líquido + toggle) -------------- */
@@ -48,6 +53,9 @@
   gap: var(--sp-6);
   font-size: var(--fs-body);
   color: var(--text-secondary);
+}
+.periodIcon {
+  color: var(--text-disabled);
 }
 .liqLabel {
   font-size: var(--fs-table);
@@ -142,6 +150,12 @@
   font-weight: 600;
   color: var(--text-primary);
 }
+.selIcon {
+  color: var(--text-secondary);
+}
+.selChevron {
+  color: var(--text-disabled);
+}
 
 /* ---------- banda de capítulo + tabla ------------------------------------ */
 .chapBand {
@@ -219,6 +233,28 @@
 }
 .thRight {
   text-align: right;
+}
+.thLeft {
+  text-align: left;
+}
+/* Anchos fijos de la cabecera ancha (alinean con las celdas del cuerpo). Con
+   `.thRight` delante, el relleno gana al de `.ctable th` (tokens.css). */
+.thRight.thOfertada {
+  width: 92px;
+}
+.thRight.thExec {
+  width: 96px;
+}
+.thRight.thPct {
+  width: 150px;
+  padding-right: var(--sp-12);
+}
+.thRight.thPrecio {
+  width: 84px;
+}
+.thRight.thAbono {
+  width: 116px;
+  padding-right: var(--sp-20);
 }
 .cell {
   padding: var(--sp-10) var(--sp-8);
@@ -308,6 +344,13 @@
   letter-spacing: 0.03em;
   background: color-mix(in srgb, var(--state-warn) 13%, transparent);
   color: var(--state-warn);
+}
+.pcDot {
+  background: var(--state-warn);
+}
+/* Título editable de un contradictorio (fila y tarjeta). */
+.pcTitle {
+  font-size: var(--fs-body);
 }
 .extraAbono {
   display: inline-flex;
@@ -549,7 +592,8 @@
   border: 1.5px solid var(--border-main);
   border-radius: var(--radius-sm);
   background: var(--bg-surface);
-  color: #fff;
+  /* La marca solo se pinta marcada (`.on`): tinte verde, no relleno de acento. */
+  color: var(--state-ok);
   cursor: pointer;
   transition: background 0.12s ease, border-color 0.12s ease;
 }
@@ -851,6 +895,12 @@
   border-radius: 2px;
   flex-shrink: 0;
 }
+.sumDot.sumDotOff {
+  background: var(--text-disabled);
+}
+.sumDot.sumDotWarn {
+  background: var(--state-warn);
+}
 .sumVal {
   font-size: var(--fs-table);
   font-weight: 500;
@@ -891,6 +941,17 @@
 .globalBarFill.over {
   background: var(--state-warn);
 }
+.globalBarPct {
+  font-size: var(--fs-table);
+  font-weight: 600;
+  color: var(--accent);
+}
+.globalBarPct.full {
+  color: var(--state-ok);
+}
+.globalBarPct.over {
+  color: var(--state-warn);
+}
 .retInput {
   display: inline-flex;
   align-items: center;
@@ -902,6 +963,10 @@
 }
 .retInputBox {
   width: 40px;
+}
+.retInputPct {
+  font-size: var(--fs-caption);
+  color: var(--text-disabled);
 }
 
 /* ---- Ajustes configurables del resumen (pago adelantado, correcciones…) ---- */
@@ -1059,6 +1124,9 @@
 }
 .ajusteAdd:hover {
   color: color-mix(in srgb, var(--accent) 80%, var(--text-primary));
+}
+.ajusteAddChevron {
+  color: var(--text-disabled);
 }
 
 .retAcum {
@@ -1549,6 +1617,10 @@ button.cFilaPos {
   padding: 0;
   min-width: 0;
 }
+/* Ámbito del grid de edición (Tab/Enter) en las tablas: sin caja propia. */
+.editScope {
+  display: contents;
+}
 .estado {
   display: inline-flex;
   align-items: center;
@@ -1583,4 +1655,15 @@ button.cFilaPos {
   border-color: transparent;
   box-shadow: none;
   cursor: default;
+}
+
+/* ---- textos editables: tipografía del texto y de su editor (`textClassName`) ---- */
+.periodEdit {
+  font-size: var(--fs-body);
+  font-weight: 500;
+  color: var(--text-primary);
+}
+.ajusteEdit {
+  width: 100%;
+  font-size: var(--fs-table);
 }

@@ -40,7 +40,6 @@ export function MassComplete({
         onClose={() => setOpen(false)}
         title={`Completar ${scopeName}`}
         subtitle="Se marca al 100% a origen. No reduce cantidades ya tecleadas por encima."
-        icon="clipboardCheck"
         compact={compact}
         footer={
           <>

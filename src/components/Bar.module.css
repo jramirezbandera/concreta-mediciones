@@ -1,0 +1,20 @@
+/* Barra de proporción (peso de partida, % del PEM). El alto y el
+   desplazamiento del relleno van en línea: dependen del dato. */
+.track {
+  width: 100%;
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  background: var(--border-main);
+}
+/* Relleno a ancho completo DESPLAZADO (translateX, no width): anima sin
+   recalcular la maquetación y conserva el extremo redondeado. */
+.fill {
+  height: 100%;
+  width: 100%;
+  border-radius: var(--radius-pill);
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  background: var(--text-disabled);
+}
+.fill.active {
+  background: var(--accent);
+}

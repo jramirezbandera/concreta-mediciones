@@ -340,7 +340,7 @@ export function DetailPanel({
                 ref={addRef}
                 type="button"
                 title={touch ? undefined : 'Añadir línea (Ctrl+Enter, o Tab/Enter al final de la última)'}
-                className={`tcol add-partida ${styles.medAddBtn}`}
+                className={`tcol ${styles.medAddBtn}`}
                 onClick={() => addMedLine(chapterId, p.id)}
               >
                 <Icon name="plus" size={14} /> Añadir línea{compact ? '' : ' de medición'}
@@ -369,7 +369,7 @@ export function DetailPanel({
             value={p.desc}
             ariaLabel="Descripción de la partida"
             placeholder="Escribe la descripción detallada de la partida (sistema constructivo, materiales, normativa, criterios de medición y abono…)"
-            style={{ fontSize: 14, lineHeight: 1.7, color: 'var(--text-secondary)', display: 'block', maxWidth: 820 }}
+            textClassName={styles.descEdit}
             onCommit={(v) => editPartidaField(chapterId, p.id, 'desc', v)}
           />
         </div>
@@ -384,7 +384,7 @@ export function DetailPanel({
 
       {tab === 'residuos' && conEstudio && (
         <div className={styles.descBox}>
-          <Suspense fallback={<div style={{ color: 'var(--text-disabled)' }}>Cargando…</div>}>
+          <Suspense fallback={<div className={styles.descLoading}>Cargando…</div>}>
             <EditorResiduo chapterId={chapterId} p={p} />
           </Suspense>
         </div>
@@ -392,7 +392,7 @@ export function DetailPanel({
 
       {tab === 'calidad' && conPlan && (
         <div className={styles.descBox}>
-          <Suspense fallback={<div style={{ color: 'var(--text-disabled)' }}>Cargando…</div>}>
+          <Suspense fallback={<div className={styles.descLoading}>Cargando…</div>}>
             <EditorControl chapterId={chapterId} p={p} />
           </Suspense>
         </div>

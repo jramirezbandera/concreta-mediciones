@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Icon } from '../../components/Icon';
+import { Button } from '../../components/Button';
 import type { Agente } from '../../core/types';
 import { useObraStore } from '../../store';
 import styles from './ObraModal.module.css';
@@ -44,6 +44,7 @@ export function DireccionFacultativaEditor({ compact }: { compact?: boolean }) {
             <input
               className={styles.input}
               value={a.nombre}
+              autoComplete="name"
               onChange={(e) => edit(a.id, 'nombre', e.target.value)}
               aria-label="Nombre del agente"
             />
@@ -53,19 +54,20 @@ export function DireccionFacultativaEditor({ compact }: { compact?: boolean }) {
             <input
               className={styles.input}
               value={a.colegiado ?? ''}
+              autoComplete="off"
+              spellCheck={false}
               onChange={(e) => edit(a.id, 'colegiado', e.target.value)}
               aria-label="Número de colegiado"
             />
           </label>
-          <button
-            type="button"
-            className={`t150 tap-target ${styles.dfDel}`}
+          <Button
+            variant="text"
+            icon="trash"
+            className={styles.dfDel}
             onClick={() => del(a.id)}
             aria-label="Eliminar agente"
             title="Eliminar agente"
-          >
-            <Icon name="trash" size={15} />
-          </button>
+          />
         </div>
       ))}
       <datalist id="df-roles">
@@ -73,9 +75,9 @@ export function DireccionFacultativaEditor({ compact }: { compact?: boolean }) {
           <option key={r} value={r} />
         ))}
       </datalist>
-      <button type="button" className={`t150 ${styles.dfAdd}`} onClick={add}>
-        <Icon name="plus" size={14} /> Añadir agente
-      </button>
+      <Button variant="text" icon="plus" className={styles.dfAdd} onClick={add}>
+        Añadir agente
+      </Button>
     </div>
   );
 }

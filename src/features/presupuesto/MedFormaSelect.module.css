@@ -25,3 +25,7 @@
   white-space: nowrap;
 }
 
+.chevron {
+  color: var(--text-disabled);
+  flex-shrink: 0;
+}

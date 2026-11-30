@@ -31,18 +31,18 @@ export function PrintPresupuesto({ data, sinPrecios = false }: { data: Presupues
           <table className="pd-table">
             <thead>
               <tr>
-                <th style={{ width: 52 }}>Nº · Código</th>
+                <th className="pd-w52">Nº · Código</th>
                 <th>Descripción y mediciones</th>
-                <th style={{ width: 30 }}>Ud.</th>
-                <th className="pd-num" style={{ width: 60 }}>
+                <th className="pd-w30">Ud.</th>
+                <th className="pd-num pd-w60">
                   Cantidad
                 </th>
                 {!sinPrecios && (
                   <>
-                    <th className="pd-num" style={{ width: 60 }}>
+                    <th className="pd-num pd-w60">
                       Precio
                     </th>
-                    <th className="pd-num" style={{ width: 70 }}>
+                    <th className="pd-num pd-w70">
                       Importe
                     </th>
                   </>

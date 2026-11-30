@@ -41,16 +41,6 @@
   padding: 15px 18px;
   border-bottom: 1px solid var(--border-main);
 }
-.iconChip {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-  background: var(--accent-soft);
-  color: var(--accent);
-  flex-shrink: 0;
-}
 .heFill {
   flex: 1;
   min-width: 0;

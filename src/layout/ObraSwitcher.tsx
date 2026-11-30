@@ -174,11 +174,11 @@ export function ObraSwitcher() {
             title="Cambiar de obra"
             className={`tcol tap-target ${styles.trigger}`}
           >
-            <Icon name="folder" size={14} style={{ flexShrink: 0, opacity: 0.7 }} />
+            <Icon name="folder" size={14} className={styles.icoObra} />
             <span className={styles.triggerName} data-obra-nombre="">
               {activeName}
             </span>
-            <Icon name="chevronDown" size={14} style={{ color: 'var(--text-disabled)', flexShrink: 0 }} />
+            <Icon name="chevronDown" size={14} className={styles.chev} />
           </button>
         )}
       />
@@ -189,7 +189,6 @@ export function ObraSwitcher() {
           open
           onClose={() => setConfirmId(null)}
           compact={bp.isMobile}
-          icon="trash"
           title="¿Borrar la obra?"
           subtitle={porBorrar.name}
           footer={
@@ -222,7 +221,6 @@ export function ObraSwitcher() {
           open
           onClose={() => setEligiendo(null)}
           compact={bp.isMobile}
-          icon="folder"
           title="¿Qué obra abres?"
           subtitle={`La carpeta ${eligiendo.dir.name} tiene ${eligiendo.ficheros.length} obras`}
         >
@@ -245,7 +243,6 @@ export function ObraSwitcher() {
           onClose={() => setNaming(false)}
           closeOnOverlay={false}
           compact={bp.isMobile}
-          icon="folder"
           title="Nueva obra"
           subtitle="Ponle un nombre para identificarla en el selector"
           footer={

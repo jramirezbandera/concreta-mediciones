@@ -35,3 +35,7 @@
   border-color: var(--accent);
   box-shadow: var(--ring-accent);
 }
+.chev {
+  color: var(--text-disabled);
+  flex-shrink: 0;
+}

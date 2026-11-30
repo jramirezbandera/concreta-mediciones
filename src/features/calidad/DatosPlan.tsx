@@ -213,7 +213,7 @@ export function DatosPlan({ r, datos }: { r: PlanCalidad; datos: PlanCalidadDato
             return (
               <div key={b.familia} className={c.bloque}>
                 <div className={c.bloqueTitle}>{b.nombre}</div>
-                <div className={styles.compGrid} style={{ marginTop: 6 }}>
+                <div className={`${styles.compGrid} ${styles.mt6}`}>
                   {campos.map((k) => (
                     <label key={k} className={styles.field}>
                       {CAMPO[k][0]}

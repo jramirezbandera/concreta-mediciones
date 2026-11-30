@@ -1,98 +1,104 @@
-/* Modal Exportar (F7.1) — chooser de listado + formato, port del prototipo. */
+/* Modal Exportar: matriz listado × formato (auditoría de UI, fase 6). Se elige
+   el listado en la lista y el formato en el pie; una sola acción. */
 
-.row {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-12);
-  padding: var(--sp-10);
-  border-radius: var(--radius-lg);
-  border-bottom: 1px solid var(--border-sub);
-}
-.row:last-child {
-  border-bottom: 0;
-}
-.rowIcon {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 8px;
-  flex-shrink: 0;
-  background: var(--bg-elevated);
-  color: var(--text-secondary);
-}
-.rowIcon.accent {
-  background: var(--accent-soft);
-  color: var(--accent);
-}
-.rowBody {
-  flex: 1;
+.grupo {
+  margin: 0;
+  padding: 0;
+  border: 0;
   min-width: 0;
 }
-.rowTitle {
+.grupo + .grupo {
+  margin-top: var(--sp-16);
+}
+.legend {
+  padding: 0 var(--sp-8) var(--sp-6);
+}
+
+/* Una fila por listado: filete entre filas, sin caja por fila. */
+.fila {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-10);
+  padding: var(--sp-8);
+  border-bottom: 1px solid var(--border-sub);
+  cursor: pointer;
+}
+.fila:last-child {
+  border-bottom: 0;
+}
+.fila:hover {
+  background: var(--bg-elevated);
+}
+.filaOn,
+.filaOn:hover {
+  background: var(--accent-soft);
+}
+.radio {
+  flex-shrink: 0;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.filaTexto {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.filaTitulo {
   font-size: var(--fs-body);
   font-weight: 500;
   color: var(--text-primary);
 }
-.rowSub {
+.filaSub {
   font-size: var(--fs-table);
   color: var(--text-secondary);
-  overflow: hidden;
-  text-overflow: ellipsis;
+}
+.filaFormatos {
+  flex-shrink: 0;
+  font-size: var(--fs-caption);
+  color: var(--text-disabled);
   white-space: nowrap;
 }
-.chips {
+
+/* Pie: formato a la izquierda (con lo que hace), la acción a la derecha. */
+.pie {
+  flex: 1;
   display: flex;
-  gap: 5px;
-  flex-shrink: 0;
-}
-.chip {
-  display: inline-flex;
   align-items: center;
-  height: 26px;
-  padding: 0 9px;
-  border-radius: var(--radius-md);
-  cursor: pointer;
-  font-family: inherit;
-  border: 1px solid var(--border-main);
-  background: transparent;
-  font-size: var(--fs-caption);
-  font-weight: 600;
-  color: var(--text-secondary);
+  justify-content: space-between;
+  gap: var(--sp-12);
+  min-width: 0;
 }
-.chip:hover {
-  border-color: var(--chip);
-  color: var(--chip);
-  background: color-mix(in srgb, var(--chip) 10%, transparent);
+.pieFormato {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-10);
+  min-width: 0;
 }
-.secHead {
-  padding: var(--sp-12) var(--sp-10) var(--sp-6);
-}
-.foot {
+.queHace {
   font-size: var(--fs-table);
   color: var(--text-secondary);
+  line-height: 1.4;
 }
 
-/* Teléfono: tres formatos junto al texto no caben (descripción recortada a ~20
-   caracteres, título en dos líneas). Los formatos bajan a su propia línea,
-   alineados con el texto, con altura táctil; la descripción se lee entera. */
+/* Teléfono: el formato y la acción, uno debajo del otro y a todo el ancho. */
 @media (max-width: 759px) {
-  .row {
-    flex-wrap: wrap;
-    row-gap: var(--sp-8);
+  .filaFormatos {
+    display: none;
   }
-  .rowBody {
-    flex-basis: calc(100% - 34px - var(--sp-12));
+  .pie {
+    flex-direction: column;
+    align-items: stretch;
   }
-  .rowSub {
-    white-space: normal;
-  }
-  .chips {
-    margin-left: calc(34px + var(--sp-12));
+  .pieFormato {
+    flex-direction: column;
+    align-items: stretch;
     gap: var(--sp-6);
   }
-  .chip {
-    height: var(--control-md);
-    padding: 0 var(--sp-12);
+  .pieFormato > [role='radiogroup'] {
+    display: flex;
+  }
+  .pieFormato > [role='radiogroup'] > button {
+    flex: 1;
   }
 }

@@ -89,3 +89,15 @@
 .totalesHoja {
   padding: var(--sp-4) var(--sp-16) var(--sp-16);
 }
+
+/* Sin barra lateral (vistas que no van por capítulos): el panel en
+   superposición y los avisos no le dejan hueco. */
+.sinLateral {
+  --sidebar-w: 0px;
+}
+
+/* Reserva de las vistas que se cargan aparte. */
+.cargando {
+  padding: var(--sp-24);
+  color: var(--text-disabled);
+}

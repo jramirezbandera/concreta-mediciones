@@ -62,7 +62,6 @@ export function TrabajarConClaude({ onClose, compact }: { onClose: () => void; c
       open
       onClose={onClose}
       compact={compact}
-      icon="assistant"
       title="Trabajar con Claude"
       subtitle="Que Claude monte y revise el presupuesto de esta obra mientras lo ves aquí"
     >

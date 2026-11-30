@@ -1,0 +1,21 @@
+/* Color del distintivo de tipo de recurso. La forma es la clase global
+   `.badge` de tokens.css (la comparte con `.badge .dot`). */
+.tinta {
+  background: color-mix(in srgb, var(--tipo) 13%, transparent);
+  color: var(--tipo);
+}
+.tinta :global(.dot) {
+  background: var(--tipo);
+}
+.mo {
+  --tipo: var(--state-warn);
+}
+.mq {
+  --tipo: var(--state-mq);
+}
+.mat {
+  --tipo: var(--state-mat);
+}
+.ci {
+  --tipo: var(--state-neutral);
+}

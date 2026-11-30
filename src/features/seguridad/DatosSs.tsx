@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Button } from '../../components';
 import { art4 } from '../../core/ess/art4';
 import { cotaJornadas, pideJornadas } from '../../core/ess/datos';
 import type { EntradaDocumentoEss } from '../../core/ess/documento';
@@ -191,13 +192,9 @@ export function DatosSs({ e }: { e: EntradaDocumentoEss }) {
                   ` Los descompuestos pagan ${entero(medidas.jornadas)} jornadas de mano de obra${medidas.pemConMo < medidas.pemTotal ? ` (solo el ${entero((medidas.pemConMo / medidas.pemTotal) * 100)}\u202f% del PEM tiene descompuesto)` : ''}.`}
               </span>
               {medidas && (
-                <button
-                  type="button"
-                  className={`tcol ${styles.btn}`}
-                  onClick={() => setMano({ jornadas: medidas.jornadas })}
-                >
+                <Button size="sm" onClick={() => setMano({ jornadas: medidas.jornadas })}>
                   Usar {entero(medidas.jornadas)} jornadas
-                </button>
+                </Button>
               )}
             </Campo>
           )}

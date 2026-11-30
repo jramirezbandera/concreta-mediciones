@@ -24,8 +24,8 @@ export interface CopiaAccion {
  * [A1] Con planos, la copia es la completa (.zip, §9.2). Si no cabe o falla,
  * descarga la .json y lo dice: los PDF se guardan desde «Datos de la obra».
  *
- * `useCopiaAccion` da la acción (o `null` si no toca recordarla); el menú «Más»
- * la pinta como una entrada suya y `CopiaRecordatorio`, como botón de la barra.
+ * `useCopiaAccion` da la acción (o `null` si no toca recordarla); el menú «⋯»
+ * (o «Más» en móvil) la pinta como una entrada suya.
  */
 export function useCopiaAccion(): CopiaAccion | null {
   const { visible, texto, vencida } = useEstadoCopia();

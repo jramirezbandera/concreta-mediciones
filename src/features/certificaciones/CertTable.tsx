@@ -217,7 +217,7 @@ export function CertHead({ mode, dense = false }: { mode: CertMode; dense?: bool
         <thead>
           <tr>
             <th className={styles.thNum}>Nº</th>
-            <th style={{ textAlign: 'left' }}>Descripción</th>
+            <th className={styles.thLeft}>Descripción</th>
             <th className={`${styles.thRight} ${styles.cExec}`}>
               {mode === 'origen' ? 'Ejec. origen' : 'Ejec. cert.'}
             </th>
@@ -232,21 +232,21 @@ export function CertHead({ mode, dense = false }: { mode: CertMode; dense?: bool
       <thead>
         <tr>
           <th className={styles.thNum}>Nº / código</th>
-          <th style={{ textAlign: 'left' }}>Descripción</th>
+          <th className={styles.thLeft}>Descripción</th>
           <th className={styles.cUd}>Ud.</th>
-          <th className={styles.thRight} style={{ width: 92 }}>
+          <th className={`${styles.thRight} ${styles.thOfertada}`}>
             Ofertada
           </th>
-          <th className={styles.thRight} style={{ width: 96 }}>
+          <th className={`${styles.thRight} ${styles.thExec}`}>
             {mode === 'origen' ? 'Ejec. a origen' : 'Ejec. esta cert.'}
           </th>
-          <th className={styles.thRight} style={{ width: 150, paddingRight: 12 }}>
+          <th className={`${styles.thRight} ${styles.thPct}`}>
             % avance
           </th>
-          <th className={styles.thRight} style={{ width: 84 }}>
+          <th className={`${styles.thRight} ${styles.thPrecio}`}>
             Precio
           </th>
-          <th className={styles.thRight} style={{ width: 116, paddingRight: 20 }}>
+          <th className={`${styles.thRight} ${styles.thAbono}`}>
             {mode === 'origen' ? 'A origen' : 'Esta cert.'}
           </th>
         </tr>
@@ -339,7 +339,7 @@ function CertRow({
             {p.mainType && <Badge type={p.mainType} />}
             {p.contradictorio && (
               <span className={styles.pcBadge}>
-                <span className="dot" style={{ background: 'var(--state-warn)' }} />
+                <span className={styles.pcDot} />
                 P.C.
               </span>
             )}
@@ -481,14 +481,14 @@ function CertExtraRow({
       <td className={`${styles.cell} ${styles.cDesc}`} data-editfield="">
         <div className={styles.descInner}>
           <span className={styles.pcBadge}>
-            <span className="dot" style={{ background: 'var(--state-warn)' }} />
+            <span className={styles.pcDot} />
             P.C.
           </span>
           <EditableText
             value={e.title}
             ariaLabel="Título del contradictorio"
             placeholder="Descripción del precio contradictorio…"
-            style={{ fontSize: 13 }}
+            className={styles.pcTitle}
             onCommit={(v) => editContradictorio(e.id, 'title', v)}
           />
         </div>

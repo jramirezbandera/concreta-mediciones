@@ -271,7 +271,7 @@ describe('«Qué medir» junto al plano', () => {
     const filas = within(panel).getAllByRole('listitem');
     expect(filas).toHaveLength(2);
     expect(filas[0]).toHaveTextContent(/1\.1.*Tabique de ladrillo.*pendiente/);
-    expect(within(panel).getByRole('tab', { name: /Pendientes 2/ })).toBeInTheDocument();
+    expect(within(panel).getByRole('radio', { name: /Pendientes 2/ })).toBeInTheDocument();
     // La partida abierta va señalada.
     expect(within(filas[0]!).getByRole('button', { name: /Tabique/ })).toHaveAttribute('aria-current', 'true');
     // Se busca.

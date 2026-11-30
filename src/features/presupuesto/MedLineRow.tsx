@@ -74,7 +74,7 @@ export const MedLineRow = memo(function MedLineRow({
 
   return (
     <tr
-      className={`med-row ${styles.medRow} ${selected ? styles.lineSelected : ''} ${cut ? styles.lineCut : ''} ${drag.dragging ? styles.dragging : ''} ${drop.place === 'before' ? styles.dropBefore : ''} ${drop.place === 'after' ? styles.dropAfter : ''}`}
+      className={`${styles.medRow} ${selected ? styles.lineSelected : ''} ${cut ? styles.lineCut : ''} ${drag.dragging ? styles.dragging : ''} ${drop.place === 'before' ? styles.dropBefore : ''} ${drop.place === 'after' ? styles.dropAfter : ''}`}
       data-editrow=""
       data-lineid={line.id}
       aria-selected={selected}
@@ -148,7 +148,7 @@ export const MedLineRow = memo(function MedLineRow({
           title="Eliminar línea"
           aria-label={`Eliminar línea: ${comment || `línea ${index + 1}`}`}
           data-del=""
-          className={`tcol med-del ${styles.medDelBtn}`}
+          className={`tcol ${styles.medDelBtn}`}
           onClick={() => deleteLines(partidaId, [line.id], { col: 'del' })}
         >
           <Icon name="x" size={14} />

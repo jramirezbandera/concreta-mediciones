@@ -79,7 +79,7 @@ export function CertSummary({
               title="Partidas cerradas: «No se ejecuta» o cerradas con lo ejecutado"
             >
               <span className={styles.sumLabel}>
-                <span className={styles.sumDot} style={{ background: 'var(--text-disabled)' }} />
+                <span className={`${styles.sumDot} ${styles.sumDotOff}`} />
                 Obra no ejecutada ({totals.nCerradas} partida{totals.nCerradas === 1 ? '' : 's'})
               </span>
               <span className={`mono ${styles.sumVal}`}>− {fmtCents(totals.bajaPEM)}</span>
@@ -105,8 +105,6 @@ export function CertSummary({
         {(() => {
           const gSt = certPctState(totals.pctGlobal);
           const gCls = gSt === 'over' ? styles.over : gSt === 'full' ? styles.full : '';
-          const gColor =
-            gSt === 'over' ? 'var(--state-warn)' : gSt === 'full' ? 'var(--state-ok)' : 'var(--accent)';
           return (
             <div
               className={styles.globalBar}
@@ -118,7 +116,7 @@ export function CertSummary({
                   style={{ width: `${Math.min(100, totals.pctGlobal)}%` }}
                 />
               </div>
-              <span className="mono" style={{ fontSize: 12, color: gColor, fontWeight: 600 }}>
+              <span className={`mono ${styles.globalBarPct} ${gCls}`}>
                 {fmtPct(totals.pctGlobal, 1)}
               </span>
             </div>
@@ -144,7 +142,7 @@ export function CertSummary({
         {retencion > 0 && (
           <div className={styles.sumRow}>
             <span className={styles.sumLabel}>
-              <span className={styles.sumDot} style={{ background: 'var(--state-warn)' }} />
+              <span className={`${styles.sumDot} ${styles.sumDotWarn}`} />
               Retención garantía
               <span className={styles.retInput}>
                 <span className={styles.retInputBox}>
@@ -157,7 +155,7 @@ export function CertSummary({
                     onCommit={(v) => setCertField('retencion', pctToRate(v))}
                   />
                 </span>
-                <span className="mono" style={{ fontSize: 11, color: 'var(--text-disabled)' }}>
+                <span className={`mono ${styles.retInputPct}`}>
                   %
                 </span>
               </span>
@@ -197,7 +195,7 @@ export function CertSummary({
                     value={a.concepto}
                     ariaLabel="Concepto del ajuste"
                     placeholder="Concepto del ajuste…"
-                    style={{ fontSize: 12, width: '100%' }}
+                    textClassName={styles.ajusteEdit}
                     onCommit={(v) => editAjuste(a.id, 'concepto', v)}
                   />
                 </span>
@@ -291,7 +289,7 @@ export function CertSummary({
             trigger={({ props }) => (
               <button type="button" {...props} className={`tcol ${styles.ajusteAdd}`}>
                 <Icon name="plus" size={13} /> Añadir ajuste
-                <Icon name="chevronDown" size={11} style={{ color: 'var(--text-disabled)' }} />
+                <Icon name="chevronDown" size={11} className={styles.ajusteAddChevron} />
               </button>
             )}
           />
@@ -300,7 +298,7 @@ export function CertSummary({
         <Row label="Base imponible" value={totals.base} strong />
         <div className={styles.sumRow}>
           <span className={styles.sumLabel}>
-            <span className={styles.sumDot} style={{ background: 'var(--text-disabled)' }} />
+            <span className={`${styles.sumDot} ${styles.sumDotOff}`} />
             <IvaSelect rate={iva} onChange={(r) => setRates({ iva: r })} />
           </span>
           <span className={`mono ${styles.sumVal}`}>{fmtCents(totals.iva)}</span>

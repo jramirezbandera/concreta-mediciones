@@ -8,7 +8,7 @@
    Este fichero va en el bundle principal; el visor y pdf.js, no.
    =========================================================================== */
 import { Component, Suspense, lazy, useState, type ReactNode } from 'react';
-import { Icon } from '../../components';
+import { Button, Icon } from '../../components';
 import { flushPending } from '../../persist';
 import { useToastStore } from '../../store';
 import { RELOAD_FAILED, reloadToLatest } from '../../update/appVersion';
@@ -20,9 +20,9 @@ const PlanosPanel = lazy(() => import('./PlanosPanel'));
 function Recargar() {
   const [busy, setBusy] = useState(false);
   return (
-    <button
-      type="button"
-      className={`${styles.btn} ${styles.btnPrimario}`}
+    <Button
+      variant="primary"
+      size="sm"
       disabled={busy}
       onClick={() => {
         setBusy(true);
@@ -34,7 +34,7 @@ function Recargar() {
       }}
     >
       {busy ? 'Recargando…' : 'Recargar'}
-    </button>
+    </Button>
   );
 }
 
@@ -62,9 +62,9 @@ export class FronteraPlanos extends Component<{ children: ReactNode; onCerrar: (
           {chunk ? (
             <Recargar />
           ) : (
-            <button type="button" className={styles.btn} onClick={this.props.onCerrar}>
+            <Button size="sm" onClick={this.props.onCerrar}>
               Cerrar
-            </button>
+            </Button>
           )}
         </div>
       </div>

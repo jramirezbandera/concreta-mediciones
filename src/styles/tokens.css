@@ -157,7 +157,9 @@ body {
 ::-webkit-scrollbar { width:9px; height:9px; }
 ::-webkit-scrollbar-track { background:transparent; }
 ::-webkit-scrollbar-thumb { background:var(--border-main); border-radius:5px; border:2px solid transparent; background-clip:content-box; }
-::-webkit-scrollbar-thumb:hover { background:#2c3d63; background-clip:content-box; }
+/* Un paso más oscuro que el pulgar en reposo, en los dos temas (antes un azul
+   oscuro fijo, #2c3d63, que en claro salía casi negro). */
+::-webkit-scrollbar-thumb:hover { background:color-mix(in srgb, var(--border-main) 70%, var(--text-disabled)); background-clip:content-box; }
 
 button, input, select, textarea { font-family:inherit; }
 /* La negrita del navegador es 700, y ninguna de las dos familias lo tiene: el
@@ -231,7 +233,6 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 /* a11y §6: en punteros táctiles los botones-icono crecen a ≥44px de área táctil */
 @media (pointer: coarse) {
   .icon-btn { width:44px; height:44px; }
-  .med-del { min-width:44px; min-height:44px; }
   /* Expande el área TÁCTIL a 44px sin agrandar el control en sí (p.ej. el
      checkbox de certificar de 18px o el kebab ⋮): hit-area invisible centrada.
      Para controles cuyo tamaño visual no debe crecer. */
@@ -249,38 +250,3 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 
 /* thin scrollbar nav */
 .scroll-thin { scrollbar-width:thin; scrollbar-color:var(--border-main) transparent; }
-
-/* row hovers */
-.descomp-row > td { background:color-mix(in srgb, var(--bg-elevated) 55%, var(--bg-primary)); }
-.descomp-row:hover > td { background:color-mix(in srgb, var(--accent) 6%, var(--bg-elevated)); }
-.add-partida:hover { color:var(--accent) !important; background:var(--accent-soft) !important; }
-.med-row:hover { background:color-mix(in srgb, var(--accent) 4%, transparent); }
-.med-row .med-del { opacity:0; }
-.med-row:hover .med-del { opacity:1; }
-.med-del:hover { background:color-mix(in srgb, var(--state-danger) 16%, transparent) !important; color:var(--state-danger) !important; }
-.export-item:hover { background:var(--accent-soft); }
-.export-item:hover .mono { color:var(--accent) !important; }
-
-/* split divider (modo referencia) */
-.split-divider { transition:background 120ms ease; }
-.split-divider:hover { background:var(--accent) !important; }
-
-/* filas del panel de referencia */
-.ref-row:hover { background:var(--bg-elevated) !important; }
-.ref-chap:hover { background:var(--bg-elevated); }
-.ref-copy:hover { background:var(--accent) !important; color:var(--on-accent) !important; }
-.sb-del:hover { background:color-mix(in srgb, var(--state-danger) 16%, transparent) !important; color:var(--state-danger) !important; }
-.part-menu-btn:hover { background:var(--bg-elevated) !important; color:var(--text-primary) !important; }
-.fmt-chip:hover { border-color:var(--chip) !important; color:var(--chip) !important; background:color-mix(in srgb, var(--chip) 10%, transparent) !important; }
-.listado-card:hover { border-color:color-mix(in srgb, var(--accent) 45%, var(--border-main)) !important;
-  box-shadow:0 2px 12px color-mix(in srgb, var(--accent) 12%, transparent); }
-.listado-card:hover .lc-ic { background:var(--accent-soft); color:var(--accent); }
-
-@media (max-width:1320px){ .hide-lg{ display:none !important; } }
-@media (max-width:1180px){ .hide-md{ display:none !important; } }
-@media (max-width:1080px){ .hide-sm{ display:none !important; } }
-@media (max-width:480px){ .hide-xs{ display:none !important; } }
-
-@media print {
-  .twk-panel, [data-tweaks-root], .no-print { display:none !important; }
-}

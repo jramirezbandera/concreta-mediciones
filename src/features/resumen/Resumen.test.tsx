@@ -87,19 +87,17 @@ describe('ResumenView (F7.1) — hoja editable', () => {
     expect(useObraStore.getState().rates.ci).toBe(0);
   });
 
-  it('cada concepto editable lleva su ayuda (qué es y sobre qué se calcula)', () => {
+  it('una sola ayuda para la cadena: qué es cada concepto y sobre qué se calcula', () => {
     render(<ResumenView compact={false} />);
-    expect(screen.getByRole('button', { name: 'Qué es Gastos generales' })).toHaveAttribute(
-      'title',
-      expect.stringContaining('EMPRESA'),
-    );
-    expect(screen.getByRole('button', { name: 'Qué es Costes indirectos' })).toHaveAttribute(
-      'title',
-      expect.stringContaining('OBRA'),
-    );
-    expect(screen.getByRole('button', { name: 'Qué es PEM' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Qué es PEC' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Qué es IVA' })).toBeInTheDocument();
+    // Sin un «?» por fila (auditoría de UI, 8.7): uno para el bloque.
+    expect(screen.queryByRole('button', { name: /^Qué es (PEM|PEC|IVA)$/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Qué es cada concepto' }));
+    const glosario = screen.getByRole('group', { name: 'Qué es cada concepto' });
+    expect(glosario).toHaveTextContent(/Gastos generales.*EMPRESA/);
+    expect(glosario).toHaveTextContent(/Costes indirectos.*OBRA/);
+    expect(glosario).toHaveTextContent(/PEM/);
+    expect(glosario).toHaveTextContent(/PEC/);
+    expect(glosario).toHaveTextContent(/IVA/);
   });
 
   it('las observaciones persisten en obra.notes (dominio, F6 las guarda)', () => {
@@ -116,7 +114,7 @@ describe('ResumenView (F7.1) — hoja editable', () => {
       s.partidas = {};
     });
     render(<ResumenView compact={false} />);
-    expect(screen.getByText('Aún no hay presupuesto que resumir')).toBeInTheDocument();
+    expect(screen.getByText(/esta obra aún no tiene\s+ninguno/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Ir al presupuesto/ }));
     expect(useObraStore.getState().view).toBe('presupuesto');
   });

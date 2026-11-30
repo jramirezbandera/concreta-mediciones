@@ -1,5 +1,5 @@
 import { Fragment, useState } from 'react';
-import { Icon } from '../../components';
+import { Button, Icon } from '../../components';
 import { fmtCents, fmtNum, fmtPct } from '../../core/money';
 import { lerConAsterisco, todasLasOperaciones, type EstudioRcd, type EstudioRcdDatos } from '../../core/rcd';
 import { flattenContainers } from '../../core/tree';
@@ -267,7 +267,7 @@ export function Estimacion({ r, datos }: { r: EstudioRcd; datos: EstudioRcdDatos
           </select>
         </label>
         {r.coste.modo === 'capitulo' ? (
-          <table className={`ctable ${styles.table}`} style={{ marginTop: 12 }}>
+          <table className={`ctable ${styles.table} ${styles.mt12}`}>
             <thead>
               <tr>
                 <th>Código</th>
@@ -298,7 +298,7 @@ export function Estimacion({ r, datos }: { r: EstudioRcd; datos: EstudioRcdDatos
         ) : (
           <>
             {r.porCodigo.length > 0 && (
-              <table className={`ctable ${styles.table}`} style={{ marginTop: 12 }}>
+              <table className={`ctable ${styles.table} ${styles.mt12}`}>
                 <thead>
                   <tr>
                     <th>Código</th>
@@ -332,7 +332,7 @@ export function Estimacion({ r, datos }: { r: EstudioRcd; datos: EstudioRcdDatos
                 : 'Enlaza el capítulo de gestión de residuos del presupuesto para que el estudio y el presupuesto digan lo mismo, o pon el precio de cada código.'}
             </p>
             {r.porCodigo.some((f) => f.t > 0) && (
-              <div className={styles.btnRow} style={{ marginTop: 10 }}>
+              <div className={`${styles.btnRow} ${styles.mt10}`}>
                 <label className={styles.check}>
                   Contenedores de
                   <select
@@ -348,9 +348,9 @@ export function Estimacion({ r, datos }: { r: EstudioRcd; datos: EstudioRcdDatos
                     ))}
                   </select>
                 </label>
-                <button
-                  type="button"
-                  className={`tcol ${styles.btn}`}
+                <Button
+                  size="sm"
+                  icon="plus"
                   title="Por cada fracción que se separa, sus contenedores (m³ aparentes ÷ capacidad) y la entrega al gestor por código, en t. El transporte sale a 0 €: pon tú el precio. Cambia el PEM."
                   onClick={() => {
                     const { partidas, sinM3 } = partidasGestion(r, datos, capacidad);
@@ -365,8 +365,8 @@ export function Estimacion({ r, datos }: { r: EstudioRcd; datos: EstudioRcdDatos
                       );
                   }}
                 >
-                  <Icon name="plus" size={14} /> Crear el capítulo de gestión con estas cantidades
-                </button>
+                  Crear el capítulo de gestión con estas cantidades
+                </Button>
               </div>
             )}
           </>

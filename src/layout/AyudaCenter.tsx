@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState } from 'react';
-import { Icon, Modal } from '../components';
+import { Button, Icon, Modal, Tabs, tabIds, type TabItem } from '../components';
 import { origenLegible } from '../core/planoDatos';
 import type { Partida } from '../core/types';
 import { planosActivos } from '../features/planos/flag';
@@ -20,10 +20,10 @@ import styles from './AyudaCenter.module.css';
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || '');
 const MOD = isMac ? '⌘' : 'Ctrl';
 
-const TABS: { k: HelpTab; label: string }[] = [
-  { k: 'inicio', label: 'Primeros pasos' },
-  { k: 'funcionalidades', label: 'Funcionalidades' },
-  { k: 'atajos', label: 'Atajos' },
+const TABS: TabItem<HelpTab>[] = [
+  { id: 'inicio', label: 'Primeros pasos' },
+  { id: 'funcionalidades', label: 'Funcionalidades' },
+  { id: 'atajos', label: 'Atajos' },
 ];
 
 /** ¿Alguna línea medida sobre un plano? */
@@ -75,14 +75,14 @@ function Inicio({
                 <div className={styles.stepDesc}>{s.desc}</div>
               </div>
               {s.go && s.goLabel && (
-                <button type="button" className={styles.stepGo} onClick={() => onGo(s.go!)}>
+                <Button size="sm" className={styles.stepGo} onClick={() => onGo(s.go!)}>
                   {s.goLabel}
-                </button>
+                </Button>
               )}
               {s.abre === 'planos' && s.goLabel && onAbrirPlanos && (
-                <button type="button" className={styles.stepGo} onClick={onAbrirPlanos}>
+                <Button size="sm" className={styles.stepGo} onClick={onAbrirPlanos}>
                   {s.goLabel}
-                </button>
+                </Button>
               )}
             </li>
           );
@@ -95,19 +95,14 @@ function Inicio({
 function Funcionalidades() {
   return (
     <>
-      <div className={`${styles.section} ${styles.featGrid}`}>
+      <dl className={`${styles.section} ${styles.featList}`}>
         {FEATURES.map((f) => (
           <div key={f.title} className={styles.feat}>
-            <span className={styles.featIcon}>
-              <Icon name={f.icon} size={16} />
-            </span>
-            <div>
-              <div className={styles.featTitle}>{f.title}</div>
-              <div className={styles.featDesc}>{f.desc}</div>
-            </div>
+            <dt className={styles.featTitle}>{f.title}</dt>
+            <dd className={styles.featDesc}>{f.desc}</dd>
           </div>
         ))}
-      </div>
+      </dl>
       {planosActivos() && <AyudaPlanos />}
     </>
   );
@@ -220,37 +215,26 @@ export function AyudaCenter({
   const onGo = (v: GoView) => onNavigate(v);
 
   return (
-    <Modal open={open} onClose={onClose} title="Ayuda" icon="help" compact={compact}>
+    <Modal open={open} onClose={onClose} title="Ayuda" compact={compact}>
       {compact ? (
         // Móvil: secciones apiladas con cabecera (sin pestañas horizontales).
         <div className={styles.stacked}>
           {/* Sin teclado (móvil táctil) la chuleta de atajos es ruido: se omite. */}
-          {TABS.filter((t) => t.k !== 'atajos' || !isTouchOnly()).map((t) => (
-            <Fragment key={t.k}>
+          {TABS.filter((t) => t.id !== 'atajos' || !isTouchOnly()).map((t) => (
+            <Fragment key={t.id}>
               <div className={`sec-head ${styles.stackHead}`}>{t.label}</div>
-              {PANELS[t.k]({ onGo, onAbrirPlanos })}
+              {PANELS[t.id]({ onGo, onAbrirPlanos })}
             </Fragment>
           ))}
         </div>
       ) : (
         <>
           <div className={styles.segBar}>
-            <div className={styles.seg} role="tablist">
-              {TABS.map((t) => (
-                <button
-                  key={t.k}
-                  type="button"
-                  role="tab"
-                  aria-selected={tab === t.k}
-                  className={`tcol ${styles.segBtn} ${tab === t.k ? styles.on : ''}`}
-                  onClick={() => setTab(t.k)}
-                >
-                  {t.label}
-                </button>
-              ))}
-            </div>
+            <Tabs id="ayuda" ariaLabel="Secciones de la ayuda" items={TABS} value={tab} onChange={setTab} />
           </div>
-          {PANELS[tab]({ onGo, onAbrirPlanos })}
+          <div role="tabpanel" id={tabIds('ayuda', tab).panel} aria-labelledby={tabIds('ayuda', tab).tab}>
+            {PANELS[tab]({ onGo, onAbrirPlanos })}
+          </div>
         </>
       )}
     </Modal>

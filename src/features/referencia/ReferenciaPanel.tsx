@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Icon } from '../../components';
+import { Button, EmptyState, Icon } from '../../components';
 import { edicionNueva, esFuenteOficial, textoFuente } from '../../core/basesOficiales';
 import { REF_SOURCES, type RefCopyItem, type RefPartida, type RefSource } from '../../core/refdata';
 import { deleteObraById, useSessionStore } from '../../persist';
@@ -38,7 +38,7 @@ function subtreePartidas(node: RefContainer, bySub: Map<string, RefPartida[]>): 
    anti-respuesta-obsoleta). La copia pasa por el PREFLIGHT de colisión del store.
    =========================================================================== */
 export function ReferenciaPanel({ onImport }: { onImport: () => void }) {
-  const refSourceId = useObraStore((s) => s.refSourceId);
+  const refSourceGuardada = useObraStore((s) => s.refSourceId);
   const setRefSource = useObraStore((s) => s.setRefSource);
   const setRefOpen = useObraStore((s) => s.setRefOpen);
   const refMaximized = useObraStore((s) => s.refMaximized);
@@ -74,6 +74,13 @@ export function ReferenciaPanel({ onImport }: { onImport: () => void }) {
       });
     return [...bases, ...propias];
   }, [obras, activeObraId]);
+
+  // La fuente guardada puede no estar ya en la lista (al cambiar de obra o tras
+  // quitar una base): entonces vale la primera, la misma que enseña el selector.
+  // Si no, el selector decía una base y el árbol, «no hay fuentes».
+  const refSourceId = sourceList.some((x) => x.id === refSourceGuardada)
+    ? refSourceGuardada
+    : (sourceList[0]?.id ?? refSourceGuardada);
 
   // Caché de obras propias ya cargadas como fuente (no re-leer el blob al volver).
   const [obraCache, setObraCache] = useState<Record<string, RefSource>>({});
@@ -345,7 +352,7 @@ export function ReferenciaPanel({ onImport }: { onImport: () => void }) {
           onDelete={deleteSource}
         />
         <div className={styles.search}>
-          <Icon name="search" size={15} style={{ color: 'var(--text-disabled)', flexShrink: 0 }} />
+          <Icon name="search" size={15} className={styles.icoTenue} />
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
@@ -371,16 +378,19 @@ export function ReferenciaPanel({ onImport }: { onImport: () => void }) {
             <Icon name="alert" size={16} /> {error}
           </div>
         ) : !source ? (
-          <div className={styles.empty}>
-            <Icon name="layers" size={22} className={styles.emptyIcon} />
-            <p className={styles.emptyText}>
-              No hay fuentes de referencia. Añade una base de precios .bc3 (no reemplaza tu
-              obra) o usa otra de tus obras para copiar partidas.
+          <EmptyState
+            className={styles.empty}
+            actions={
+              <Button variant="primary" icon="upload" onClick={onImport}>
+                Añadir base de precios (.bc3)
+              </Button>
+            }
+          >
+            <p>
+              Desde aquí se copian partidas de una base de precios, o de otra de tus obras cuando tengas más de una. Añadir
+              una base no sustituye tu obra.
             </p>
-            <button type="button" onClick={onImport} className={styles.emptyCta}>
-              <Icon name="upload" size={14} /> Añadir base de referencia
-            </button>
-          </div>
+          </EmptyState>
         ) : searching ? (
           <div className={styles.partList}>
             {search.matches.map(({ p, path }) => (
@@ -425,8 +435,8 @@ export function ReferenciaPanel({ onImport }: { onImport: () => void }) {
               }}
               className={styles.copyToBtn}
             >
-              <Icon name="arrowLeft" size={15} style={{ flexShrink: 0 }} />
-              <span style={{ flexShrink: 0 }}>Copiar a</span>
+              <Icon name="arrowLeft" size={15} className={styles.fijo} />
+              <span className={styles.fijo}>Copiar a</span>
               <span className={styles.copyToLabel}>{target.label}</span>
             </button>
           </div>

@@ -46,7 +46,7 @@ export function TypeSelect({ value, onCommit, ariaLabel }: TypeSelectProps) {
           className={`tcol ${styles.trigger}`}
         >
           <Badge type={value} />
-          <Icon name="chevronDown" size={11} style={{ color: 'var(--text-disabled)', flexShrink: 0 }} />
+          <Icon name="chevronDown" size={11} className={styles.chev} />
         </button>
       )}
     />

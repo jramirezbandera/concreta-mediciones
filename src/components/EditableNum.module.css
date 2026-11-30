@@ -9,6 +9,8 @@
   cursor: text;
   background: transparent;
   font-size: var(--fs-table);
+  font-weight: 400;
+  color: var(--text-secondary);
   /* Affordance PERSISTENTE de editabilidad: un punteado tenue que abraza el
      número (no toda la celda) para que se vea editable sin tener que pasar el
      ratón —en móvil no hay hover—, manteniéndolo sutil en tablas densas. */
@@ -22,6 +24,14 @@
 .display:hover {
   background: var(--bg-elevated);
   text-decoration-color: var(--accent);
+}
+/* Peso y color por variante (antes en línea). */
+.display.bold {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.display.accent {
+  color: var(--accent);
 }
 
 /* Variante «campo»: la entrada PRINCIPAL de una vista (la cantidad ejecutada en

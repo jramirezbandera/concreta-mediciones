@@ -11,7 +11,7 @@ import styles from './Presupuesto.module.css';
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className={styles.medField} style={{ flex: 1, minWidth: 0 }}>
+    <div className={`${styles.medField} ${styles.jCardField}`}>
       <span className={styles.medFieldLabel}>{label}</span>
       <div className={styles.medFieldBox}>{children}</div>
     </div>
@@ -62,7 +62,7 @@ export function PriceJustifCards({ p, chapterId }: { p: Partida; chapterId: stri
                   ariaLabel="Código del recurso"
                   placeholder="Código…"
                   className="mono"
-                  style={{ fontSize: 12 }}
+                  textClassName={styles.codeEdit}
                   onCommit={(v) => guard.code(i, v)}
                 />
               )}
@@ -78,14 +78,14 @@ export function PriceJustifCards({ p, chapterId }: { p: Partida; chapterId: stri
               </button>
             </div>
             {isCI ? (
-              <div className={styles.jCIDesc} style={{ marginBottom: 8 }}>{desc}</div>
+              <div className={`${styles.jCIDesc} ${styles.jCardDesc}`}>{desc}</div>
             ) : (
               <div className={styles.jCardDesc}>
                 <EditableText
                   value={desc}
                   ariaLabel="Concepto del recurso"
                   placeholder="Concepto…"
-                  style={{ fontSize: 13, color: 'var(--text-secondary)', display: 'block' }}
+                  textClassName={styles.conceptoCardEdit}
                   onCommit={(v) => guard.recurso(i, 'desc', v)}
                 />
               </div>
@@ -93,7 +93,7 @@ export function PriceJustifCards({ p, chapterId }: { p: Partida; chapterId: stri
             <div className={styles.jCardGrid}>
               <Field label="Ud">
                 {isCI ? (
-                  <span className={`mono ${styles.jCIRead}`} style={{ textAlign: 'center' }}>%</span>
+                  <span className={`mono ${styles.jCIRead} ${styles.jCIReadCenter}`}>%</span>
                 ) : (
                   <UdSelect
                     value={ud}
@@ -112,7 +112,7 @@ export function PriceJustifCards({ p, chapterId }: { p: Partida; chapterId: stri
               </Field>
               <Field label="Precio €">
                 {isCI ? (
-                  <span className={`mono ${styles.jCIRead}`} style={{ textAlign: 'center' }}>
+                  <span className={`mono ${styles.jCIRead} ${styles.jCIReadCenter}`}>
                     {fmtNum(precio)}
                   </span>
                 ) : (
@@ -132,7 +132,7 @@ export function PriceJustifCards({ p, chapterId }: { p: Partida; chapterId: stri
 
       <button
         type="button"
-        className={`tcol add-partida ${styles.medAddBtn} ${styles.jCardAdd}`}
+        className={`tcol ${styles.medAddBtn} ${styles.jCardAdd}`}
         onClick={() => guard.addItem()}
       >
         <Icon name="plus" size={14} /> Añadir concepto

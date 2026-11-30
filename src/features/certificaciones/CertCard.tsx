@@ -78,7 +78,7 @@ export function CertCard({
           {p.mainType && <Badge type={p.mainType} />}
           {p.contradictorio && (
             <span className={styles.pcBadge}>
-              <span className="dot" style={{ background: 'var(--state-warn)' }} />
+              <span className={styles.pcDot} />
               P.C.
             </span>
           )}{' '}
@@ -173,14 +173,14 @@ export function CertExtraCard({
         <span className={`mono ${styles.cFilaPos}`}>{e.pos}</span>
         <div className={styles.cFilaTitle}>
           <span className={styles.pcBadge}>
-            <span className="dot" style={{ background: 'var(--state-warn)' }} />
+            <span className={styles.pcDot} />
             P.C.
           </span>{' '}
           <EditableText
             value={e.title}
             ariaLabel="Título del contradictorio"
             placeholder="Descripción del precio contradictorio…"
-            style={{ fontSize: 13 }}
+            className={styles.pcTitle}
             onCommit={(v) => editContradictorio(e.id, 'title', v)}
           />
         </div>

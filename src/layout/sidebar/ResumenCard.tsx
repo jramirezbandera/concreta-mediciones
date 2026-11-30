@@ -71,11 +71,7 @@ export function ResumenCard({ compact, abierto = false }: { compact: boolean; ab
             title={open ? 'Ocultar el desglose' : 'Ver el desglose'}
             onClick={() => setDesplegado((v) => !v)}
           >
-            <Icon
-              name="chevronDown"
-              size={14}
-              style={{ transform: open ? undefined : 'rotate(180deg)' }}
-            />
+            <Icon name="chevronDown" size={14} className={open ? undefined : styles.chevArriba} />
           </button>
         )}
       </div>

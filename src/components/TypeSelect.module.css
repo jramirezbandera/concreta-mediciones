@@ -13,3 +13,7 @@
   background: var(--bg-elevated);
 }
 
+.chev {
+  color: var(--text-disabled);
+  flex-shrink: 0;
+}

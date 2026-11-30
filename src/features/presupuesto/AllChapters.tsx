@@ -31,7 +31,7 @@ export function AllChapters({
   return (
     <>
       <div className={styles.allHeader}>
-        <div style={{ minWidth: 0 }}>
+        <div className={styles.headMain}>
           <div className={styles.chMeta}>
             <span className={styles.allChip}>Obra completa</span>
             <span className={styles.chCount}>{chapters.length} capítulos</span>
@@ -65,7 +65,7 @@ export function AllChapters({
                 ariaLabel={`Título del capítulo ${ch.code}`}
                 placeholder="Título del capítulo…"
                 className={styles.bandTitle}
-                style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)' }}
+                textClassName={styles.bandTitleEdit}
                 onCommit={(t) => editChapterTitle(ch.id, t)}
               />
               {!compact && (
@@ -88,7 +88,7 @@ export function AllChapters({
               <div className={styles.bandEmpty}>
                 <button
                   type="button"
-                  className={`tcol add-partida ${styles.addBtn}`}
+                  className={`tcol ${styles.addBtn}`}
                   onClick={() => addPartida(ch.id, null)}
                 >
                   <Icon name="plus" size={13} /> Añadir primera partida

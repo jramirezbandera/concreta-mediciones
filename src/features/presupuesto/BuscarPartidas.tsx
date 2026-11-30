@@ -200,7 +200,7 @@ export function BuscarPartidas({ onAfterSelect }: { onAfterSelect?: () => void }
   return (
     <div className={styles.wrap} ref={wrapRef}>
       <div className={styles.search}>
-        <Icon name="search" size={15} style={{ color: 'var(--text-disabled)', flexShrink: 0 }} />
+        <Icon name="search" size={15} className={styles.searchIcon} />
         <input
           ref={inputRef}
           role="combobox"

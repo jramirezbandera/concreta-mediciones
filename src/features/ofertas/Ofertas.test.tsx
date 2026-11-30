@@ -48,14 +48,15 @@ describe('OfertasView', () => {
   it('sin ofertas explica cómo pedirlas y ofrece añadir una', () => {
     vista();
     expect(screen.getByText('Comparativo de ofertas')).toBeInTheDocument();
-    expect(screen.getByText(/Mediciones sin precios/)).toBeInTheDocument();
+    expect(screen.getByText(/mediciones sin precios/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Añadir oferta/ })).toBeInTheDocument();
   });
 
   it('sin presupuesto lleva al presupuesto', () => {
     state().loadObra(blankObraData('Vacía'));
     vista();
-    expect(screen.getByText('Aún no hay presupuesto que comparar')).toBeInTheDocument();
+    expect(screen.getByText(/Las ofertas se casan con las partidas del presupuesto/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Ir al presupuesto' })).toBeInTheDocument();
   });
 
   it('compara cada oferta con el presupuesto y marca la más baja', () => {

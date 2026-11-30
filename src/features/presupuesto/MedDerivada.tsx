@@ -133,7 +133,6 @@ function Dialogo({
       onClose={onClose}
       title="Línea de otra partida"
       subtitle={`En ${p.pos} ${p.title}`.trim()}
-      icon="split"
       compact={compact}
       closeOnOverlay={false}
       footer={

@@ -26,6 +26,10 @@
 .search:focus-within {
   border-color: color-mix(in srgb, var(--accent) 45%, var(--border-main));
 }
+.searchIcon {
+  color: var(--text-disabled);
+  flex-shrink: 0;
+}
 .input {
   flex: 1;
   min-width: 0;

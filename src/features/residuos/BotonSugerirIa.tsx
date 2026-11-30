@@ -1,10 +1,9 @@
 import { useState } from 'react';
-import { Icon } from '../../components';
+import { Button } from '../../components';
 import { AiError } from '../../ai/types';
 import { useObraStore, useToastStore } from '../../store';
 import { getDomainRevision, undo } from '../../store/temporal';
 import { SinClaveIa, sugerirResiduosIa } from './sugerirIa';
-import styles from './Residuos.module.css';
 
 const plural = (n: number, una: string, varias: string) => `${n} ${n === 1 ? una : varias}`;
 
@@ -47,14 +46,14 @@ export function BotonSugerirIa() {
   };
 
   return (
-    <button
-      type="button"
-      className={`tcol ${styles.btn}`}
+    <Button
+      size="sm"
+      icon="assistant"
       title="Pregunta a la IA por las partidas que las reglas no reconocen; lo que sugiera queda como propuesta para revisar"
       disabled={pensando}
       onClick={() => void sugerir()}
     >
-      <Icon name="assistant" size={14} /> {pensando ? 'Consultando…' : 'Sugerir con IA'}
-    </button>
+      {pensando ? 'Consultando…' : 'Sugerir con IA'}
+    </Button>
   );
 }

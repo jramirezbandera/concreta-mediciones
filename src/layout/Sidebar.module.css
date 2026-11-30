@@ -646,3 +646,8 @@
     height: 36px;
   }
 }
+
+/* Chevron del pie de totales: plegado apunta hacia arriba (se despliega hacia arriba). */
+.chevArriba {
+  transform: rotate(180deg);
+}

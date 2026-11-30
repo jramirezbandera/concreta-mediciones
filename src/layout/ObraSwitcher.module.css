@@ -102,3 +102,11 @@
   font-size: var(--fs-body);
   color: var(--text-secondary);
 }
+.chev {
+  color: var(--text-disabled);
+  flex-shrink: 0;
+}
+.icoObra {
+  flex-shrink: 0;
+  opacity: 0.7;
+}

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Icon } from '../../components';
+import { Button } from '../../components';
 import { fmtNum } from '../../core/money';
 import { partidaCantidad } from '../../core/medicion';
 import { necesitaRevision, resultadoPartida } from '../../core/rcd';
@@ -83,9 +83,10 @@ export function ListaPartidas({ abrir, onAbrir }: { abrir: string | null; onAbri
         <div className={styles.cardTitle}>Partidas</div>
         <div className={styles.btnRow}>
           {propuestasVisibles.length > 0 && (
-            <button
-              type="button"
-              className={`tcol ${styles.btnPrimary}`}
+            <Button
+              variant="primary"
+              size="sm"
+              icon="check"
               onClick={() => {
                 const n = confirmar(propuestasVisibles.map((x) => ({ chapterId: x.ch.id, partidaId: x.p.id })));
                 useToastStore
@@ -93,20 +94,20 @@ export function ListaPartidas({ abrir, onAbrir }: { abrir: string | null; onAbri
                   .show(`${n} propuesta${n === 1 ? '' : 's'} confirmada${n === 1 ? '' : 's'}`, { label: 'Deshacer', run: () => undo() }, { rev: getDomainRevision() });
               }}
             >
-              <Icon name="check" size={14} /> Confirmar {propuestasVisibles.length === 1 ? 'la propuesta' : `las ${propuestasVisibles.length} propuestas`}
-            </button>
+              Confirmar {propuestasVisibles.length === 1 ? 'la propuesta' : `las ${propuestasVisibles.length} propuestas`}
+            </Button>
           )}
-          <button
-            type="button"
-            className={`tcol ${styles.btn}`}
+          <Button
+            size="sm"
+            icon="target"
             title="Aplica las reglas a las partidas sin asignar"
             onClick={() => {
               const n = proponer();
               useToastStore.getState().show(n ? `${n} partida${n === 1 ? '' : 's'} con propuesta nueva` : 'Ninguna partida sin asignar reconocida por las reglas');
             }}
           >
-            <Icon name="target" size={14} /> Proponer en las sin asignar
-          </button>
+            Proponer en las sin asignar
+          </Button>
           <BotonSugerirIa />
         </div>
       </div>

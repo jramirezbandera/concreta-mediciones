@@ -1,5 +1,5 @@
 import { useId, useMemo, useState } from 'react';
-import { Icon } from '../../components';
+import { Button, Icon } from '../../components';
 import { fmtNum } from '../../core/money';
 import {
   lerConAsterisco,
@@ -102,31 +102,27 @@ export function EditorResiduo({ chapterId, p }: { chapterId: string; p: Partida 
           <ChipEstado estado={null} /> Sin residuo asignado.
         </div>
         <div className={styles.btnRow}>
-          <button
-            type="button"
-            className={`tcol ${styles.btn}`}
+          <Button
+            size="sm"
+            icon="target"
             onClick={() => {
               const prop = proponerResiduo(p, enGestion);
               if (prop) write(prop);
               else useToastStore.getState().show('Ninguna regla reconoce esta partida: asígnala a mano.');
             }}
           >
-            <Icon name="target" size={14} /> Proponer
-          </button>
-          <button
-            type="button"
-            className={`tcol ${styles.btn}`}
+            Proponer
+          </Button>
+          <Button
+            size="sm"
+            icon="plus"
             onClick={() => write({ estado: 'propuesta', origen: { tipo: 'manual', motivo: 'Asignado a mano' }, componentes: [nuevoComponente()] })}
           >
-            <Icon name="plus" size={14} /> Asignar a mano
-          </button>
-          <button
-            type="button"
-            className={`tcol ${styles.btn}`}
-            onClick={() => write({ estado: 'noGenera', origen: { tipo: 'manual', motivo: 'No genera residuo' }, componentes: [] })}
-          >
+            Asignar a mano
+          </Button>
+          <Button size="sm" onClick={() => write({ estado: 'noGenera', origen: { tipo: 'manual', motivo: 'No genera residuo' }, componentes: [] })}>
             No genera residuo
-          </button>
+          </Button>
         </div>
       </div>
     );
@@ -188,14 +184,14 @@ export function EditorResiduo({ chapterId, p }: { chapterId: string; p: Partida 
 
       <div className={styles.btnRow}>
         {(r.estado === 'propuesta' || revisar) && (
-          <button type="button" className={`tcol ${styles.btnPrimary}`} onClick={() => confirmar([{ chapterId, partidaId: p.id }])}>
-            <Icon name="check" size={14} /> {revisar ? 'Confirmar otra vez' : r.componentes.length ? 'Confirmar' : 'Confirmar que no genera'}
-          </button>
+          <Button variant="primary" size="sm" icon="check" onClick={() => confirmar([{ chapterId, partidaId: p.id }])}>
+            {revisar ? 'Confirmar otra vez' : r.componentes.length ? 'Confirmar' : 'Confirmar que no genera'}
+          </Button>
         )}
         {revisar && (
-          <button
-            type="button"
-            className={`tcol ${styles.btn}`}
+          <Button
+            size="sm"
+            icon="target"
             title="Las reglas vuelven a leer la partida: lo que hubieras corregido en los residuos se pierde"
             onClick={() => {
               const prop = proponerResiduo(p, enGestion);
@@ -203,35 +199,35 @@ export function EditorResiduo({ chapterId, p }: { chapterId: string; p: Partida 
               else useToastStore.getState().show('Ninguna regla reconoce la partida tal como está ahora: corrige los residuos a mano.');
             }}
           >
-            <Icon name="target" size={14} /> Volver a proponer
-          </button>
+            Volver a proponer
+          </Button>
         )}
         {r.estado !== 'gestion' && (
-          <button type="button" className={`tcol ${styles.btn}`} onClick={() => write({ ...r, componentes: [...r.componentes, nuevoComponente()] })}>
-            <Icon name="plus" size={14} /> Añadir residuo
-          </button>
+          <Button size="sm" icon="plus" onClick={() => write({ ...r, componentes: [...r.componentes, nuevoComponente()] })}>
+            Añadir residuo
+          </Button>
         )}
         {r.estado !== 'noGenera' && r.estado !== 'gestion' && (
-          <button type="button" className={`tcol ${styles.btn}`} onClick={() => write({ ...r, estado: 'noGenera', componentes: [] })}>
+          <Button size="sm" onClick={() => write({ ...r, estado: 'noGenera', componentes: [] })}>
             No genera residuo
-          </button>
+          </Button>
         )}
         {homonimos > 0 && (
-          <button
-            type="button"
-            className={`tcol ${styles.btn}`}
+          <Button
+            size="sm"
+            icon="copy"
             title={`Copia este residuo a las partidas con el código ${p.code}`}
             onClick={() => {
               const n = aplicarHom(chapterId, p.id);
               useToastStore.getState().show(`Residuo copiado a ${n} partida${n === 1 ? '' : 's'} con el código ${p.code}`);
             }}
           >
-            <Icon name="copy" size={14} /> Aplicar a {homonimos === 1 ? 'la otra' : `las ${homonimos}`} con el mismo código
-          </button>
+            Aplicar a {homonimos === 1 ? 'la otra' : `las ${homonimos}`} con el mismo código
+          </Button>
         )}
-        <button type="button" className={`tcol ${styles.btn}`} onClick={() => write(null)}>
-          <Icon name="x" size={14} /> Quitar
-        </button>
+        <Button size="sm" icon="x" onClick={() => write(null)}>
+          Quitar
+        </Button>
       </div>
       {res.t > 0 && (
         <div className={styles.sub}>
