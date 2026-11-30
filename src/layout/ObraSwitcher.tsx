@@ -126,7 +126,7 @@ export function ObraSwitcher() {
     {
       id: 'importar',
       label: 'Importar obra (.bc3)…',
-      detail: 'Presto, Arquímedes o CYPE. Sustituye la obra abierta',
+      detail: 'Presupuesto .bc3 (FIEBDC-3). Sustituye la obra abierta',
       icon: 'upload',
       onSelect: () => setView('import'),
     },

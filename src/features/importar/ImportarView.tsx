@@ -43,8 +43,7 @@ export function ImportarView({ compact }: { compact: boolean }) {
           </div>
           <h1 className={styles.title}>Importar obra</h1>
           <p className={styles.desc}>
-            {isTouchOnly() ? 'Elige' : 'Arrastra'} un archivo <strong>.bc3</strong> (FIEBDC-3) de Presto,
-            Arquímedes o CYPE para cargar capítulos, partidas, mediciones y banco de recursos.
+            {isTouchOnly() ? 'Elige' : 'Arrastra'} un archivo <strong>.bc3</strong> (FIEBDC-3) para cargar capítulos, partidas, mediciones y banco de recursos.
           </p>
         </header>
 

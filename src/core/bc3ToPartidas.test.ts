@@ -17,8 +17,8 @@ describe('bc3ToRefCopyItems — export FIE BDC de CYPE', () => {
     // Texto largo del ~T sin mojibake (el sample viene en ANSI/windows-1252).
     expect(p.desc).toContain('Revestimiento de escalera');
     expect(p.desc).toContain('peldaños'); // acento decodificado
-    // Procedencia CYPE en sourceName.
-    expect(items[0]!.sourceName).toBe('CYPE GP (.bc3)');
+    // Procedencia genérica: la app no nombra el programa de origen.
+    expect(items[0]!.sourceName).toBe('Importado .bc3');
     expect(report?.charset).toBe('windows-1252');
   });
 

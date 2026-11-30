@@ -363,7 +363,7 @@ export default function App() {
           {
             id: 'importar-partidas',
             label: 'Importar partidas…',
-            detail: 'Archivos .bc3 (Generador de Precios CYPE)',
+            detail: 'Uno o varios archivos .bc3 (FIEBDC-3)',
             icon: 'plus' as const,
             onSelect: importar.elegir,
           },

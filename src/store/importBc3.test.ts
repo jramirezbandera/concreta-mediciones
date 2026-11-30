@@ -36,7 +36,7 @@ describe('importar partida CYPE (.bc3) por el pipeline de copia', () => {
     expect(p.precioManual).toBe(true); // precio de base congelado
     expect(p.ciPct).toBe(3); // CI del ~K, visible como badge
     expect(p.fromBase).toBe(true);
-    expect(p.baseSource).toBe('CYPE GP (.bc3)');
+    expect(p.baseSource).toBe('Importado .bc3');
     expect(p.med).toEqual([]); // base sin medición: se mide después (como copiar de Referencia)
   });
 

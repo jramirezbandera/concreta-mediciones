@@ -45,7 +45,7 @@ export function SourceSelect({
       id: 'anadir',
       icon: 'upload',
       label: 'Añadir base de referencia…',
-      detail: 'Archivo .bc3 (FIEBDC-3) · CYPE, Presto, ITeC…',
+      detail: 'Archivo .bc3 (FIEBDC-3) de cualquier banco de precios',
       onSelect: onImport,
     },
     ...(quitables.length > 0

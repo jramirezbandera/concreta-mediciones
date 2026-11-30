@@ -588,7 +588,7 @@ export const ORDENES: Orden[] = [
   {
     nombre: 'buscar_base',
     descripcion:
-      'Busca partidas en bases de precios del disco: un .bc3 (BCCA, Extremadura, CYPE…), el .zip oficial que lo trae u otra obra (*.mediciones.json); o una carpeta con varias. ' +
+      'Busca partidas en bases de precios del disco: un .bc3 (BCCA, Extremadura u otro banco FIEBDC-3), el .zip oficial que lo trae u otra obra (*.mediciones.json); o una carpeta con varias. ' +
       `Hasta ${MAX_CONSULTAS} consultas de palabras clave («demolición muro capuchina»). Da cada resultado con su base, código, título, ud, precio, capítulo de la base y el principio de la descripción. ` +
       'Cópialo a la obra con la operación copiar_de_base de editar (base y código). Las bases de la app no se ven desde aquí: pregúntale al técnico dónde tiene el .bc3. ' +
       'Con que: "recursos" busca recursos sueltos (un oficial, una placa de yeso, una hormigonera) con su precio y en cuántas partidas de la base están: se meten en un descompuesto con descompuesto_agregar.',

@@ -580,7 +580,7 @@ export function bc3ToObra(bytes: Uint8Array): Bc3ImportResult {
       if (!comps) continue;
       p.rcd = {
         estado: 'propuesta',
-        origen: { tipo: 'banco', ref: doc.metadata?.program, motivo: `Residuos del banco de precios (~R)${doc.metadata?.program ? ` · ${doc.metadata.program}` : ''}` },
+        origen: { tipo: 'banco', ref: doc.metadata?.program, motivo: 'Residuos del banco de precios (~R)' },
         componentes: structuredClone(comps),
       };
       residuos += 1;

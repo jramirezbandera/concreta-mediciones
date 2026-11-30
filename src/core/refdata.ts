@@ -262,7 +262,7 @@ export const DEMO_REF_SOURCES: RefSource[] = [
   {
     id: 'cype-gp',
     kind: 'base',
-    name: 'Generador de Precios CYPE',
+    name: 'Generador de precios (demo)',
     org: 'España · 2025',
     chapters: [
       {

@@ -25,7 +25,7 @@ export interface OnboardingStep {
 export const STEPS: OnboardingStep[] = [
   {
     title: 'Crea o importa una obra',
-    desc: 'Importa un presupuesto .bc3 (Presto, Arquímedes, CYPE…) o crea la estructura de capítulos en blanco.',
+    desc: 'Importa un presupuesto .bc3 (FIEBDC-3) o crea la estructura de capítulos en blanco.',
     done: 'obra',
     go: 'import',
     goLabel: 'Importar',
@@ -259,7 +259,7 @@ export const FEATURES: Feature[] = [
   {
     icon: 'download',
     title: 'Exportar',
-    desc: '.bc3 FIEBDC-3 para Presto/Arquímedes, además de PDF, Excel y Word.',
+    desc: '.bc3 FIEBDC-3 para cualquier programa de presupuestos, además de PDF, Excel y Word.',
   },
   // Medir sobre planos PDF: detrás de su interruptor hasta la puerta cronometrada.
   ...(planosActivos() ? [MEDIR_SOBRE_PLANOS] : []),

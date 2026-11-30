@@ -9,7 +9,7 @@ import { fmtPct } from '../core/money';
 export function CiChip({ pct, small = false }: { pct: number; small?: boolean }) {
   return (
     <span
-      title={`Costes indirectos de la base de origen: ${fmtPct(pct, 1)} (no incluido en el precio unitario, como en CYPE)`}
+      title={`Costes indirectos de la base de origen: ${fmtPct(pct, 1)} (no incluido en el precio unitario)`}
       style={{
         flexShrink: 0,
         display: 'inline-flex',

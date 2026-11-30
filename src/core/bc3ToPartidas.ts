@@ -23,13 +23,9 @@ export interface Bc3PartidasResult {
   error?: string;
 }
 
-/** Etiqueta de procedencia para la partida importada (`baseSource`). */
-function sourceLabel(report: Bc3Report): string {
-  const prog = report.program?.trim();
-  if (prog && /cype/i.test(prog)) return 'CYPE GP (.bc3)';
-  if (prog) return `${prog.slice(0, 40)} (.bc3)`;
-  return 'Importado .bc3';
-}
+/** Etiqueta de procedencia para la partida importada (`baseSource`). Genérica a
+ *  propósito: la app no nombra el programa que generó el fichero. */
+const SOURCE_LABEL = 'Importado .bc3';
 
 /**
  * `bc3ToObra` PLIEGA el CI global del ~K en el precio unitario (convención Presto:
@@ -71,7 +67,7 @@ export function bc3ToRefCopyItems(bytes: Uint8Array): Bc3PartidasResult {
  * `bc3ToRefCopyItems` para que la UI reutilice el worker existente.
  */
 export function refCopyItemsFromObra({ data, report }: Bc3ImportResult): Bc3PartidasResult {
-  const sourceName = sourceLabel(report);
+  const sourceName = SOURCE_LABEL;
   const ciPct = report.ciPct > 0 ? report.ciPct : undefined;
   const items: RefCopyItem[] = [];
   for (const chId of Object.keys(data.partidas)) {

@@ -103,7 +103,7 @@ Sin `codigo`, una partida nueva lleva uno libre (P001, P002…). Si la partida s
 
 Las bases que el técnico tiene en la app (en el navegador) no se ven desde aquí. Se leen de su fichero en el ordenador:
 
-- **un `.bc3`** (BCCA, Extremadura, CYPE…, o cualquier banco FIEBDC-3);
+- **un `.bc3`** (BCCA, Extremadura o cualquier banco FIEBDC-3);
 - **el `.zip` oficial** que trae uno (el del BCCA, tal como se descarga);
 - **otra obra** (`*.mediciones.json`), para copiar de un presupuesto anterior;
 - **una carpeta** con varias de esas (sin entrar en sus subcarpetas).
@@ -146,7 +146,7 @@ Cuando la base no tiene la partida exacta, copia la más parecida con `copiar_de
 - **`descompuesto_quitar`** quita un recurso.
 - **`descompuesto_agregar`** añade uno (abajo).
 - Cambia también el título y la descripción (`editar_partida`) para que digan lo que es ahora.
-- El recibo dice cómo queda el precio de la partida. Si dice que **el precio está fijado** y no sale del descompuesto (pasa con las bases que traen el precio aparte, como CYPE, y con un precio escrito a mano), el cambio no ha llegado al presupuesto: `precio_descompuesto` hace que el precio vuelva a ser la suma del descompuesto. Enséñale antes al técnico las dos cifras.
+- El recibo dice cómo queda el precio de la partida. Si dice que **el precio está fijado** y no sale del descompuesto (pasa con las bases que traen el precio aparte y con un precio escrito a mano), el cambio no ha llegado al presupuesto: `precio_descompuesto` hace que el precio vuelva a ser la suma del descompuesto. Enséñale antes al técnico las dos cifras.
 
 ### Montar un descompuesto propio
 

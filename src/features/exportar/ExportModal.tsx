@@ -130,7 +130,7 @@ export function ExportModal({
       footer={
         <span className={styles.foot}>
           PDF imprimible al instante (Guardar como PDF del navegador) · Word y Excel descargan el
-          archivo · BC3 (FIEBDC-3) abre en Presto, Arquímedes y otros.
+          archivo · BC3 (FIEBDC-3) abre en cualquier programa de presupuestos.
         </span>
       }
     >

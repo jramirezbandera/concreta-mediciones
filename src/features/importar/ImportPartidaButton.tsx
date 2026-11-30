@@ -15,7 +15,7 @@ export function ImportPartidaButton({ compact = false }: { compact?: boolean }) 
     <>
       <button
         type="button"
-        title="Importar partidas desde .bc3 (Generador de Precios CYPE, icono FIE BDC). Puedes elegir varios archivos a la vez."
+        title="Importar partidas desde archivos .bc3 (FIEBDC-3). Puedes elegir varios a la vez."
         aria-label="Importar partidas desde .bc3"
         onClick={elegir}
         className={`t150 tcol ${styles.btn}`}

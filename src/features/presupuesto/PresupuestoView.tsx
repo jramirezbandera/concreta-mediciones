@@ -146,7 +146,7 @@ export function PresupuestoView({
         <EmptyState
           icon="building"
           title="Empieza tu primera obra"
-          text={`${isTouchOnly() ? 'Importa' : 'Suelta aquí'} un presupuesto .bc3 de Presto, Arquímedes o CYPE, o crea la estructura de capítulos en blanco.`}
+          text={`${isTouchOnly() ? 'Importa' : 'Suelta aquí'} un presupuesto .bc3 (FIEBDC-3), o crea la estructura de capítulos en blanco.`}
         >
           {onImport && (
             <EmptyAction primary onClick={onImport}>

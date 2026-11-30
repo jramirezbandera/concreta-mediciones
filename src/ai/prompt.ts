@@ -15,7 +15,7 @@ import type { ObraSnapshot } from './snapshot';
  *  de los textos del Centro de Ayuda (`AyudaCenter`); resumido para el prompt. */
 const APP_CONTEXT = `SOBRE LA APLICACIÓN (Concreta · Mediciones):
 Es una app web para mediciones, presupuesto y certificación de obra, en formato
-FIEBDC-3 (.bc3), al estilo de Presto/Arquímedes pero simple. Todo vive en el
+FIEBDC-3 (.bc3), sencilla. Todo vive en el
 navegador (IndexedDB); no hay servidor.
 - Pestañas: Presupuesto (capítulos → subcapítulos → partidas, con sus líneas de
   medición), Certificaciones, Resumen e Importar.
@@ -23,8 +23,8 @@ navegador (IndexedDB); no hay servidor.
   LÍNEAS DE MEDICIÓN. Regla de la línea: parcial = uds × largo × ancho × alto;
   una dimensión vacía cuenta como 1; un 0 explícito anula la línea.
 - Importar .bc3: arrastrando los ficheros al presupuesto o con «Importar
-  partidas». Admite VARIOS a la vez (el Generador de Precios de CYPE descarga
-  una partida por archivo).
+  partidas». Admite VARIOS a la vez (hay bancos de precios que descargan una
+  partida por archivo).
 - Exportar: PDF, Excel (con fórmulas vivas) y Word.
 - Coeficiente K: escala global de precios para cuadrar el PEM a una cifra
   objetivo (la pactada con el constructor, por ejemplo).
