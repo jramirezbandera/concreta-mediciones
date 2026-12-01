@@ -156,22 +156,9 @@
   font-weight: 500;
 }
 
+/* «Ver los N cambios»: `Button` `text` `sm`, alineado con el texto de la lista. */
 .moreBtn {
-  display: block;
-  width: 100%;
-  border: 0;
-  border-top: 1px solid var(--border-main);
-  background: none;
-  padding: 7px 11px;
-  font: inherit;
-  font-size: var(--fs-caption);
-  font-weight: 500;
-  color: var(--accent);
-  cursor: pointer;
-  text-align: left;
-}
-.moreBtn:hover {
-  background: var(--accent-soft);
+  margin: var(--sp-4) var(--sp-2);
 }
 
 /* --- acciones (botón con número, D5) --- */
@@ -182,43 +169,6 @@
   border-top: 1px solid var(--border-main);
   background: var(--bg-surface);
 }
-.discard {
-  flex: none;
-  border: 1px solid var(--border-main);
-  border-radius: var(--radius-md);
-  background: var(--bg-primary);
-  color: var(--text-secondary);
-  font: inherit;
-  font-size: var(--fs-caption);
-  font-weight: 500;
-  padding: 6px 12px;
-  cursor: pointer;
-}
-.discard:hover {
-  border-color: var(--text-secondary);
-  color: var(--text-primary);
-}
 .apply {
   flex: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  border: 0;
-  border-radius: var(--radius-md);
-  background: var(--accent);
-  color: var(--on-accent);
-  font: inherit;
-  font-size: var(--fs-caption);
-  font-weight: 600;
-  padding: 6px 12px;
-  cursor: pointer;
-  transition: background 150ms ease;
-}
-.apply:hover {
-  background: var(--accent-hover);
-}
-.apply:focus-visible {
-  outline: none;
-  box-shadow: var(--ring-accent);
 }

@@ -83,6 +83,8 @@ export function CalidadView({ compact, onGoPresupuesto }: { compact: boolean; on
     }
   };
   const porRevisar = r.sinRevisar + r.revisar.length;
+  // Con propuestas por revisar, la acción principal es confirmarlas: «Exportar
+  // Word» va en secundario hasta entonces (un solo azul por pantalla).
 
   return (
     <div className={`fadeUp ${styles.view} ${compact ? styles.compact : ''}`}>
@@ -115,7 +117,7 @@ export function CalidadView({ compact, onGoPresupuesto }: { compact: boolean; on
               </div>
             )}
             <Button
-              variant="primary"
+              variant={porRevisar > 0 ? 'secondary' : 'primary'}
               size="sm"
               icon="download"
               title={r.pendientes.length ? `Sale con ${r.pendientes.length} pendiente${r.pendientes.length === 1 ? '' : 's'} marcado${r.pendientes.length === 1 ? '' : 's'}` : undefined}
@@ -136,6 +138,7 @@ export function CalidadView({ compact, onGoPresupuesto }: { compact: boolean; on
             id: k,
             label,
             count: k === 'pendientes' && r.pendientes.length > 0 ? r.pendientes.length : undefined,
+            countTone: 'warn',
           }))}
           value={pestana}
           onChange={setPestana}

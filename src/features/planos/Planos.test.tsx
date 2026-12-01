@@ -544,14 +544,18 @@ describe('precarga de páginas', () => {
 describe('estados del visor', () => {
   it('pestaña de solo lectura: solo se ve', async () => {
     useSessionStore.setState({ readonly: true, readonlyMotivo: 'otra-pestana' });
-    const { lienzo } = await montar();
-    const longitud = screen.getByRole('radio', { name: 'Longitud' });
-    expect(longitud).toHaveAttribute('aria-disabled', 'true');
-    fireEvent.click(longitud);
+    const { lienzo, visor } = await montar();
+    // Las herramientas de medir no se pintan (P5): quedan el zoom y exportar.
+    expect(screen.queryByRole('radiogroup', { name: 'Herramienta' })).toBeNull();
+    expect(screen.queryByRole('radio', { name: 'Longitud' })).toBeNull();
+    expect(screen.queryByRole('radio', { name: 'Calibrar' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Restar' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Acercar' })).toBeInTheDocument();
+    // El atajo de teclado dice por qué no se mide.
+    tecla(visor, 'l');
     expect((await screen.findAllByText('Esta obra está abierta en otra pestaña: aquí solo se puede ver.')).length).toBeGreaterThan(0);
     clic(lienzo, EJEMPLO.tabiqueDe);
     expect(screen.queryByRole('button', { name: /Terminar/ })).toBeNull();
-    expect(screen.getByRole('radio', { name: 'Calibrar' })).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('plano no disponible: lo explica con el nombre y el tamaño del fichero', async () => {

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Icon, Modal } from '../../components';
+import { Button, Modal } from '../../components';
 import type { CompleteScope } from './completeScope';
 import styles from './Certificaciones.module.css';
 
@@ -25,16 +25,15 @@ export function MassComplete({
   const disabled = scope.fill === 0;
   return (
     <>
-      <button
-        type="button"
-        className={`tcol ${styles.massBtn}`}
+      <Button
+        size="sm"
+        icon="check"
         disabled={disabled}
         title={disabled ? 'Nada que completar en lo visible' : undefined}
         onClick={() => setOpen(true)}
       >
-        <Icon name="check" size={14} />
         Completar {scopeName}
-      </button>
+      </Button>
       <Modal
         open={open}
         onClose={() => setOpen(false)}
@@ -43,20 +42,17 @@ export function MassComplete({
         compact={compact}
         footer={
           <>
-            <button type="button" className={`tcol ${styles.mcCancel}`} onClick={() => setOpen(false)}>
-              Cancelar
-            </button>
-            <button
-              type="button"
-              className={styles.mcConfirm}
+            <Button onClick={() => setOpen(false)}>Cancelar</Button>
+            <Button
+              variant="primary"
+              icon="check"
               onClick={() => {
                 onConfirm(scope.ids);
                 setOpen(false);
               }}
             >
-              <Icon name="check" size={14} />
               Completar {scope.fill}
-            </button>
+            </Button>
           </>
         }
       >

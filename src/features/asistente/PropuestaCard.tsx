@@ -14,7 +14,7 @@
    de verdad.
    =========================================================================== */
 import { useEffect, useRef, useState } from 'react';
-import { Icon } from '../../components';
+import { Button, Icon } from '../../components';
 import type { Proposal, ScopeInfo } from '../../ai';
 import styles from './PropuestaCard.module.css';
 
@@ -128,23 +128,18 @@ export function PropuestaCard({ proposals, onApply, onDiscard }: PropuestaCardPr
       )}
 
       {dense && (
-        <button type="button" className={styles.moreBtn} onClick={() => setExpanded((v) => !v)}>
-          {expanded ? 'ocultar el detalle' : `ver los ${n} cambios`}
-        </button>
+        <Button variant="text" size="sm" className={styles.moreBtn} onClick={() => setExpanded((v) => !v)}>
+          {expanded ? 'Ocultar el detalle' : `Ver los ${n} cambios`}
+        </Button>
       )}
 
       <div className={styles.actions}>
-        <button type="button" className={`tap-target ${styles.discard}`} onClick={onDiscard}>
+        <Button size="sm" onClick={onDiscard}>
           Descartar
-        </button>
-        <button
-          ref={applyRef}
-          type="button"
-          className={`tap-target ${styles.apply}`}
-          onClick={onApply}
-        >
-          <Icon name="check" size={15} /> Aplicar {n} cambio{n === 1 ? '' : 's'}
-        </button>
+        </Button>
+        <Button ref={applyRef} variant="primary" size="sm" icon="check" className={styles.apply} onClick={onApply}>
+          Aplicar {n} cambio{n === 1 ? '' : 's'}
+        </Button>
       </div>
     </div>
   );

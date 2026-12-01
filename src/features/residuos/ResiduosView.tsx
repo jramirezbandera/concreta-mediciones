@@ -91,6 +91,10 @@ export function ResiduosView({ compact, onGoPresupuesto }: { compact: boolean; o
     }
   };
 
+  // Con propuestas sin revisar, la acción principal es confirmarlas (en «Partidas»):
+  // un solo azul por pantalla, así que exportar pasa a secundario hasta entonces.
+  const hayPorRevisar = r.pendientes.some((x) => x.id === 'sin-revisar' || x.id.startsWith('revisar:'));
+
   return (
     <div className={`fadeUp ${styles.view} ${compact ? styles.compact : ''}`}>
       <div className={styles.page}>
@@ -120,7 +124,7 @@ export function ResiduosView({ compact, onGoPresupuesto }: { compact: boolean; o
               </div>
             )}
             <Button
-              variant="primary"
+              variant={hayPorRevisar ? 'secondary' : 'primary'}
               size="sm"
               icon="download"
               title={r.pendientes.length ? `Sale con ${r.pendientes.length} pendiente${r.pendientes.length === 1 ? '' : 's'} marcado${r.pendientes.length === 1 ? '' : 's'}` : undefined}
@@ -141,6 +145,7 @@ export function ResiduosView({ compact, onGoPresupuesto }: { compact: boolean; o
             id: k,
             label,
             count: k === 'pendientes' && r.pendientes.length > 0 ? r.pendientes.length : undefined,
+            countTone: 'warn',
           }))}
           value={pestana}
           onChange={setPestana}

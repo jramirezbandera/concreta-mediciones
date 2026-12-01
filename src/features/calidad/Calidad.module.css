@@ -64,7 +64,7 @@
   flex-wrap: wrap;
   margin-top: var(--sp-10);
   padding: 10px 12px;
-  border-radius: 8px;
+  border-radius: var(--radius-lg);
   font-size: var(--fs-table);
   background: color-mix(in srgb, var(--accent) 8%, transparent);
   border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);

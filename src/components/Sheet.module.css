@@ -22,7 +22,7 @@
   background: var(--bg-surface);
   border: 1px solid var(--border-main);
   border-bottom: 0;
-  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  border-radius: var(--radius-dialog) var(--radius-dialog) 0 0;
   box-shadow: var(--shadow-float);
   outline: none;
   overflow: hidden;

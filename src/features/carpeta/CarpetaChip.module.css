@@ -61,26 +61,3 @@
   color: var(--text-secondary);
 }
 
-.primario,
-.secundario {
-  padding: var(--sp-8) var(--sp-12);
-  border-radius: 8px;
-  font-size: var(--fs-body);
-  cursor: pointer;
-}
-.primario {
-  border: 1px solid var(--accent);
-  background: var(--accent);
-  color: var(--bg-primary);
-}
-.primario:hover {
-  background: var(--accent-hover);
-}
-.secundario {
-  border: 1px solid var(--border-main);
-  background: transparent;
-  color: var(--text-primary);
-}
-.secundario:hover {
-  background: var(--bg-surface);
-}

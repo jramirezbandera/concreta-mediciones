@@ -8,7 +8,7 @@
 .bar {
   position: sticky;
   top: 0;
-  z-index: 10;
+  z-index: var(--z-sticky);
   height: 48px;
   display: flex;
   align-items: center;
@@ -18,25 +18,6 @@
   border-bottom: 1px solid var(--border-main);
 }
 
-.back {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-6);
-  height: 30px;
-  padding: 0 11px;
-  border-radius: var(--radius-md);
-  border: 0;
-  cursor: pointer;
-  font-family: inherit;
-  font-size: var(--fs-body);
-  font-weight: 500;
-  background: transparent;
-  color: var(--text-secondary);
-}
-.back:hover {
-  background: var(--bg-elevated);
-  color: var(--text-primary);
-}
 
 .barTitle {
   font-size: var(--fs-title);
@@ -62,7 +43,7 @@
 
 .section {
   border: 1px solid var(--border-main);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   background: var(--bg-surface);
   overflow: hidden;
 }
@@ -117,7 +98,7 @@
   align-items: center;
   gap: var(--sp-6);
   padding: var(--sp-12) var(--sp-6);
-  border-radius: 8px;
+  border-radius: var(--radius-lg);
   border: 1px solid var(--border-sub);
   color: var(--text-secondary);
 }

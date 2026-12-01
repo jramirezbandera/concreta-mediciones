@@ -3,6 +3,9 @@
    chunk diferido de Planos: pdf.js ni siquiera se pide hasta abrir un plano.
 
      cabecera (40 px): plano ▾ · página ▾ · chip de escala · pantalla completa · ⋯ · ✕
+     En móvil, página y escala bajan a la barra de herramientas del visor (que en
+     solo ver tiene sitio) para que el nombre del plano se lea; pantalla
+     completa no está por debajo de 1024 px, donde el panel ya ocupa todo el hueco.
      cuerpo: la lista de planos (sin plano abierto) o el plano abierto
    =========================================================================== */
 import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
@@ -15,6 +18,7 @@ import { lineasConOtraEscala } from '../../core/planoRecalculo';
 import { nombreConRevision, revisionMasNueva } from '../../core/planoRevision';
 import { desviacionCajetin } from '../../core/planoTexto';
 import type { PlanoMeta } from '../../core/types';
+import { useBreakpoint } from '../../hooks/useBreakpoint';
 import { useSessionStore } from '../../persist';
 import { espacioNavegador } from '../../persist/planos';
 import { useObraStore, useToastStore } from '../../store';
@@ -65,7 +69,7 @@ function ChipEscala({ plano, pagina }: { plano: PlanoMeta; pagina: number }) {
     );
   return (
     <span
-      className={`mono ${styles.chip} ${styles.chipAccent}`}
+      className={`mono ${styles.chip} ${styles.chipEscala}`}
       title={e.ref ? 'Escala calibrada con una cota' : 'A la escala del plano sobre el papel del PDF'}
     >
       {textoEscala(e.n)}
@@ -87,6 +91,7 @@ export function PlanosPanel({
   const pagina = usePlanoUiStore((s) => s.pagina);
   const pantallaCompleta = usePlanoUiStore((s) => s.pantallaCompleta);
   const readonly = useSessionStore((s) => s.readonly);
+  const movil = useBreakpoint().isMobile;
 
   const planos = useMemo(() => planosRaw.filter((p): p is PlanoMeta => planoLegible(p) && !p.quitado), [planosRaw]);
   const plano = planos.find((p) => p.id === planoId) ?? null;
@@ -116,6 +121,56 @@ export function PlanosPanel({
   const medidasPlano = plano ? medidas.get(plano.id) : undefined;
   const paginasConMedidas = useMemo(() => [...(medidasPlano?.keys() ?? [])], [medidasPlano]);
 
+  /** Página ‹ ▾ ›, escala y «por revisar»: en la cabecera o, en móvil con un
+   *  plano abierto, al principio de la barra de herramientas del visor. */
+  const navPagina = (
+    <>
+      {plano && plano.paginas > 1 && (
+        <Button variant="text" icon="chevronLeft" className={styles.cabIcono} aria-label="Página anterior" title="Página anterior (Re Pág)" disabled={pagina <= 1} onClick={() => usePlanoUiStore.getState().setPagina(pagina - 1)} />
+      )}
+      {plano && (
+        <Menu
+          label="Página"
+          kind="listbox"
+          minWidth={220}
+          items={Array.from({ length: Math.min(plano.paginas, 500) }, (_, i) => i + 1).map((n): MenuEntry => {
+            const e = escalaDe(plano, n);
+            const med = medidas.get(plano.id)?.get(n) ?? 0;
+            return {
+              id: String(n),
+              label: [etiquetaDe(plano, n) ?? `Pág. ${n}`, titulos?.[n - 1] || null].filter(Boolean).join(' · '),
+              detail: [e ? textoEscala(e.n) : 'sin calibrar', med ? `${med} ${med === 1 ? 'medida' : 'medidas'}` : null]
+                .filter(Boolean)
+                .join(' · '),
+              selected: n === pagina,
+              onSelect: () => usePlanoUiStore.getState().setPagina(n),
+            };
+          })}
+          trigger={({ props }) => (
+            <button type="button" className={`tcol ${styles.cabBtn}`} aria-label="Página" {...props}>
+              <span>{etiquetaDe(plano, pagina) ?? `Pág. ${pagina}`}</span>
+              <Icon name="chevronDown" size={13} />
+            </button>
+          )}
+        />
+      )}
+      {plano && plano.paginas > 1 && (
+        <Button variant="text" icon="chevron" className={styles.cabIcono} aria-label="Página siguiente" title="Página siguiente (Av Pág)" disabled={pagina >= plano.paginas} onClick={() => usePlanoUiStore.getState().setPagina(pagina + 1)} />
+      )}
+      {plano && <ChipEscala plano={plano} pagina={pagina} />}
+      {propuestas.length > 0 && !revisando && (
+        <button
+          type="button"
+          className={`${styles.chip} ${styles.qmPorRevisar} ${styles.chipBoton}`}
+          title="Revisar en el plano, una a una, las líneas que propuso Claude"
+          onClick={() => empezarRevision()}
+        >
+          {propuestas.length} por revisar
+        </button>
+      )}
+    </>
+  );
+
   return (
     <div className={styles.panel}>
       <div className={styles.cabecera}>
@@ -143,92 +198,14 @@ export function PlanosPanel({
             </button>
           )}
         />
-        {plano && plano.paginas > 1 && (
-          <button
-            type="button"
-            className={`tcol icon-btn ${styles.cabIcono}`}
-            aria-label="Página anterior"
-            title="Página anterior (Re Pág)"
-            disabled={pagina <= 1}
-            onClick={() => usePlanoUiStore.getState().setPagina(pagina - 1)}
-          >
-            <Icon name="chevronLeft" size={15} />
-          </button>
-        )}
-        {plano && (
-          <Menu
-            label="Página"
-            kind="listbox"
-            minWidth={220}
-            items={Array.from({ length: Math.min(plano.paginas, 500) }, (_, i) => i + 1).map((n): MenuEntry => {
-              const e = escalaDe(plano, n);
-              const med = medidas.get(plano.id)?.get(n) ?? 0;
-              return {
-                id: String(n),
-                label: [etiquetaDe(plano, n) ?? `Pág. ${n}`, titulos?.[n - 1] || null].filter(Boolean).join(' · '),
-                detail: [e ? textoEscala(e.n) : 'sin calibrar', med ? `${med} ${med === 1 ? 'medida' : 'medidas'}` : null]
-                  .filter(Boolean)
-                  .join(' · '),
-                selected: n === pagina,
-                onSelect: () => usePlanoUiStore.getState().setPagina(n),
-              };
-            })}
-            trigger={({ props }) => (
-              <button type="button" className={`tcol ${styles.cabBtn}`} aria-label="Página" {...props}>
-                <span>{etiquetaDe(plano, pagina) ?? `Pág. ${pagina}`}</span>
-                <Icon name="chevronDown" size={13} />
-              </button>
-            )}
-          />
-        )}
-        {plano && plano.paginas > 1 && (
-          <button
-            type="button"
-            className={`tcol icon-btn ${styles.cabIcono}`}
-            aria-label="Página siguiente"
-            title="Página siguiente (Av Pág)"
-            disabled={pagina >= plano.paginas}
-            onClick={() => usePlanoUiStore.getState().setPagina(pagina + 1)}
-          >
-            <Icon name="chevron" size={15} />
-          </button>
-        )}
-        {plano && <ChipEscala plano={plano} pagina={pagina} />}
-        {propuestas.length > 0 && !revisando && (
-          <button
-            type="button"
-            className={`${styles.chip} ${styles.qmPorRevisar} ${styles.chipBoton}`}
-            title="Revisar en el plano, una a una, las líneas que propuso Claude"
-            onClick={() => empezarRevision()}
-          >
-            {propuestas.length} por revisar
-          </button>
-        )}
+        {!(movil && plano) && navPagina}
         <span className={styles.toolFill} />
         {adjuntar.fase && <span className={styles.fase}>{TEXTO_FASE[adjuntar.fase]}</span>}
         {!estrecha && (
-          <button
-            type="button"
-            className={`tcol icon-btn ${styles.cabIcono} ${queMedir ? styles.cabIconoOn : ''}`}
-            aria-pressed={queMedir}
-            title="Qué medir: las partidas de la obra y su estado, junto al plano"
-            aria-label="Qué medir"
-            onClick={() => usePlanoUiStore.getState().setQueMedir(!queMedir)}
-          >
-            <Icon name="clipboardCheck" size={15} />
-          </button>
+          <Button variant="text" icon="clipboardCheck" className={`${styles.cabIcono} ${queMedir ? styles.cabIconoOn : ''}`} aria-pressed={queMedir} title="Qué medir: las partidas de la obra y su estado, junto al plano" aria-label="Qué medir" onClick={() => usePlanoUiStore.getState().setQueMedir(!queMedir)} />
         )}
-        {plano && (
-          <button
-            type="button"
-            className={`tcol icon-btn ${styles.cabIcono}`}
-            aria-pressed={pantallaCompleta}
-            title={pantallaCompleta ? 'Salir de pantalla completa (Esc)' : 'Pantalla completa'}
-            aria-label={pantallaCompleta ? 'Salir de pantalla completa' : 'Pantalla completa'}
-            onClick={() => usePlanoUiStore.getState().setPantallaCompleta(!pantallaCompleta)}
-          >
-            <Icon name={pantallaCompleta ? 'shrink' : 'expand'} size={15} />
-          </button>
+        {plano && !estrecha && (
+          <Button variant="text" icon={pantallaCompleta ? 'shrink' : 'expand'} className={styles.cabIcono} aria-pressed={pantallaCompleta} title={pantallaCompleta ? 'Salir de pantalla completa (Esc)' : 'Pantalla completa'} aria-label={pantallaCompleta ? 'Salir de pantalla completa' : 'Pantalla completa'} onClick={() => usePlanoUiStore.getState().setPantallaCompleta(!pantallaCompleta)} />
         )}
         <Menu
           label="Más acciones de planos"
@@ -264,14 +241,10 @@ export function PlanosPanel({
               : []),
           ]}
           trigger={({ props }) => (
-            <button type="button" className={`tcol icon-btn ${styles.cabIcono}`} aria-label="Más acciones de planos" {...props}>
-              <Icon name="dots" size={15} />
-            </button>
+            <Button variant="text" icon="dots" className={styles.cabIcono} aria-label="Más acciones de planos" {...props} />
           )}
         />
-        <button type="button" className={`tcol icon-btn ${styles.cabIcono}`} aria-label="Cerrar planos" title="Cerrar (Esc)" onClick={onCerrar}>
-          <Icon name="x" size={15} />
-        </button>
+        <Button variant="text" icon="x" className={styles.cabIcono} aria-label="Cerrar planos" title="Cerrar (Esc)" onClick={onCerrar} />
       </div>
 
       {adjuntar.resultado && <ResultadoBanda r={adjuntar.resultado} onCerrar={adjuntar.limpiar} onOtraVez={adjuntar.otraVez} />}
@@ -293,6 +266,7 @@ export function PlanosPanel({
             estrecha={estrecha}
             onCerrarVisor={onCerrar}
             paginasConMedidas={paginasConMedidas}
+            navPagina={movil ? navPagina : undefined}
           />
         ) : (
           <PlanosLista planos={planos} medidas={medidas} onAdjuntar={adjuntar.elegir} onSoltar={adjuntar.soltar} readonly={readonly} />
@@ -560,10 +534,10 @@ function DialogoRenombrar({ plano, onClose }: { plano: PlanoMeta; onClose: () =>
       closeOnOverlay={false}
       footer={
         <>
-          <Button size="sm" onClick={onClose}>
+          <Button onClick={onClose}>
             Cancelar
           </Button>
-          <Button variant="primary" size="sm" onClick={guardar}>
+          <Button variant="primary" onClick={guardar}>
             Guardar
           </Button>
         </>
@@ -605,10 +579,10 @@ function DialogoEtiquetas({ plano, onClose }: { plano: PlanoMeta; onClose: () =>
       closeOnOverlay={false}
       footer={
         <>
-          <Button size="sm" onClick={onClose}>
+          <Button onClick={onClose}>
             Cancelar
           </Button>
-          <Button variant="primary" size="sm" onClick={guardar}>
+          <Button variant="primary" onClick={guardar}>
             Guardar
           </Button>
         </>
@@ -650,10 +624,10 @@ function DialogoQuitar({ plano, lineas, onClose }: { plano: PlanoMeta; lineas: n
       initialFocus={cancelar}
       footer={
         <>
-          <Button ref={cancelar} size="sm" onClick={onClose}>
+          <Button ref={cancelar} onClick={onClose}>
             Cancelar
           </Button>
-          <Button size="sm" danger onClick={quitar}>
+          <Button danger onClick={quitar}>
             Quitar
           </Button>
         </>

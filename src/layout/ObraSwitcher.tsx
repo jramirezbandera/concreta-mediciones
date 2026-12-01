@@ -247,16 +247,10 @@ export function ObraSwitcher() {
           subtitle="Ponle un nombre para identificarla en el selector"
           footer={
             <>
-              <button
-                type="button"
-                onClick={() => setNaming(false)}
-                className={`tcol ${styles.nameCancel}`}
-              >
-                Cancelar
-              </button>
-              <button type="button" onClick={confirmNaming} className={styles.nameCreate}>
+              <Button onClick={() => setNaming(false)}>Cancelar</Button>
+              <Button variant="primary" onClick={confirmNaming}>
                 Crear obra
-              </button>
+              </Button>
             </>
           }
         >

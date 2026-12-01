@@ -1,4 +1,4 @@
-import { Icon } from '../components/Icon';
+import { Button } from '../components/Button';
 import { redo, undo, useHistoryStore } from '../store/temporal';
 
 /**
@@ -13,26 +13,8 @@ export function UndoRedoButtons() {
   const canRedo = useHistoryStore((s) => s.canRedo);
   return (
     <>
-      <button
-        type="button"
-        className="tcol icon-btn"
-        title="Deshacer (Ctrl+Z)"
-        aria-label="Deshacer"
-        disabled={!canUndo}
-        onClick={undo}
-      >
-        <Icon name="undo" size={16} />
-      </button>
-      <button
-        type="button"
-        className="tcol icon-btn"
-        title="Rehacer (Ctrl+Y)"
-        aria-label="Rehacer"
-        disabled={!canRedo}
-        onClick={redo}
-      >
-        <Icon name="redo" size={16} />
-      </button>
+      <Button variant="text" icon="undo" iconSize={16} title="Deshacer (Ctrl+Z)" aria-label="Deshacer" disabled={!canUndo} onClick={undo} />
+      <Button variant="text" icon="redo" iconSize={16} title="Rehacer (Ctrl+Y)" aria-label="Rehacer" disabled={!canRedo} onClick={redo} />
     </>
   );
 }

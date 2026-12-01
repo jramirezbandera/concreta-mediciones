@@ -155,6 +155,7 @@ export function SeguridadView({
             id: k,
             label,
             count: k === 'pendientes' && r.pendientes.length > 0 ? r.pendientes.length : undefined,
+            countTone: 'warn',
           }))}
           value={pestana}
           onChange={setPestana}

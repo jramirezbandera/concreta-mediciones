@@ -1,5 +1,6 @@
 import { useRef } from 'react';
-import { Icon, type IconName } from '../components/Icon';
+import { Button } from '../components/Button';
+import type { IconName } from '../components/Icon';
 import { Menu, type MenuAction } from '../components/Menu';
 import type { Breakpoint } from '../hooks/useBreakpoint';
 import type { Theme } from '../hooks/useTheme';
@@ -61,18 +62,19 @@ function PanelBtn({
   extra?: Record<string, string>;
 }) {
   return (
-    <button
-      type="button"
+    <Button
+      variant="text"
+      icon={icon}
+      iconSize={soloIcono ? 16 : 15}
       onClick={onClick}
       title={title}
       aria-label={soloIcono ? label : undefined}
       aria-pressed={on}
-      className={`tcol ${soloIcono ? 'icon-btn' : styles.panelBtn} ${on ? styles.on : ''}`}
+      className={on ? styles.on : undefined}
       {...extra}
     >
-      <Icon name={icon} size={soloIcono ? 16 : 15} />
-      {!soloIcono && label}
-    </button>
+      {soloIcono ? undefined : label}
+    </Button>
   );
 }
 
@@ -139,15 +141,15 @@ export function TopBar({
       {/* Marca y obra */}
       <div className={styles.brand}>
         {isCompact && onMenu && (
-          <button
-            type="button"
+          <Button
+            variant="text"
+            icon="menu"
+            iconSize={18}
             onClick={onMenu}
             title="Capítulos"
             aria-label="Abrir capítulos"
-            className={`tcol icon-btn ${styles.menuBtn}`}
-          >
-            <Icon name="menu" size={18} />
-          </button>
+            className={styles.menuBtn}
+          />
         )}
         {/* BASE_URL: en GitHub Pages la app vive bajo /concreta-mediciones/ y la
             ruta absoluta /favicon.svg daba 404 (logo roto en producción). */}
@@ -262,32 +264,32 @@ export function TopBar({
             minWidth={248}
             items={masItems}
             trigger={({ open, props }) => (
-              <button
-                type="button"
+              <Button
+                variant="text"
+                icon="dots"
+                iconSize={17}
                 {...props}
                 title="Más acciones"
                 aria-label={moreBadge ? 'Más acciones (hay una copia pendiente)' : 'Más acciones'}
                 // Con los planos dentro del menú, este es el botón al que vuelve
                 // el foco al cerrar el visor.
                 data-boton-planos={onTogglePlanos && d.panelesEnMenu ? '' : undefined}
-                className={`tcol icon-btn ${moreBadge ? styles.badge : ''} ${open ? styles.open : ''}`}
-              >
-                <Icon name="dots" size={17} />
-              </button>
+                className={`${moreBadge ? styles.badge : ''} ${open ? styles.open : ''}`}
+              />
             )}
           />
         )}
         {onExport && (
-          <button
-            type="button"
+          <Button
+            variant="primary"
+            icon="download"
+            iconSize={d.exportarIcono || isMobile ? 16 : 14}
             onClick={onExport}
             title="Exportar listados"
             aria-label={d.exportarIcono || isMobile ? 'Exportar' : undefined}
-            className={`t150 ${styles.export} ${d.exportarIcono || isMobile ? styles.compact : ''}`}
           >
-            <Icon name="download" size={d.exportarIcono || isMobile ? 16 : 14} />
-            {!(d.exportarIcono || isMobile) && 'Exportar'}
-          </button>
+            {d.exportarIcono || isMobile ? undefined : 'Exportar'}
+          </Button>
         )}
       </div>
     </header>

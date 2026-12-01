@@ -97,12 +97,11 @@ export function DialogoCopiarEscala({
       initialFocus={cancelar}
       footer={
         <>
-          <Button ref={cancelar} size="sm" onClick={onCerrar}>
+          <Button ref={cancelar} onClick={onCerrar}>
             Cancelar
           </Button>
           <Button
             variant="primary"
-            size="sm"
             disabled={!candidatas || marcadas.size === 0}
             onClick={copiar}
           >

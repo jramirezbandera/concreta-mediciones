@@ -7,6 +7,7 @@
 import { useEffect, useState } from 'react';
 import { Icon } from '../../components/Icon';
 import { Modal } from '../../components/Modal';
+import { Button } from '../../components/Button';
 import { hayCarpetas, pasarACarpeta, useCarpetaStore } from '../../persist/carpeta';
 import { useSessionStore } from '../../persist';
 import { useToastStore } from '../../store';
@@ -88,9 +89,8 @@ export function TrabajarConClaude({ onClose, compact }: { onClose: () => void; c
                 Claude trabaja sobre un fichero de tu ordenador. Pasa la obra a la carpeta del
                 proyecto:
               </p>
-              <button
-                type="button"
-                className={styles.boton}
+              <Button
+                icon="folder"
                 onClick={() =>
                   void pasarACarpeta().then((r) => {
                     if (r.mensaje)
@@ -100,8 +100,8 @@ export function TrabajarConClaude({ onClose, compact }: { onClose: () => void; c
                   })
                 }
               >
-                <Icon name="folder" size={14} /> Pasar a una carpeta…
-              </button>
+                Pasar a una carpeta…
+              </Button>
             </>
           ) : (
             <p className={styles.nota}>

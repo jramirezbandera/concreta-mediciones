@@ -1,6 +1,6 @@
 /* ---------- Pie de totales (composición del presupuesto) ------------------ */
 import { useMemo, useState } from 'react';
-import { EditableNum, Icon, IvaSelect } from '../../components';
+import { Button, EditableNum, Icon, IvaSelect } from '../../components';
 import { fmtCents, fmtNum, fmtPct, type Cents } from '../../core/money';
 import { costesDirectos as cdCore, pem as pemCore } from '../../core/totales';
 import {
@@ -89,15 +89,16 @@ export function ResumenCard({ compact, abierto = false }: { compact: boolean; ab
                   onCommit={(v) => setRates({ coefK: v })}
                 />
               </span>
-              <button
-                type="button"
-                className={`tcol ${styles.kBtn}`}
+              <Button
+                variant="text"
+                size="sm"
+                className={styles.kBtn}
                 onClick={() => setTargeting(true)}
                 disabled={baseCents <= 0}
                 title="Ajustar K a un PEM objetivo"
               >
                 Ajusta
-              </button>
+              </Button>
             </span>
           </div>
           {ci > 0 && (

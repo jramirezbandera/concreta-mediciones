@@ -27,7 +27,7 @@ Marca **Concreta** (mismo sistema que "Concreta FEM3D"). Tema **oscuro por defec
 - Radios, alturas de control y capas: por token, ver «Tokens de forma y capa» más abajo.
 - Sombras: `--shadow-panel` (sutil) · `--shadow-float` (popovers/modales/drawer).
 - Margen lateral en compacto (móvil / tarjetas): `--gutter-compact` = 16px, único para cabeceras, bandas, listas de tarjetas, franjas y hojas. El TopBar móvil usa 14px a la izquierda porque el dibujo del ☰ (con su aire) ya cae en la línea de 16.
-- Alturas fijas del marco: TopBar 48 · StatusBar 24 · BottomTabBar 54 · Sidebar 286 · panel Referencia 320–640. Las de los controles van por token (abajo); quedan alturas sueltas de 30 y 34 px en campos y controles propios de fila, y el `icon-btn` de 30 (lista en `docs/auditoria-ui.md`, apartado 11).
+- Alturas fijas del marco: TopBar 48 · StatusBar 24 · BottomTabBar 54 · Sidebar 286 · panel Referencia 320–640. Las de los controles van por token (abajo). Quedan escritas a mano solo alturas que no son de un control: barras y franjas del marco, filas, los círculos numerados, la tecla de un atajo, el chip de origen de una línea y el selector de fuente de Referencia (38 px: lleva dos líneas). Lista en `docs/auditoria-ui.md`, apartado 11.
 - Transiciones: `.t150` 150ms ease-in-out · `.tcol` 150ms. Entrada `cubic-bezier(.22,1,.36,1)`.
 - `.dot-grid`: `radial-gradient(circle, var(--dot) 1px, transparent 1px)` size 24px. Firma visual de Concreta.
 
@@ -41,14 +41,18 @@ Viven en `src/styles/tokens.css`. Todo valor nuevo de radio, altura de control o
 |---|---|---|
 | `--radius-sm` | 4 px | Distintivos, etiquetas, casillas, el segmento elegido de un `Segmented` |
 | `--radius-md` | 6 px | Controles: botones, campos, filas de menú, botones de icono |
-| `--radius-lg` | 10 px | Contenedores: desplegables, paneles, tarjetas, hojas |
+| `--radius-lg` | 10 px | Contenedores: desplegables, paneles, tarjetas, avisos, zonas de soltar |
+| `--radius-dialog` | 14 px | Diálogos, y las esquinas de arriba de una hoja inferior (`Sheet` y `Modal` en móvil) |
 | `--radius-pill` | 999 px | Solo estados y filtros (y barras de progreso). Una acción nunca es una píldora |
+
+Quedan escritos a mano, porque son la forma de una marca y no de una caja: el subrayado de una pestaña (2 px arriba), la barrita de la fila activa de la barra lateral, el cuadradito de color del resumen de certificaciones, el pulgar de la barra de desplazamiento y los distintivos del papel impreso (`print.css`).
 
 ### Alturas de control
 
 | Token | Valor | Para qué |
 |---|---|---|
-| `--control-sm` | 28 px | Denso: dentro de tablas y barras de herramientas |
+| `--control-xs` | 24 px | Herramienta dentro de una fila: asa de arrastrar, «⋮» de la partida, papelera de una línea, copiar de Referencia, «+» de la barra lateral. Con dedo amplía su área táctil (`.tap-target`) |
+| `--control-sm` | 28 px | Denso: dentro de tablas y barras de herramientas, campos de los anejos |
 | `--control-md` | 32 px | Por defecto: botones, campos, filas de menú con ratón |
 | `--control-touch` | 44 px | Mínimo con dedo (`pointer: coarse`) y filas de la hoja inferior |
 
@@ -63,12 +67,15 @@ Cada nivel tapa a los anteriores. Dentro de un nivel manda el orden del DOM: no 
 | `--z-raised` | 1 | Un elemento sobre sus vecinos dentro de su bloque (fila arrastrada, barra pegada dentro de un panel) |
 | `--z-sticky` | 20 | Cabeceras y barras pegadas al desplazar |
 | `--z-drawer` | 60 | Cajón lateral y su velo |
+| `--z-panel` | 80 | Paneles que cubren la vista: Referencia superpuesta o a pantalla completa, el visor de planos a pantalla completa |
 | `--z-popover` | 400 | Desplegables, menús, listas de opciones |
 | `--z-sheet` | 450 | Hoja inferior y su velo |
 | `--z-modal` | 500 | Diálogos |
-| `--z-toast` | 600 | Avisos: siempre encima, también de un diálogo |
+| `--z-toast` | 600 | Avisos: siempre encima, también de un diálogo (`Toast`, el chip de guardado de `PersistUI`, el aviso de versión nueva) |
 
 Los desplegables y la hoja van en un portal a `<body>` (`Menu`, `Sheet`): así el token vale en toda la página y no solo dentro del contexto de apilamiento de quien los abre.
+
+La cabecera de una tabla pegada (`thead`) va en `--z-raised`, no en `--z-sticky`: así queda bajo la cabecera de la vista, que también se pega arriba. Las únicas capas con número son las internas del lienzo de planos (4–7: hoja, medidas, selección, lupa), que viven en su propio contexto de apilamiento (`isolation: isolate`) y no compiten con la página.
 
 ## Primitivas
 
@@ -76,13 +83,13 @@ En `src/components/`, con su muestra en el Sandbox (`#sandbox`). Antes de pintar
 
 | Primitiva | Qué es | Variantes |
 |---|---|---|
-| `Button` | El botón de la app | `primary` (la acción del bloque, una sola), `secondary` (por defecto), `text` (poco peso, en línea) · tamaños `md` 32 y `sm` 28 · `danger` · solo icono (con `aria-label`) |
+| `Button` | El botón de la app | `primary` (la acción del bloque, una sola), `secondary` (por defecto), `text` (poco peso, en línea) · tamaños `md` 32 y `sm` 28 · `danger` · solo icono (con `aria-label`; el botón de icono de barras, cabeceras y diálogos es `text` `md`, 32 px) · `iconSize` si el icono no es el del tamaño |
 | `Menu` | Desplegable anclado con ratón; hoja inferior en móvil (< 760 px) y en tablet con dedo | `kind="menu"` (acciones) o `"listbox"` (elegir un valor) · grupos, separadores, segundo nivel, segunda línea, conmutadores |
 | `Popover` | Panel flotante de contenido libre (un texto y sus botones, una lista con buscador), con el marco y el cierre de `Menu` | `open` para abrirlo desde fuera · `cerrarFuera={false}` · `data-autofocus` en el campo que recibe el foco |
 | `EmptyState` | Estado vacío, sin icono ni caja | `first` (primera vez: solo la obra vacía) · `inline` (en línea: todo lo demás) |
 | `MenuList` | La lista de un menú sin el marco flotante, para un panel que ya tiene el suyo | — |
 | `Sheet` | Hoja inferior de contenido libre | con título o con `ariaLabel`, con pie |
-| `Tabs` | Pestañas de subrayado: cambian de vista o de sección | `md`, `sm` · contador, icono |
+| `Tabs` | Pestañas de subrayado: cambian de vista o de sección | `md`, `sm` · contador (`countTone="warn"`: ámbar, para lo pendiente antes de entregar), icono |
 | `Segmented` | Control segmentado: alterna un modo entre dos o tres opciones | `md`, `sm` |
 
 No hay más estilos de pestaña que esos dos. Las píldoras con icono, con contador o con relleno azul que quedan se migran a uno u otro.
@@ -171,10 +178,10 @@ El rojo (`--state-danger`) es solo para lo destructivo y para errores. En un men
 
 ### Estilos y colores (auditoría de UI, fase 7)
 
-- **`tokens.css` es tokens, base y utilidades compartidas** (`.mono`, `.caps`, `.sec-head`, `.ctable`, `.badge`, `.icon-btn`, `.tap-target`, `.dot-grid`, `.scroll-thin`, animaciones del cajón). Nada de reglas de un componente ni de `!important`: el aspecto de cada pieza vive en su módulo. Las reglas de impresión y de menos movimiento, en `base.css`.
+- **`tokens.css` es tokens, base y utilidades compartidas** (`.mono`, `.caps`, `.sec-head`, `.ctable`, `.badge`, `.tap-target`, `.dot-grid`, `.scroll-thin`, animaciones del cajón). La utilidad `.icon-btn` ya no existe: es `Button` de solo icono. Nada de reglas de un componente ni de `!important`: el aspecto de cada pieza vive en su módulo. Las reglas de impresión y de menos movimiento, en `base.css`.
 - **Estilo en línea solo para lo calculado** en tiempo de ejecución: un ancho o un porcentaje, una posición, una sangría que depende de la profundidad, el alto que llega por prop. Lo fijo, y lo que solo alterna entre dos valores (abierto/cerrado, activo/inactivo), es una clase. Excepción a propósito: `AppErrorBoundary`, que no debe depender de nada más de la app para poder pintarse.
 - **Ningún color escrito a mano en la interfaz**: todo por token. Se quedan, porque son datos y no interfaz: la tinta y el papel del visor de planos (variables con nombre en `.panel` de `Planos.module.css`: el plano es una hoja blanca en los dos temas), los colores de los `canvas` y de la exportación del plano, los del Excel y el Word exportados, el papel de los impresos (`print.css`, `base.css`) y las muestras de acento del Sandbox.
-- **Sin botones propios**: todo botón con texto es `Button`. Quedan como controles propios, por su naturaleza, los botones de herramienta y de icono de filas y barras (`.icon-btn`, el «⋮» de la partida, los chevrones de desplegar) y los tres controles de la barra flotante de dibujo del visor, que miden 44 px con cualquier puntero.
+- **Sin botones propios**: todo botón con texto es `Button`, y todo botón de icono de una barra, una cabecera o un diálogo es `Button` `text` de solo icono (32 px). Quedan como controles propios, por su naturaleza: las herramientas de fila (`--control-xs`: el «⋮» de la partida, asas, papeleras de línea, copiar de Referencia, cerrar con lo ejecutado al pasar por la fila), los chevrones de desplegar, las casillas (completar de certificaciones), los selectores de dos líneas (certificación, fuente de Referencia), las herramientas del visor de planos (un `radiogroup`) y los tres controles de la barra flotante de dibujo del visor, que miden 44 px con cualquier puntero. Un enlace que descarga (`<a download>`) lleva el aspecto de `Button` secundario.
 
 ## Reglas de interacción
 - Edición inline: click sobre valor → input/textarea con anillo accent. Enter confirma, Esc cancela. Números formato español (miles punto, decimales coma).

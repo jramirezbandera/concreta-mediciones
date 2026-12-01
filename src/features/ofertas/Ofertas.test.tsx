@@ -73,6 +73,40 @@ describe('OfertasView', () => {
     expect(within(fila).getByText('−10,0 %')).toBeInTheDocument();
   });
 
+  it('la cantidad distinta de la oferta va aparte del importe y dice qué es', () => {
+    state().addOferta({ ...oferta('o1', 'Pérez', { p1: 22, p2: 9 }), cantidades: { p1: 120 } });
+    vista();
+    const fila = screen.getByText('Tabique').closest('tr')!;
+    // Importe con nuestra cantidad (100 × 22) y, en su línea, la de la oferta.
+    expect(within(fila).getByText('2.200,00')).toBeInTheDocument();
+    const otra = within(fila).getByText(/cantidad de la oferta/).parentElement!;
+    expect(otra).toHaveTextContent('cantidad de la oferta: 120,00 m²');
+    expect(otra).toHaveAttribute('title', expect.stringMatching(/La oferta trae 120,00 m²/));
+  });
+
+  it('en estrecho el resumen va en una línea por oferta: empresa, total y desviación', () => {
+    state().addOferta(oferta('o1', 'Pérez', { p1: 22, p2: 9 }));
+    state().addOferta(oferta('o2', 'López', { p1: 19, p2: 10 }));
+    state().addOferta(oferta('o3', 'García', { p1: 18 }));
+    render(<OfertasView compact onGoPresupuesto={vi.fn()} />);
+    const resumen = screen.getByRole('list', { name: 'Resumen de las ofertas' });
+    const lineas = within(resumen).getAllByRole('listitem');
+    expect(lineas).toHaveLength(4);
+    expect(lineas[0]).toHaveTextContent('Presupuesto (PEM)2.500,00 €');
+    // López: 1.900 + 500 = 2.400 (−4,0 %), la más baja de las completas.
+    expect(within(lineas[2]!).getByDisplayValue('López')).toBeInTheDocument();
+    expect(lineas[2]).toHaveTextContent('2.400,00 €');
+    expect(lineas[2]).toHaveTextContent('−4,0 % sobre el PEM');
+    expect(within(lineas[2]!).getByText('La más baja')).toBeInTheDocument();
+    // García viene incompleta: sin desviación y con el aviso en la línea.
+    expect(lineas[3]).toHaveTextContent('1 partida sin precio');
+    expect(lineas[3]).not.toHaveTextContent('%');
+    // Sin las tarjetas: ni el fichero ni el rótulo «Incompleta».
+    expect(screen.queryByText(/Incompleta/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Pérez\.bc3/)).not.toBeInTheDocument();
+    expect(within(lineas[1]!).getByRole('button', { name: 'Quitar la oferta de Pérez' })).toBeInTheDocument();
+  });
+
   it('renombrar y quitar una oferta (con Deshacer)', () => {
     state().addOferta(oferta('o1', 'Pérez', { p1: 22, p2: 9 }));
     vista();

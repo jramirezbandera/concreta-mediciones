@@ -96,10 +96,10 @@ export function DialogoRecalcular({
       closeOnOverlay={false}
       footer={
         <>
-          <Button ref={cancelar} size="sm" onClick={onCancelar}>
+          <Button ref={cancelar} onClick={onCancelar}>
             Cancelar
           </Button>
-          <Button variant="primary" size="sm" onClick={recalcular}>
+          <Button variant="primary" onClick={recalcular}>
             {n ? `Recalcular ${plural(n, 'línea', 'líneas')}` : 'Cambiar la escala'}
           </Button>
         </>

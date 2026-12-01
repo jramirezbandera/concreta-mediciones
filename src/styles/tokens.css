@@ -85,9 +85,11 @@
   --radius-sm:    4px;  /* distintivos, etiquetas, casillas */
   --radius-md:    6px;  /* controles: botones, campos, filas de menú */
   --radius-lg:   10px;  /* contenedores: paneles, desplegables, tarjetas */
+  --radius-dialog: 14px; /* diálogos y hojas inferiores (esquinas de arriba) */
   --radius-pill: 999px; /* estados y filtros */
 
   /* Alturas de control: había nueve, de 22 a 40 px. */
+  --control-xs:    24px; /* herramienta dentro de una fila: asa, ⋮, papelera, copiar */
   --control-sm:    28px; /* denso: dentro de tablas y barras de herramientas */
   --control-md:    32px; /* por defecto */
   --control-touch: 44px; /* mínimo con dedo (pointer: coarse) */
@@ -97,6 +99,7 @@
   --z-raised:    1;   /* un elemento sobre sus vecinos, dentro de su bloque */
   --z-sticky:   20;   /* cabeceras y barras pegadas al desplazar */
   --z-drawer:   60;   /* cajón lateral y su velo */
+  --z-panel:    80;   /* paneles que cubren la vista: Referencia superpuesta o a pantalla completa, planos a pantalla completa */
   --z-popover: 400;   /* desplegables, menús, listas de opciones */
   --z-sheet:   450;   /* hoja inferior (el menú en compacto) y su velo */
   --z-modal:   500;   /* diálogos */
@@ -223,16 +226,9 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 @keyframes overlayOut { to{opacity:0;} }
 @keyframes drawerOut { to{opacity:0; transform:translateX(-100%);} }
 
-/* icon button (topbar) */
-.icon-btn { display:inline-flex; align-items:center; justify-content:center; width:30px; height:30px;
-  border-radius:var(--radius-md); border:0; background:none; cursor:pointer; color:var(--text-secondary); }
-.icon-btn:hover { color:var(--text-primary); background:var(--bg-elevated); }
-.icon-btn:disabled { opacity:.35; cursor:default; }
-.icon-btn:disabled:hover { color:var(--text-secondary); background:none; }
-
-/* a11y §6: en punteros táctiles los botones-icono crecen a ≥44px de área táctil */
+/* a11y §6: en punteros táctiles, área táctil de ≥44px (los botones de icono son
+   `Button`, que crece solo; esto es para lo que no debe crecer) */
 @media (pointer: coarse) {
-  .icon-btn { width:44px; height:44px; }
   /* Expande el área TÁCTIL a 44px sin agrandar el control en sí (p.ej. el
      checkbox de certificar de 18px o el kebab ⋮): hit-area invisible centrada.
      Para controles cuyo tamaño visual no debe crecer. */

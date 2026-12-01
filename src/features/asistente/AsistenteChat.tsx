@@ -16,7 +16,7 @@
    a11y (aria-live, foco). El panel lee la obra con getState() al enviar.
    =========================================================================== */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Icon } from '../../components';
+import { Button, Icon } from '../../components';
 import { findNode } from '../../core/tree';
 import { isTouchOnly } from '../../hooks/touchOnly';
 import { useSpeechDictation } from '../../hooks/useSpeechDictation';
@@ -215,9 +215,9 @@ function InformeRows({ report }: { report: Report }) {
 
   if (allOk && rows.length > 5 && !expanded) {
     return (
-      <button type="button" className={styles.linkBtn} onClick={() => setExpanded(true)}>
+      <Button variant="text" size="sm" className={styles.verDetalle} onClick={() => setExpanded(true)}>
         {rows.length} operaciones aplicadas — ver detalle
-      </button>
+      </Button>
     );
   }
   return (
@@ -609,24 +609,21 @@ export function AsistenteChat() {
             <Icon name="assistant" size={15} /> Asistente
           </span>
           <div className={styles.headActions}>
-            <button
-              type="button"
-              className="tcol icon-btn"
+            <Button
+              variant="text"
+              icon="settings"
               title="Ajustes del asistente"
               aria-label="Ajustes del asistente"
               onClick={() => setSettingsOpen(true)}
-            >
-              <Icon name="settings" size={15} />
-            </button>
-            <button
-              type="button"
-              className="tcol icon-btn"
+            />
+            <Button
+              variant="text"
+              icon="x"
+              iconSize={16}
               title="Cerrar asistente"
               aria-label="Cerrar asistente"
               onClick={() => setAsistenteOpen(false)}
-            >
-              <Icon name="x" size={16} />
-            </button>
+            />
           </div>
         </div>
         <div className={styles.ctx} title="Contexto actual">
@@ -704,9 +701,9 @@ export function AsistenteChat() {
                 </span>
                 <span className={styles.msg}>
                   {it.message}
-                  <button type="button" className={styles.linkBtn} onClick={retry}>
+                  <Button variant="text" size="sm" className={styles.accionLinea} onClick={retry}>
                     Reintentar
-                  </button>
+                  </Button>
                 </span>
               </div>
             );
@@ -727,9 +724,9 @@ export function AsistenteChat() {
                   ? 'La red va lenta, sigo esperando…'
                   : 'Consultando al asistente…'}
             </span>
-            <button type="button" className={styles.linkBtn} onClick={cancel}>
+            <Button variant="text" size="sm" onClick={cancel}>
               Cancelar
-            </button>
+            </Button>
           </div>
         )}
       </div>

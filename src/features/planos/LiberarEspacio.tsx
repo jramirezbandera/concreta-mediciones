@@ -83,16 +83,15 @@ export function DialogoLiberar({ onCerrar }: { onCerrar: (liberado: boolean) => 
       initialFocus={cancelar}
       footer={
         nada ? (
-          <Button ref={cancelar} size="sm" onClick={() => onCerrar(false)}>
+          <Button ref={cancelar} onClick={() => onCerrar(false)}>
             Cerrar
           </Button>
         ) : (
           <>
-            <Button ref={cancelar} size="sm" onClick={() => onCerrar(false)}>
+            <Button ref={cancelar} onClick={() => onCerrar(false)}>
               Cancelar
             </Button>
             <Button
-              size="sm"
               danger
               disabled={!elegidos.length || busy}
               onClick={() => void liberar()}

@@ -4,6 +4,7 @@ import { fmtCents, fmtNum, toEur } from '../../core/money';
 import { compararOfertas, type CeldaOferta, type Oferta, type ResumenOferta } from '../../core/ofertas';
 import { useObraStore, useToastStore } from '../../store';
 import { getDomainRevision, undo } from '../../store/temporal';
+import { useElementWidth } from '../../hooks/useElementWidth';
 import { exportComparativoXlsx } from '../exportar';
 import { ofertaDesdeFichero } from './importarOferta';
 import styles from './Ofertas.module.css';
@@ -22,6 +23,20 @@ function desvClass(d: number | null): string {
 
 /** Plural sencillo: «1 partida», «3 partidas». */
 const n = (k: number, una: string, varias: string) => `${k} ${k === 1 ? una : varias}`;
+
+/** Por debajo de este ancho útil el resumen va en líneas y no en tarjetas
+ *  (el mismo corte que el móvil, pero medido en la vista: con un panel abierto
+ *  al lado la vista es estrecha aunque la ventana no lo sea). */
+const ANCHO_LINEAS = 760;
+
+/** Lo que una oferta trae distinto, para avisarlo en su tarjeta o su línea. */
+function avisosDe(r: ResumenOferta): string[] {
+  return [
+    r.sinPrecio ? n(r.sinPrecio, 'partida sin precio', 'partidas sin precio') : '',
+    r.cantidadesDistintas ? n(r.cantidadesDistintas, 'cantidad distinta', 'cantidades distintas') : '',
+    r.sinCasar ? n(r.sinCasar, 'partida que no es tuya', 'partidas que no son tuyas') : '',
+  ].filter(Boolean);
+}
 
 /**
  * Vista «Ofertas» (docs/plan-ofertas.md, O2): las ofertas que devuelven las
@@ -46,6 +61,9 @@ export function OfertasView({
   const addOferta = useObraStore((s) => s.addOferta);
   const hayPartidas = Object.values(partidas).some((ps) => (ps ?? []).length > 0);
   const input = useRef<HTMLInputElement>(null);
+  const raiz = useRef<HTMLDivElement>(null);
+  const ancho = useElementWidth(raiz);
+  const estrecho = compact || (ancho > 0 && ancho < ANCHO_LINEAS);
   const [leyendo, setLeyendo] = useState(false);
 
   const lista = useMemo(() => ofertas ?? [], [ofertas]);
@@ -96,7 +114,7 @@ export function OfertasView({
   );
 
   const marco = (contenido: ReactNode, acciones?: ReactNode) => (
-    <div className={`fadeUp ${styles.view} ${compact ? styles.compact : ''}`}>
+    <div ref={raiz} className={`fadeUp ${styles.view} ${compact ? styles.compact : ''} ${estrecho ? styles.estrecho : ''}`}>
       <div className={styles.page}>
         <div className={styles.head}>
           <div>
@@ -149,22 +167,35 @@ export function OfertasView({
 
   return marco(
     <>
-        <div className={styles.cards}>
-          <div className={`${styles.card} ${styles.cardPres}`}>
-            <div className={`${styles.cardKicker}`}>Presupuesto</div>
-            <div className={`mono ${styles.cardTotal}`}>{fmtCents(cmp.pem)}</div>
-            <div className={styles.cardMeta}>PEM</div>
+        {estrecho ? (
+          // Estrecho (O7): una línea por oferta, con filete y sin caja.
+          <ul className={styles.lineas} aria-label="Resumen de las ofertas">
+            <li className={styles.linea}>
+              <span className={styles.lineaNombre}>Presupuesto (PEM)</span>
+              <span className={`mono ${styles.lineaTotal}`}>{fmtCents(cmp.pem)}</span>
+            </li>
+            {cmp.ofertas.map((r) => (
+              <LineaOferta key={r.id} r={r} />
+            ))}
+          </ul>
+        ) : (
+          <div className={styles.cards}>
+            <div className={`${styles.card} ${styles.cardPres}`}>
+              <div className={`${styles.cardKicker}`}>Presupuesto</div>
+              <div className={`mono ${styles.cardTotal}`}>{fmtCents(cmp.pem)}</div>
+              <div className={styles.cardMeta}>PEM</div>
+            </div>
+            {cmp.ofertas.map((r, i) => (
+              <TarjetaOferta key={r.id} r={r} oferta={lista[i]!} />
+            ))}
           </div>
-          {cmp.ofertas.map((r, i) => (
-            <TarjetaOferta key={r.id} r={r} oferta={lista[i]!} />
-          ))}
-        </div>
+        )}
 
         <div className={styles.tableWrap}>
           <table className={styles.table}>
             <thead>
               <tr>
-                <th className={styles.colDesc} rowSpan={2}>
+                <th className={`${styles.colDesc} ${styles.fija}`} rowSpan={2}>
                   Partida
                 </th>
                 <th className={styles.colNum} rowSpan={2}>
@@ -195,9 +226,10 @@ export function OfertasView({
               {cmp.capitulos.map((c) => (
                 <Fragment key={c.id}>
                   <tr className={styles.capRow}>
-                    <td colSpan={2}>
+                    <td className={`${styles.colDesc} ${styles.fija}`}>
                       <span className="mono">{c.code}</span> {c.title}
                     </td>
+                    <td />
                     <td />
                     <td className={`mono ${styles.num}`}>{fmtNum(toEur(c.total))}</td>
                     {c.totales.map((t, i) => (
@@ -213,13 +245,16 @@ export function OfertasView({
                       {g.sub && (
                         <tr className={styles.subRow}>
                           <td colSpan={4 + 3 * cmp.ofertas.length} style={{ paddingLeft: 10 + (g.depth - 1) * 14 }}>
-                            <span className="mono">{g.sub.code}</span> {g.sub.title}
+                            {/* La celda ocupa toda la fila: lo que se queda a la izquierda al desplazar es su texto. */}
+                            <span className={styles.fijaTexto}>
+                              <span className="mono">{g.sub.code}</span> {g.sub.title}
+                            </span>
                           </td>
                         </tr>
                       )}
                       {g.rows.map((r) => (
                         <tr key={r.id}>
-                          <td className={styles.colDesc}>
+                          <td className={`${styles.colDesc} ${styles.fija}`}>
                             <span className={`mono ${styles.pos}`}>{r.pos}</span> {r.title}
                           </td>
                           <td className={`mono ${styles.num}`}>
@@ -239,7 +274,8 @@ export function OfertasView({
             </tbody>
             <tfoot>
               <tr>
-                <td colSpan={3}>Total ejecución material</td>
+                <td className={`${styles.colDesc} ${styles.fija}`}>Total ejecución material</td>
+                <td colSpan={2} />
                 <td className={`mono ${styles.num}`}>{fmtNum(toEur(cmp.pem))}</td>
                 {cmp.ofertas.map((r) => (
                   <Fragment key={r.id}>
@@ -309,14 +345,18 @@ function Celda({ o, ud }: { o: CeldaOferta | null; ud: string }) {
         </td>
       </>
     );
+  // Precio e importe neutros: el color va solo en «Desv.» (O5).
   return (
     <>
-      <td className={`mono ${styles.num} ${styles.sep} ${o.minima ? styles.minima : ''}`}>{fmtNum(o.precio)}</td>
-      <td className={`mono ${styles.num} ${o.minima ? styles.minima : ''}`}>
+      <td className={`mono ${styles.num} ${styles.sep}`}>{fmtNum(o.precio)}</td>
+      <td className={`mono ${styles.num}`}>
         {fmtNum(toEur(o.importe))}
         {o.cantidadOferta != null && (
+          // La cantidad de la oferta, en su línea (O4): no entra en el importe.
           <span className={styles.otraCant} title={`La oferta trae ${fmtNum(o.cantidadOferta)} ${ud}; aquí se compara con tu cantidad`}>
-            <Icon name="alert" size={12} /> {fmtNum(o.cantidadOferta)}
+            <Icon name="alert" size={12} className={styles.otraCantIcono} />
+            <span className={styles.srOnly}>cantidad de la oferta: </span>
+            {fmtNum(o.cantidadOferta)} {ud}
           </span>
         )}
       </td>
@@ -325,35 +365,75 @@ function Celda({ o, ud }: { o: CeldaOferta | null; ud: string }) {
   );
 }
 
-function TarjetaOferta({ r, oferta }: { r: ResumenOferta; oferta: Oferta }) {
+/** Nombre de la constructora, editable en su sitio. */
+function CampoEmpresa({ r }: { r: ResumenOferta }) {
   const renombrar = useObraStore((s) => s.renombrarOferta);
+  return (
+    <input
+      className={styles.empresa}
+      value={r.empresa}
+      aria-label="Nombre de la constructora"
+      onChange={(e) => renombrar(r.id, e.target.value)}
+    />
+  );
+}
+
+function BotonQuitar({ r }: { r: ResumenOferta }) {
   const quitar = useObraStore((s) => s.quitarOferta);
-  const avisos = [
-    r.sinPrecio ? n(r.sinPrecio, 'partida sin precio', 'partidas sin precio') : '',
-    r.cantidadesDistintas ? n(r.cantidadesDistintas, 'cantidad distinta', 'cantidades distintas') : '',
-    r.sinCasar ? n(r.sinCasar, 'partida que no es tuya', 'partidas que no son tuyas') : '',
-  ].filter(Boolean);
+  return (
+    <button
+      type="button"
+      className={`tap-target ${styles.quitar}`}
+      aria-label={`Quitar la oferta de ${r.empresa}`}
+      title="Quitar la oferta"
+      onClick={() => {
+        quitar(r.id);
+        useToastStore.getState().show(`Oferta de ${r.empresa} quitada`, { label: 'Deshacer', run: () => undo() }, { rev: getDomainRevision() });
+      }}
+    >
+      <Icon name="trash" size={14} />
+    </button>
+  );
+}
+
+/** Una oferta en el resumen estrecho (O7): empresa, total y desviación en una
+ *  línea; debajo, solo si hay algo que decir, «La más baja» y los avisos. */
+function LineaOferta({ r }: { r: ResumenOferta }) {
+  const avisos = avisosDe(r);
+  return (
+    <li className={styles.linea}>
+      <CampoEmpresa r={r} />
+      <span className={`mono ${styles.lineaTotal}`}>{fmtCents(r.total)}</span>
+      <span className={`mono ${styles.lineaDesv} ${desvClass(r.desviacion)}`}>
+        {r.desviacion != null && (
+          <>
+            {fmtDesv(r.desviacion)}
+            <span className={styles.srOnly}> sobre el PEM</span>
+          </>
+        )}
+      </span>
+      <BotonQuitar r={r} />
+      {(r.mejor || avisos.length > 0) && (
+        <div className={styles.lineaMeta}>
+          {r.mejor && <span className={styles.mejor}>La más baja</span>}
+          {avisos.map((a) => (
+            <span key={a} className={styles.lineaAviso}>
+              <Icon name="alert" size={12} /> {a}
+            </span>
+          ))}
+        </div>
+      )}
+    </li>
+  );
+}
+
+function TarjetaOferta({ r, oferta }: { r: ResumenOferta; oferta: Oferta }) {
+  const avisos = avisosDe(r);
   return (
     <div className={`${styles.card} ${r.mejor ? styles.cardMejor : ''}`}>
       <div className={styles.cardTop}>
-        <input
-          className={styles.empresa}
-          value={r.empresa}
-          aria-label="Nombre de la constructora"
-          onChange={(e) => renombrar(r.id, e.target.value)}
-        />
-        <button
-          type="button"
-          className={styles.quitar}
-          aria-label={`Quitar la oferta de ${r.empresa}`}
-          title="Quitar la oferta"
-          onClick={() => {
-            quitar(r.id);
-            useToastStore.getState().show(`Oferta de ${r.empresa} quitada`, { label: 'Deshacer', run: () => undo() }, { rev: getDomainRevision() });
-          }}
-        >
-          <Icon name="trash" size={14} />
-        </button>
+        <CampoEmpresa r={r} />
+        <BotonQuitar r={r} />
       </div>
       <div className={`mono ${styles.cardTotal}`}>{fmtCents(r.total)}</div>
       <div className={styles.cardMeta}>

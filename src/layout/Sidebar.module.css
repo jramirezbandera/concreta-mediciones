@@ -88,8 +88,8 @@
 .headAdd {
   display: grid;
   place-items: center;
-  width: 22px;
-  height: 22px;
+  width: var(--control-xs);
+  height: var(--control-xs);
   border-radius: var(--radius-md);
   border: 0;
   background: transparent;
@@ -460,8 +460,8 @@
   color: var(--text-primary);
 }
 .resToggle {
-  width: 24px;
-  height: 24px;
+  width: var(--control-xs);
+  height: var(--control-xs);
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
@@ -492,22 +492,9 @@
   color: var(--text-primary);
 }
 .kBtn {
-  border: 0;
-  padding: var(--sp-2) var(--sp-4);
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--accent);
-  font-family: inherit;
-  font-size: var(--fs-table);
-  font-weight: 500;
-  cursor: pointer;
-}
-.kBtn:hover {
-  background: var(--accent-soft);
-}
-.kBtn:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
+  /* `Button` `text` `sm` (28 px) en una fila de 20: el margen negativo lo deja
+     en la línea sin alargar la fila. */
+  margin-block: calc(var(--sp-4) * -1);
 }
 /* ---- Modal "Ajustar a un PEM objetivo" ---- */
 .ajustaBody {
@@ -586,28 +573,6 @@
   font-size: var(--fs-caption);
   line-height: 1.4;
   color: var(--text-secondary);
-}
-.ajustaCancel,
-.ajustaApply {
-  padding: 9px var(--sp-16);
-  border-radius: 8px;
-  font-size: var(--fs-body);
-  font-weight: 600;
-  cursor: pointer;
-}
-.ajustaCancel {
-  border: 1px solid var(--border-main);
-  background: transparent;
-  color: var(--text-secondary);
-}
-.ajustaApply {
-  border: none;
-  background: var(--accent);
-  color: var(--on-accent);
-}
-.ajustaApply:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
 }
 /* ---------- táctil y teclado (al final: pisa las reglas base de arriba) ---- */
 .chapAction:focus-visible,

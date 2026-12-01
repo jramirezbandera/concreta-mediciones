@@ -1,6 +1,6 @@
 import { useId, useRef, type ReactNode, type RefObject } from 'react';
 import { useDialogFocus } from '../hooks/useDialogFocus';
-import { Icon } from './Icon';
+import { Button } from './Button';
 import styles from './Modal.module.css';
 
 export interface ModalProps {
@@ -77,9 +77,7 @@ export function Modal({
               </div>
             )}
           </div>
-          <button type="button" onClick={onClose} aria-label="Cerrar" className="tcol icon-btn">
-            <Icon name="x" size={17} />
-          </button>
+          <Button variant="text" icon="x" iconSize={17} onClick={onClose} aria-label="Cerrar" />
         </div>
         <div className={`scroll-thin ${styles.body}`}>{children}</div>
         {footer && <div className={styles.footer}>{footer}</div>}

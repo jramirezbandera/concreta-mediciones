@@ -109,7 +109,7 @@ function FilaDelPlan({ r, soloVer }: { r: ResumenFila; soloVer: boolean }) {
       )}
       <button
         type="button"
-        className={`tcol icon-btn ${styles.qmQuitar}`}
+        className={`tcol ${styles.filaQuitar}`}
         aria-label={`Quitar del plan «${f.que || r.consulta}»`}
         title="Quitar esta fila del plan (sus líneas medidas se quedan)"
         disabled={soloVer}
@@ -179,14 +179,7 @@ export function QueMedirPanel({
       <div className={styles.qmCabecera}>
         <strong>Qué medir</strong>
         <span className={styles.toolFill} />
-        <button
-          type="button"
-          className={`tcol icon-btn ${styles.cabIcono}`}
-          aria-label="Cerrar «Qué medir»"
-          onClick={onCerrar}
-        >
-          <Icon name="x" size={14} />
-        </button>
+        <Button variant="text" icon="x" iconSize={14} className={styles.cabIcono} aria-label="Cerrar «Qué medir»" onClick={onCerrar} />
       </div>
       <div className={styles.qmFiltros}>
         <Segmented

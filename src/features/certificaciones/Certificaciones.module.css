@@ -7,7 +7,7 @@
   flex: 1;
   overflow: auto;
   min-height: 0;
-  /* La cabecera es sticky (z-index 30). Sin esto, el scroll-into-view del foco
+  /* La cabecera es sticky (`--z-sticky`). Sin esto, el scroll-into-view del foco
      programático (Tab/Enter en la tabla, useMedGridTab) parquearía la celda
      activa BAJO la cabecera → WCAG 2.4.11 (Focus Not Obscured). Reserva su alto. */
   scroll-padding-top: 112px;
@@ -31,7 +31,7 @@
   background: var(--bg-surface);
   position: sticky;
   top: 0;
-  z-index: 30;
+  z-index: var(--z-sticky);
 }
 .headerTop {
   display: flex;
@@ -139,9 +139,9 @@
   display: inline-flex;
   align-items: center;
   gap: var(--sp-8);
-  height: 34px;
+  height: var(--control-md);
   padding: 0 var(--sp-12);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   border: 1px solid var(--border-main);
   background: var(--bg-surface);
   cursor: pointer;
@@ -345,7 +345,13 @@
   background: color-mix(in srgb, var(--state-warn) 13%, transparent);
   color: var(--state-warn);
 }
+/* El punto de 5 px de los distintivos (`.badge .dot` en tokens.css): sin
+   tamaño propio medía 0 × 0. */
 .pcDot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  flex-shrink: 0;
   background: var(--state-warn);
 }
 /* Título editable de un contradictorio (fila y tarjeta). */
@@ -696,37 +702,10 @@
 .cerrarText b {
   color: var(--text-primary);
 }
-.cerrarBtn {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-6);
-  flex-shrink: 0;
-  padding: var(--sp-4) var(--sp-10);
-  border: 1px solid var(--border-main);
-  border-radius: var(--radius-md);
-  background: var(--bg-surface);
-  font-size: var(--fs-table);
-  font-weight: 500;
-  color: var(--text-primary);
-  cursor: pointer;
-}
-.cerrarBtn:hover {
-  border-color: color-mix(in srgb, var(--state-warn) 55%, var(--border-main));
-}
-.cerrarBox.on .cerrarBtn:hover {
-  border-color: color-mix(in srgb, var(--accent) 55%, var(--border-main));
-}
-.cerrarBtn:focus-visible {
-  outline: none;
-  box-shadow: var(--ring-accent);
-}
 @media (max-width: 600px) {
   .cerrarBox {
     flex-direction: column;
     align-items: stretch;
-  }
-  .cerrarBtn {
-    justify-content: center;
   }
 }
 
@@ -735,31 +714,6 @@
   display: flex;
   align-items: center;
   gap: 14px;
-}
-.massBtn {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-6);
-  height: var(--control-sm);
-  padding: 0 var(--sp-12);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-main);
-  background: var(--bg-surface);
-  color: var(--text-secondary);
-  font-family: inherit;
-  font-size: var(--fs-table);
-  font-weight: 500;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.massBtn:hover:not(:disabled) {
-  background: var(--bg-elevated);
-  color: var(--text-primary);
-  border-color: color-mix(in srgb, var(--state-ok) 50%, var(--border-main));
-}
-.massBtn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
 }
 .massList {
   margin: 0;
@@ -775,38 +729,6 @@
 }
 .massMuted {
   color: var(--text-disabled);
-}
-.mcCancel {
-  padding: var(--sp-8) var(--sp-16);
-  border: 1px solid var(--border-main);
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--text-secondary);
-  font-size: var(--fs-body);
-  cursor: pointer;
-  font-family: inherit;
-}
-.mcCancel:hover {
-  background: var(--bg-elevated);
-}
-.mcConfirm {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: var(--sp-8) 18px;
-  border: none;
-  border-radius: var(--radius-md);
-  background: var(--state-ok);
-  /* Texto oscuro sobre verde (idioma de botón relleno del sistema, como .done):
-     blanco sobre --state-ok fallaba contraste AA (~2,3:1). */
-  color: var(--on-accent);
-  font-size: var(--fs-body);
-  font-weight: 600;
-  cursor: pointer;
-  font-family: inherit;
-}
-.mcConfirm:hover {
-  background: color-mix(in srgb, var(--state-ok) 88%, black);
 }
 .detailMedComment {
   flex: 1;
@@ -1092,8 +1014,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
+  width: var(--control-xs);
+  height: var(--control-xs);
   flex-shrink: 0;
   border: none;
   border-radius: var(--radius-sm);
@@ -1644,7 +1566,7 @@ button.cFilaPos {
   gap: var(--sp-6);
   margin: var(--sp-8) 0 0;
   padding: var(--sp-8) var(--sp-12);
-  border-radius: 8px;
+  border-radius: var(--radius-lg);
   font-size: var(--fs-caption);
   color: var(--text-secondary);
   background: color-mix(in srgb, var(--state-ok) 8%, transparent);

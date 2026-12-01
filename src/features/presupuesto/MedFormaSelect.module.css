@@ -2,7 +2,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--sp-6);
-  height: 30px;
+  height: var(--control-sm);
   padding: 0 var(--sp-8) 0 var(--sp-10);
   border-radius: var(--radius-md);
   border: 1px solid var(--border-main);

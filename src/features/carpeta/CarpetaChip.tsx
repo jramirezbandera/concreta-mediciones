@@ -11,6 +11,7 @@
 import { useState } from 'react';
 import { Icon } from '../../components/Icon';
 import { Modal } from '../../components/Modal';
+import { Button } from '../../components/Button';
 import { useBreakpoint } from '../../hooks/useBreakpoint';
 import {
   conectarCarpeta,
@@ -120,16 +121,10 @@ function ConflictoCarpeta({
       subtitle={`Mientras tenías cambios sin llevar a la carpeta ${carpeta}`}
       footer={
         <>
-          <button
-            type="button"
-            className={`tcol ${styles.secundario}`}
-            onClick={elegir(quedarmeConLaMia)}
-          >
-            Quedarme con la mía
-          </button>
-          <button type="button" className={styles.primario} onClick={elegir(usarLaDeLaCarpeta)}>
+          <Button onClick={elegir(quedarmeConLaMia)}>Quedarme con la mía</Button>
+          <Button variant="primary" onClick={elegir(usarLaDeLaCarpeta)}>
             Usar la de la carpeta
-          </button>
+          </Button>
         </>
       }
     >

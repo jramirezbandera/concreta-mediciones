@@ -4,7 +4,6 @@
    acciones (no re-explica el paso 1 con texto propio); los `go`/`done` los resuelve
    `AyudaCenter`.
    =========================================================================== */
-import type { IconName } from '../components';
 import { planosActivos } from '../features/planos/flag';
 
 export type HelpTab = 'inicio' | 'funcionalidades' | 'atajos';
@@ -73,7 +72,6 @@ export const STEPS: OnboardingStep[] = [
 ];
 
 export interface Feature {
-  icon: IconName;
   title: string;
   desc: string;
 }
@@ -81,7 +79,6 @@ export interface Feature {
 /** «Medir sobre planos» (§10 de la especificación): el resumen; el detalle va
  *  en `AYUDA_PLANOS`, por secciones. */
 const MEDIR_SOBRE_PLANOS: Feature = {
-  icon: 'plano',
   title: 'Medir sobre planos',
   desc: 'Botón «Planos»: adjunta el PDF del proyecto, calibra cada página con una cota conocida y mide con clic… Enter, Enter. Cada medida entra como línea de la partida abierta, con su «P1 · Salón» y de dónde sale, y su número lleva de vuelta al plano. El botón de descarga de la barra del visor exporta la página con todo lo medido (PNG): cada partida de un color y, debajo, la leyenda con lo que suma cada una en esa página. Más abajo, paso a paso.',
 };
@@ -227,37 +224,30 @@ export const AYUDA_PLANOS: SeccionAyuda[] = [
 
 export const FEATURES: Feature[] = [
   {
-    icon: 'ruler',
     title: 'Medición por líneas',
     desc: 'Líneas uds × largo × ancho × alto con parciales; el total alimenta la cantidad de la partida en vivo. «Medir por» cambia las columnas de cada partida (superficie directa, superficie × espesor, peso…). Las celdas admiten operaciones (5,57+3, 2×4,5, (12−0,3)/2) y perfiles, que valen su kg/m (IPE 300, HEB 200, UPN 120, Ø12; también IPE300*1,05): se ve el resultado y se guarda lo escrito. Midiendo por Peso, basta con nombrar el perfil en el comentario («Vigas IPE300») y el kg/m se rellena solo. Marca líneas con su casilla para copiarlas o cortarlas a otra partida, duplicarlas, subirlas o bajarlas y borrarlas en bloque; «Pegar N líneas», en el pie, las deja en la partida abierta. Lo copiado se pega también en Excel o Google Sheets, y un bloque copiado de una hoja de cálculo (comentario y casillas) se pega como líneas nuevas.',
   },
   {
-    icon: 'split',
     title: 'Referencia',
     desc: 'Abre una base de precios u otra obra en paralelo y copia partidas (o capítulos enteros) a la tuya.',
   },
   {
-    icon: 'layers',
     title: 'De dónde sale cada precio',
     desc: 'Cada partida lleva un distintivo con la fuente de su precio: BASE (copiada de una base o de otra obra, sin tocar), ADAPTADA (de una base, con el descompuesto cambiado), OFERTA o A MANO. Un precio que sale de su propio descompuesto no lleva distintivo: se ve en el color de la cifra. En «Justificación del precio», al pie, se escribe de dónde sale un precio a mano o de una oferta (la empresa y la fecha, o quién lo dio), y «Sacar el precio del descompuesto» lo liga otra vez a su justificación. La hoja Resumen dice cuánto del presupuesto sale de cada fuente, para revisar antes lo que pesa mucho y no viene de una base.',
   },
   {
-    icon: 'split',
     title: 'Líneas que salen de otra partida',
     desc: 'Hay partidas que no se miden: salen de otra. 8 m de cable por luminaria, una caja por mecanismo, dos manos de pintura por m² de tabique. En la medición, «Línea de otra partida» pide la partida y cuánto por cada unidad suya, y añade una línea que vale esa cantidad por el factor. Desde entonces la línea cambia sola cuando cambia la otra partida. Su marcador (el número con una ×) dice de dónde sale, lleva a esa partida y deja desvincularla. Para otro factor, escríbelo en su casilla; si escribes encima de la cantidad que viene de la otra partida, la línea se desvincula y conserva sus números.',
   },
   {
-    icon: 'grip',
     title: 'Ordenar a mano',
     desc: 'Arrastra una partida por su asa (o un capítulo/subcapítulo del árbol) para cambiar el orden; en el menú ⋮ tienes Subir y Bajar. La numeración se rehace sola. Las líneas de medición se ordenan igual: por su asa, con Alt+↑/↓ o con Subir y Bajar de la barra de selección.',
   },
   {
-    icon: 'clipboardCheck',
     title: 'Certificaciones',
     desc: 'Certifica por periodos y por líneas, con retención y precios contradictorios; documento reproducible.',
   },
   {
-    icon: 'download',
     title: 'Exportar',
     desc: '.bc3 FIEBDC-3 para cualquier programa de presupuestos, además de PDF, Excel y Word.',
   },

@@ -2,7 +2,7 @@
    Concreta · Mediciones — base.css
    Añadidos a tokens.css: accesibilidad (focus rings), print y
    reduced-motion. Las utilidades compartidas (.mono/.caps/.badge/
-   .ctable/.sec-head/.icon-btn/.dot-grid…) viven en tokens.css.
+   .ctable/.sec-head/.dot-grid…) viven en tokens.css.
    ============================================================ */
 
 /* Anillo de foco accesible (§6 revisión de diseño): visible sólo con teclado. */

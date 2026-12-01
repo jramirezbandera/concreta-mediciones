@@ -11,7 +11,7 @@
    sigue aunque la siguiente línea sea de otro dibujo, o de uno que no está.
    =========================================================================== */
 import { useEffect, useMemo, useRef } from 'react';
-import { Button, Icon } from '../../components';
+import { Button } from '../../components';
 import { describirConsulta } from '../../core/cadConsulta';
 import { fmtNum } from '../../core/money';
 import { useSessionStore } from '../../persist';
@@ -139,26 +139,8 @@ export function RevisionBanda() {
         )}
       </div>
       <div className={styles.revisionAcciones}>
-        <button
-          type="button"
-          className={`tcol icon-btn ${styles.cabIcono}`}
-          aria-label="Propuesta anterior"
-          title="Anterior"
-          disabled={!anterior}
-          onClick={() => setRevision({ actual: anterior })}
-        >
-          <Icon name="chevronLeft" size={15} />
-        </button>
-        <button
-          type="button"
-          className={`tcol icon-btn ${styles.cabIcono}`}
-          aria-label="Propuesta siguiente"
-          title="Siguiente, sin decidir esta"
-          disabled={!siguiente}
-          onClick={() => setRevision({ actual: siguiente })}
-        >
-          <Icon name="chevron" size={15} />
-        </button>
+        <Button variant="text" icon="chevronLeft" className={styles.cabIcono} aria-label="Propuesta anterior" title="Anterior" disabled={!anterior} onClick={() => setRevision({ actual: anterior })} />
+        <Button variant="text" icon="chevron" className={styles.cabIcono} aria-label="Propuesta siguiente" title="Siguiente, sin decidir esta" disabled={!siguiente} onClick={() => setRevision({ actual: siguiente })} />
         <Button size="sm" danger disabled={readonly} onClick={quitar}>
           Quitar
         </Button>
@@ -185,15 +167,7 @@ export function RevisionBanda() {
             Las {lista.length} que quedan
           </Button>
         )}
-        <button
-          type="button"
-          className={`tcol icon-btn ${styles.cabIcono}`}
-          aria-label="Salir de la revisión"
-          title="Salir de la revisión"
-          onClick={() => setRevision(null)}
-        >
-          <Icon name="x" size={15} />
-        </button>
+        <Button variant="text" icon="x" className={styles.cabIcono} aria-label="Salir de la revisión" title="Salir de la revisión" onClick={() => setRevision(null)} />
       </div>
     </div>
   );

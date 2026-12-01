@@ -86,7 +86,7 @@ describe('PropuestaCard', () => {
     // Detalle plegado: no se ven las filas, pero el botón de aplicar SÍ (no se hunde).
     expect(screen.queryByText('Partida 1.0')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Aplicar 10 cambios/ })).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /ver los 10 cambios/ }));
+    await user.click(screen.getByRole('button', { name: /Ver los 10 cambios/ }));
     expect(screen.getByText('Partida 1.0')).toBeInTheDocument();
   });
 });

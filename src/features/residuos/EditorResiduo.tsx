@@ -1,5 +1,5 @@
 import { useId, useMemo, useState } from 'react';
-import { Button, Icon } from '../../components';
+import { Button } from '../../components';
 import { fmtNum } from '../../core/money';
 import {
   lerConAsterisco,
@@ -439,9 +439,7 @@ function Componente({
           <input type="checkbox" checked={!!c.reutilizable} onChange={(e) => onPatch({ reutilizable: e.target.checked || undefined })} />
           Se reutiliza
         </label>
-        <button type="button" className="icon-btn" title="Quitar este residuo" aria-label="Quitar este residuo" onClick={onQuitar}>
-          <Icon name="trash" size={15} />
-        </button>
+        <Button variant="text" icon="trash" title="Quitar este residuo" aria-label="Quitar este residuo" onClick={onQuitar} />
       </div>
       {info ? (
         <div className={styles.lerDesc}>

@@ -416,9 +416,7 @@ function RatiosManuales({ rat, onChange }: { rat: DatosRatios; onChange: (p: Par
                 <CampoTexto ariaLabel="Fuente del ratio" value={m.fuente} onCommit={(v) => set(i, { fuente: v })} />
               </td>
               <td>
-                <button type="button" className="icon-btn" aria-label="Quitar ratio" onClick={() => onChange({ manual: lista.filter((_, j) => j !== i) })}>
-                  ×
-                </button>
+                <Button variant="text" size="sm" icon="x" aria-label="Quitar ratio" onClick={() => onChange({ manual: lista.filter((_, j) => j !== i) })} />
               </td>
             </tr>
           ))}

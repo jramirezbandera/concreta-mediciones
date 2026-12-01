@@ -57,7 +57,7 @@
   color: var(--text-secondary);
 }
 .nameInput {
-  height: 34px;
+  height: var(--control-md);
   width: 100%;
   box-sizing: border-box;
   padding: 0 var(--sp-10);
@@ -74,28 +74,6 @@
   box-shadow: var(--ring-accent);
 }
 
-.nameCancel {
-  height: 34px;
-  padding: 0 14px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-sub);
-  background: transparent;
-  color: var(--text-secondary);
-  font-size: var(--fs-body);
-  cursor: pointer;
-}
-.nameCreate {
-  height: 34px;
-  padding: 0 var(--sp-16);
-  border-radius: var(--radius-md);
-  border: 0;
-  background: var(--accent);
-  color: var(--on-accent);
-  font-size: var(--fs-body);
-  font-weight: 600;
-  font-family: inherit;
-  cursor: pointer;
-}
 
 .borrarTexto {
   margin: 0;

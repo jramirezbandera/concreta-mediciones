@@ -142,35 +142,16 @@
   border: 0;
 }
 
-.panelBtn {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-6);
-  height: var(--control-md);
-  padding: 0 10px;
-  border-radius: var(--radius-md);
-  border: 0;
-  cursor: pointer;
-  font-family: inherit;
-  font-size: var(--fs-table);
-  font-weight: 500;
-  white-space: nowrap;
-  background: transparent;
-  color: var(--text-secondary);
-}
-.panelBtn:not(.on):hover {
-  background: var(--bg-elevated);
-  color: var(--text-primary);
-}
 /* Panel abierto (vale para el botón con nombre y para el de solo icono). */
 .actions .on,
-.actions .on:hover {
+.actions .on:not(:disabled):hover {
   background: var(--accent-soft);
   color: var(--accent);
 }
 
 /* «⋯» abierto. */
-.actions .open {
+.actions .open,
+.actions .open:not(:disabled):hover {
   background: var(--bg-elevated);
   color: var(--text-primary);
 }
@@ -191,27 +172,3 @@
   box-shadow: 0 0 0 2px var(--bg-surface);
 }
 
-.export {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  height: var(--control-md);
-  padding: 0 13px;
-  border-radius: var(--radius-md);
-  font-size: var(--fs-table);
-  font-weight: 600;
-  white-space: nowrap;
-  color: var(--on-accent);
-  background: var(--accent);
-  border: 0;
-  cursor: pointer;
-  font-family: inherit;
-}
-.export:hover {
-  background: var(--accent-hover);
-}
-.export.compact {
-  width: 36px;
-  padding: 0;
-}

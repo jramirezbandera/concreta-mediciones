@@ -88,7 +88,7 @@
 
 /* ---- tarjetas y secciones ---- */
 .card {
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   border: 1px solid var(--border-main);
   background: var(--bg-surface);
   box-shadow: var(--shadow-panel);
@@ -306,13 +306,14 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  font-size: var(--fs-caption);
+  /* Etiqueta de campo: 12 px, minúscula, color secundario (DESIGN.md, «Mayúsculas»). */
+  font-size: var(--fs-table);
   color: var(--text-secondary);
   min-width: 0;
 }
 .input,
 .select {
-  height: 30px;
+  height: var(--control-sm);
   padding: 0 8px;
   border-radius: var(--radius-md);
   border: 1px solid var(--border-main);
@@ -355,8 +356,10 @@
   display: inline-flex;
   align-items: center;
 }
+/* «falta» dentro de un campo vacío: el aviso ya está en «Antes de entregar»
+   (con su contador ámbar); en el campo basta con que se lea, sin color de estado. */
 .falta::placeholder {
-  color: var(--state-warn);
+  color: var(--text-secondary);
   opacity: 1;
 }
 .lerDesc {
@@ -434,7 +437,7 @@
   gap: 8px;
   align-items: flex-start;
   padding: 8px 12px;
-  border-radius: 8px;
+  border-radius: var(--radius-lg);
   font-size: var(--fs-table);
   line-height: 1.45;
   color: var(--text-primary);

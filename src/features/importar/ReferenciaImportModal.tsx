@@ -320,9 +320,9 @@ export function ReferenciaImportModal({
                             ? `Descargando… ${Math.round(bajando.progreso.fraccion * 100)}\u202f%`
                             : `Descargando… ${mb(bajando.progreso.leidos)}`}
                       </span>
-                      <button type="button" className={styles.linkBtn} onClick={cancelarDescarga}>
+                      <Button variant="text" size="sm" onClick={cancelarDescarga}>
                         Cancelar descarga
-                      </button>
+                      </Button>
                     </div>
                   </div>
                 )}
@@ -350,13 +350,13 @@ export function ReferenciaImportModal({
           <span>{aviso.texto}</span>
           <div className={styles.avisoAcciones}>
             {aviso.espacio ? (
-              <button type="button" className={styles.linkBtn} onClick={() => descargar(aviso.base, true)}>
+              <Button size="sm" onClick={() => descargar(aviso.base, true)}>
                 Descargar igualmente
-              </button>
+              </Button>
             ) : (
-              <button type="button" className={styles.linkBtn} onClick={() => abrirPagina(aviso.base)}>
+              <Button size="sm" onClick={() => abrirPagina(aviso.base)}>
                 Abrir página oficial
-              </button>
+              </Button>
             )}
           </div>
         </div>
@@ -365,9 +365,9 @@ export function ReferenciaImportModal({
       {asociada && (
         <div className={styles.progresoFila}>
           <span>Descarga el fichero de {asociada.nombreCorto} en su web y suéltalo aquí abajo (.bc3 o .zip).</span>
-          <button type="button" className={styles.linkBtn} onClick={() => setAsociada(null)} disabled={ocupado}>
+          <Button variant="text" size="sm" onClick={() => setAsociada(null)} disabled={ocupado}>
             No es esta base
-          </button>
+          </Button>
         </div>
       )}
 
@@ -379,7 +379,7 @@ export function ReferenciaImportModal({
         accept={asociada ? '.bc3,.zip' : '.bc3'}
       />
       {error && <Bc3ErrorCard error={error} diag={diag} />}
-      {result && <Bc3ResultSummary result={result} fileName={fileName} />}
+      {result && <Bc3ResultSummary result={result} fileName={fileName} enDialogo />}
       {saveError && <Bc3ErrorCard error={saveError} diag={[]} />}
     </Modal>
   );

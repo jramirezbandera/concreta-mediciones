@@ -9,6 +9,8 @@ export interface TabItem<T extends string = string> {
   icon?: IconName;
   /** Contador junto al rótulo («Medición 2»). */
   count?: number;
+  /** El contador es un aviso (lo que falta antes de entregar): en ámbar. */
+  countTone?: 'warn';
   disabled?: boolean;
 }
 
@@ -111,7 +113,9 @@ export function Tabs<T extends string = string>({
           >
             {t.icon && <Icon name={t.icon} size={15} />}
             {t.label}
-            {t.count != null && <span className={`mono ${styles.count}`}>{t.count}</span>}
+            {t.count != null && (
+              <span className={`mono ${styles.count} ${t.countTone === 'warn' ? styles.countWarn : ''}`}>{t.count}</span>
+            )}
           </button>
         );
       })}
@@ -158,7 +162,9 @@ export function Segmented<T extends string = string>({
           >
             {t.icon && <Icon name={t.icon} size={14} />}
             {t.label}
-            {t.count != null && <span className={`mono ${styles.count}`}>{t.count}</span>}
+            {t.count != null && (
+              <span className={`mono ${styles.count} ${t.countTone === 'warn' ? styles.countWarn : ''}`}>{t.count}</span>
+            )}
           </button>
         );
       })}

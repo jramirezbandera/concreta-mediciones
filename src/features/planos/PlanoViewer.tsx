@@ -17,7 +17,7 @@
    en `planoUiStore` y se ofrece al volver ([Seguir] [Descartar], o «Borrador
    para …» [Volver] [Descartar]). Uno a la vez: empezar otra forma lo descarta.
    =========================================================================== */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Button, Icon } from '../../components';
 import { leerConsulta, patron, type Consulta, type UnidadDibujo } from '../../core/cadConsulta';
 import { prepararLineasCad, type EntradaLineasCad, type LineasCad } from '../../core/cadLineas';
@@ -203,8 +203,12 @@ export function PlanoViewer({
   estrecha,
   onCerrarVisor,
   paginasConMedidas,
+  navPagina,
 }: {
   plano: PlanoMeta;
+  /** En móvil, página y escala van al principio de la barra de herramientas
+   *  (la cabecera se queda para el nombre del plano). */
+  navPagina?: ReactNode;
   /** Por debajo de 1024 px solo se ve: medir está deshabilitado. */
   estrecha: boolean;
   onCerrarVisor: () => void;
@@ -1139,6 +1143,16 @@ export function PlanoViewer({
     if (estrecha && aMedio(estadoRef.current)) dispatch({ tipo: 'contexto', que: 'vista' });
   }, [estrecha, dispatch]);
 
+  // Solo ver (estrecha o solo lectura): la barra ya no pinta las herramientas de
+  // medir, así que la que quedara armada vuelve a Mano (con nada a medias).
+  const soloVer = !!soloLectura || estrecha;
+  useEffect(() => {
+    if (!soloVer) return;
+    setIguales(null);
+    const e = estadoRef.current;
+    if (e.fase === 'reposo' && !e.sustituye && e.armada !== 'mano') dispatch({ tipo: 'herramienta', armada: 'mano' });
+  }, [soloVer, estado.fase, dispatch]);
+
   // [A1] Al desmontar (otro plano, cerrar el visor, Deshacer que quita el
   // plano) la forma en curso queda como borrador; si cambió la obra, se
   // descarta con aviso.
@@ -1745,6 +1759,9 @@ export function PlanoViewer({
         motivos={motivos}
         motivoCalibrar={motivoCalibrar}
         restar={restar}
+        soloVer={soloVer}
+        claveExtra={`${docCad ? ocultas.size : ''}-${doc && info ? zonasPagina.length : ''}-${navPagina ? `${pagina}-${escala?.n ?? ''}` : ''}`}
+        inicio={navPagina}
         onHerramienta={elegirHerramienta}
         onCalibrar={empezarCalibrar}
         onRestar={() => usePlanoUiStore.getState().setRestar(!restar)}
@@ -2007,6 +2024,7 @@ export function PlanoViewer({
             <Reposo
               armada={armada}
               estrecha={estrecha}
+              soloLectura={!!soloLectura}
               partida={partida}
               motivo={motivoArmada}
               supDirecta={supDirecta}
@@ -2089,6 +2107,7 @@ function TotalPartida({ p, coefK }: { p: Partida; coefK: number }) {
 function Reposo({
   armada,
   estrecha,
+  soloLectura,
   partida,
   motivo,
   supDirecta,
@@ -2096,6 +2115,8 @@ function Reposo({
 }: {
   armada: Armada;
   estrecha: boolean;
+  /** Pestaña de solo lectura: no hay herramientas que elegir (P5). */
+  soloLectura: boolean;
   partida: Partida | null;
   motivo: MotivoVisor | null;
   supDirecta: boolean | null;
@@ -2103,6 +2124,7 @@ function Reposo({
 }) {
   if (estrecha)
     return <p className={styles.franjaTexto}>Aquí solo se ve el plano: para medir, usa una pantalla más ancha.</p>;
+  if (soloLectura) return <p className={styles.franjaTexto}>Mano: arrastra para moverte, clic en una forma para verla.</p>;
   if (!partida) return <p className={styles.franjaTexto}>Abre una partida para medir: elígela en «Midiendo en».</p>;
   if (armada === 'mano')
     return <p className={styles.franjaTexto}>Mano: arrastra para moverte, clic en una forma para verla. Elige una herramienta para medir.</p>;

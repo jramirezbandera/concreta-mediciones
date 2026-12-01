@@ -66,9 +66,9 @@ export function Sandbox({ onBack }: { onBack: () => void }) {
   return (
     <div className={`${prefs.dotGrid ? 'dot-grid' : ''} ${styles.page}`}>
       <div className={`no-print ${styles.bar}`}>
-        <button type="button" className={styles.back} onClick={onBack}>
-          <Icon name="arrowLeft" size={15} /> Volver a la app
-        </button>
+        <Button variant="text" size="sm" icon="arrowLeft" onClick={onBack}>
+          Volver a la app
+        </Button>
         <span className={styles.barTitle}>Sandbox · primitivas</span>
         <div className={styles.barTools}>
           <div className={styles.swatches}>

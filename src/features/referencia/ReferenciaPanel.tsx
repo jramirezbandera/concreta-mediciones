@@ -324,25 +324,22 @@ export function ReferenciaPanel({ onImport }: { onImport: () => void }) {
       <div className={styles.head}>
         <div className={styles.headTop}>
           <span className={`sec-head ${styles.headTitle}`}>Referencia</span>
-          <button
-            type="button"
+          <Button
             onClick={() => setRefMax()}
             title={refMaximized ? 'Restaurar tamaño' : 'Ver a pantalla completa'}
             aria-label={refMaximized ? 'Restaurar tamaño' : 'Ver a pantalla completa'}
             aria-pressed={refMaximized}
-            className={`tcol icon-btn ${styles.closeBtn}`}
-          >
-            <Icon name={refMaximized ? 'shrink' : 'expand'} size={15} />
-          </button>
-          <button
-            type="button"
+            variant="text"
+            icon={refMaximized ? 'shrink' : 'expand'}
+          />
+          <Button
+            variant="text"
+            icon="x"
+            iconSize={16}
             onClick={() => setRefOpen(false)}
             title="Cerrar referencia"
             aria-label="Cerrar referencia"
-            className={`tcol icon-btn ${styles.closeBtn}`}
-          >
-            <Icon name="x" size={16} />
-          </button>
+          />
         </div>
         <SourceSelect
           sources={sourceList}
@@ -423,22 +420,24 @@ export function ReferenciaPanel({ onImport }: { onImport: () => void }) {
                 <span className={`mono ${styles.selCount}`}>{selCount}</span> seleccionada
                 {selCount === 1 ? '' : 's'}
               </span>
-              <button type="button" onClick={() => setSel({})} className={`tcol ${styles.selClear}`}>
+              <Button variant="text" size="sm" onClick={() => setSel({})} className={styles.selClear}>
                 Limpiar
-              </button>
+              </Button>
             </div>
-            <button
-              type="button"
+            {/* La acción del panel con selección: `primary` a todo el ancho. El
+                destino se corta con «…» y el resto no encoge. */}
+            <Button
+              variant="primary"
+              block
               onClick={() => {
                 requestCopyRefPartidas(Object.values(sel), null, contra);
                 setSel({});
               }}
-              className={styles.copyToBtn}
             >
               <Icon name="arrowLeft" size={15} className={styles.fijo} />
               <span className={styles.fijo}>Copiar a</span>
               <span className={styles.copyToLabel}>{target.label}</span>
-            </button>
+            </Button>
           </div>
         </div>
       )}

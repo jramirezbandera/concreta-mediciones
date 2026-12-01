@@ -1,5 +1,5 @@
 import { Fragment, useState, type MouseEvent } from 'react';
-import { Badge, EditableNum, EditableText, Icon, UdSelect } from '../../components';
+import { Badge, Button, EditableNum, EditableText, Icon, UdSelect } from '../../components';
 import {
   cantidadToPct,
   cerradaLabel,
@@ -174,10 +174,9 @@ function CerrarPartida({ p }: { p: Partida }) {
           </>
         )}
       </p>
-      <button type="button" className={`tcol ${styles.cerrarBtn}`} onClick={() => toggleCerrada(p.id)}>
-        <Icon name={cerrada ? 'undo' : 'ban'} size={13} />
+      <Button size="sm" icon={cerrada ? 'undo' : 'ban'} onClick={() => toggleCerrada(p.id)}>
         {cerrada ? 'Reabrir partida' : hecha ? 'Cerrar con lo ejecutado' : 'No se ejecuta'}
-      </button>
+      </Button>
     </div>
   );
 }

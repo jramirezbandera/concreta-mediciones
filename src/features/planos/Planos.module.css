@@ -44,7 +44,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  z-index: 95;
+  z-index: var(--z-panel);
 }
 
 /* ---- cabecera (40 px, una fila) ---------------------------------------------- */
@@ -62,7 +62,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--sp-6);
-  height: 30px;
+  height: var(--control-md);
   padding: 0 var(--sp-8);
   border-radius: var(--radius-md);
   color: var(--text-primary);
@@ -86,14 +86,15 @@
 .cabecera > .menuWrap:first-child .cabBtn {
   max-width: 100%;
 }
-.cabIcono {
-  width: 30px;
-  height: 30px;
-  flex-shrink: 0;
-}
-/* En pantallas táctiles, 44 px de área sin agrandar el botón (como `.tap-target`). */
+/* Botones de icono de las cabeceras y bandas del visor: `Button` `text` de solo
+   icono (32 px). Con dedo no crece a 44, porque la cabecera mide 40: amplía solo
+   su área táctil, como las herramientas (`button` sube la especificidad sobre la
+   de `Button`). */
 @media (pointer: coarse) {
-  .cabIcono,
+  .panel button.cabIcono {
+    width: var(--control-md);
+    height: var(--control-md);
+  }
   .tool {
     position: relative;
   }
@@ -129,6 +130,17 @@
 .chipAccent {
   color: var(--accent);
   background: var(--accent-soft);
+}
+/* La escala calibrada solo informa: neutra, con borde (el azul no hace de estado). */
+.chipEscala {
+  color: var(--text-secondary);
+  border: 1px solid var(--border-main);
+}
+/* En móvil, página y escala van al principio de la barra de herramientas. */
+.toolInicio {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-6);
 }
 
 /* ---- popover propio que queda (fila de partida en «Añadir también») --------------- */
@@ -215,10 +227,13 @@
 }
 
 /* ---- barra de herramientas --------------------------------------------------- */
+/* Una sola línea: lo que no cabe va al menú «⋯» (`useNivelToolbar`, que mide el
+   desborde: por eso los botones no encogen). */
 .toolbar {
   flex-shrink: 0;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  min-width: 0;
   align-items: center;
   gap: var(--sp-2);
   padding: var(--sp-4) var(--sp-8);
@@ -228,6 +243,10 @@
   display: flex;
   align-items: center;
   gap: var(--sp-2);
+}
+.toolbar > *,
+.toolGroup > * {
+  flex-shrink: 0;
 }
 .tool {
   display: inline-flex;
@@ -382,6 +401,9 @@
   min-height: 0;
   background: var(--bg-primary);
   overflow: hidden;
+  /* Las capas del lienzo (hoja, anclas, lupa, avisos y la barra de dibujo: 4–7)
+     se ordenan entre ellas aquí dentro y no compiten con las de la página. */
+  isolation: isolate;
 }
 .lienzo {
   position: absolute;
@@ -645,7 +667,7 @@
   display: flex;
   gap: var(--sp-6);
   padding: var(--sp-6);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   background: var(--bg-surface);
   border: 1px solid var(--border-main);
   box-shadow: var(--shadow-float);
@@ -655,7 +677,7 @@
   min-height: var(--control-touch);
   white-space: nowrap;
   padding: 0 var(--sp-12);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   border: 1px solid var(--border-main);
   color: var(--text-primary);
   font-size: var(--fs-body);
@@ -892,7 +914,7 @@
 .comentario {
   flex: 1;
   min-width: 180px;
-  height: 30px;
+  height: var(--control-sm);
   padding: 0 var(--sp-8);
   border: 1px solid var(--accent);
   border-radius: var(--radius-md);
@@ -974,7 +996,7 @@
 }
 .campoMetros input {
   width: 72px;
-  height: 24px;
+  height: var(--control-xs);
   border: none;
   outline: none;
   background: none;
@@ -1086,8 +1108,13 @@
   font-size: var(--fs-table);
   color: var(--text-secondary);
 }
+/* Dos campos seguidos (renombrar: nombre y revisión): el cuerpo del diálogo no
+   los separa y la etiqueta del segundo quedaba pegada al primero. */
+.campoDialogo + .campoDialogo {
+  margin-top: var(--sp-12);
+}
 .campoDialogo input {
-  height: 34px;
+  height: var(--control-md);
   padding: 0 var(--sp-10);
   border: 1px solid var(--border-main);
   border-radius: var(--radius-md);
@@ -1215,7 +1242,7 @@ button.chip {
   gap: var(--sp-6);
   padding: var(--sp-8);
   border: 1px solid var(--border-main);
-  border-radius: 8px;
+  border-radius: var(--radius-lg);
 }
 .anadirFilaMal {
   border-color: var(--state-warn);
@@ -1246,7 +1273,7 @@ button.chip {
 }
 .anadirBusca {
   width: 100%;
-  height: 30px;
+  height: var(--control-md);
   padding: 0 var(--sp-8);
   border: 1px solid var(--border-main);
   border-radius: var(--radius-md);
@@ -1262,7 +1289,7 @@ button.chip {
   max-width: 520px;
   padding: var(--sp-12);
   border: 1px solid var(--state-warn);
-  border-radius: 8px;
+  border-radius: var(--radius-lg);
   background: var(--bg-elevated);
   color: var(--text-primary);
 }
@@ -1612,13 +1639,26 @@ button.qmPorRevisar {
   color: var(--capa-peligro);
   background: color-mix(in srgb, var(--state-danger) 14%, transparent);
 }
-.qmQuitar {
+/* Quitar una fila (del plan de «Qué medir», de las partidas de «Añadir también»):
+   herramienta de fila (`--control-xs`). */
+.filaQuitar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
-  width: 20px;
-  height: 20px;
+  width: var(--control-xs);
+  height: var(--control-xs);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
   color: var(--text-secondary);
-  opacity: 0.6;
+  cursor: pointer;
 }
-.qmQuitar:hover:not(:disabled) {
-  opacity: 1;
+.filaQuitar:hover:not(:disabled) {
+  color: var(--text-primary);
+  background: var(--bg-elevated);
+}
+.filaQuitar:disabled {
+  opacity: 0.35;
+  cursor: default;
 }

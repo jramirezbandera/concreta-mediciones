@@ -1,7 +1,7 @@
 import { useId, useRef, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { useDialogFocus } from '../hooks/useDialogFocus';
-import { Icon } from './Icon';
+import { Button } from './Button';
 import styles from './Sheet.module.css';
 
 export interface SheetProps {
@@ -72,9 +72,7 @@ export function Sheet({
             <div id={titleId} className={styles.title}>
               {title}
             </div>
-            <button type="button" onClick={onClose} aria-label="Cerrar" className="tcol icon-btn">
-              <Icon name="x" size={17} />
-            </button>
+            <Button variant="text" icon="x" iconSize={17} onClick={onClose} aria-label="Cerrar" />
           </div>
         )}
         <div className={`scroll-thin ${styles.body}`}>{children}</div>

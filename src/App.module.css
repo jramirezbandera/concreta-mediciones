@@ -34,10 +34,10 @@
   content: '';
   position: absolute;
   inset: 6px;
-  z-index: 5;
+  z-index: var(--z-sticky);
   pointer-events: none;
   border: 2px dashed color-mix(in srgb, var(--accent) 55%, transparent);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
 }
 
 /* Pista centrada al arrastrar un .bc3 externo sobre el presupuesto (T4 pulido).
@@ -45,7 +45,7 @@
 .fileDropHint {
   position: absolute;
   inset: 6px;
-  z-index: 6;
+  z-index: var(--z-sticky);
   pointer-events: none;
   display: flex;
   align-items: center;
@@ -55,7 +55,7 @@
   font-weight: 600;
   color: var(--accent);
   background: color-mix(in srgb, var(--accent) 8%, var(--bg-surface) 92%);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
 }
 .fileDropHint .mono {
   padding: 1px 5px;

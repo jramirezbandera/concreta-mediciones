@@ -35,21 +35,25 @@
   font-size: var(--fs-caption);
   font-weight: 600;
 }
+/* La descarga del conector es un enlace (`<a download>`) con el aspecto de un
+   `Button` secundario `md`. */
 .boton {
   display: inline-flex;
   align-items: center;
   gap: var(--sp-6);
-  padding: var(--sp-6) var(--sp-12);
+  height: var(--control-md);
+  padding: 0 var(--sp-12);
   border: 1px solid var(--border-main);
-  border-radius: 8px;
-  background: var(--bg-surface);
+  border-radius: var(--radius-md);
+  background: transparent;
   color: var(--text-primary);
   font-size: var(--fs-body);
+  font-weight: 500;
   text-decoration: none;
   cursor: pointer;
 }
 .boton:hover {
-  border-color: var(--accent);
+  background: var(--bg-elevated);
 }
 .orden {
   display: flex;
@@ -59,7 +63,7 @@
   min-width: 0;
   padding: var(--sp-6) var(--sp-6) var(--sp-6) var(--sp-10);
   border: 1px solid var(--border-sub);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--bg-surface);
 }
 .orden code {

@@ -54,7 +54,7 @@
   gap: var(--sp-6);
   min-width: 0;
   padding: var(--sp-12) var(--sp-16);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   border: 1px solid var(--border-main);
   background: var(--bg-surface);
   box-shadow: var(--shadow-panel);
@@ -154,10 +154,69 @@
   white-space: nowrap;
 }
 
+/* Resumen en estrecho (O7): una línea por oferta, separadas con filete y sin
+   caja. Las columnas de detrás del total tienen ancho fijo para que los totales
+   queden alineados por la derecha de una línea a otra. */
+.lineas {
+  list-style: none;
+  margin: 0 0 var(--sp-16);
+  padding: 0;
+}
+.linea {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 4.5em var(--control-sm);
+  align-items: center;
+  column-gap: var(--sp-8);
+  min-height: var(--control-md);
+  padding: var(--sp-4) 0;
+}
+.linea + .linea {
+  border-top: 1px solid var(--border-sub);
+}
+.lineaNombre {
+  font-size: var(--fs-body);
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+.lineaTotal {
+  grid-column: 2;
+  font-size: var(--fs-body);
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+.lineaDesv {
+  font-size: var(--fs-caption);
+  color: var(--text-secondary);
+  text-align: right;
+  white-space: nowrap;
+}
+.linea .quitar {
+  justify-content: center;
+  align-items: center;
+  width: var(--control-sm);
+  height: var(--control-sm);
+  padding: 0;
+}
+.lineaMeta {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-10);
+  padding-bottom: var(--sp-2);
+  font-size: var(--fs-caption);
+}
+.lineaAviso {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-4);
+  color: var(--state-warn);
+}
+
 /* cuadro */
 .tableWrap {
   overflow-x: auto;
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   border: 1px solid var(--border-main);
   background: var(--bg-surface);
   box-shadow: var(--shadow-panel);
@@ -197,6 +256,34 @@
 .colDesc {
   min-width: 240px;
 }
+/* La columna «Partida» se queda a la izquierda al desplazar la tabla en
+   horizontal (O6), con fondo opaco y un filete que la separa de lo que pasa
+   por debajo. El filete es una sombra interior: con `border-collapse` el borde
+   de una celda pegada no viaja con ella. */
+.fija {
+  position: sticky;
+  left: 0;
+  z-index: var(--z-raised);
+  background: var(--bg-surface);
+  box-shadow: inset -1px 0 0 var(--border-main);
+}
+.table thead .fija {
+  background: var(--bg-elevated);
+}
+/* En la fila de subcapítulo la celda ocupa toda la fila y no puede pegarse:
+   se pega su texto, dentro de ella. */
+.fijaTexto {
+  position: sticky;
+  left: var(--sp-10);
+  display: inline-block;
+}
+/* En estrecho la partida no puede llevarse 240 px de 390: baja a 150 y su
+   título parte en líneas. */
+.estrecho .colDesc {
+  width: 150px;
+  min-width: 150px;
+  max-width: 150px;
+}
 .colNum,
 .num {
   text-align: right;
@@ -228,10 +315,6 @@
   border-bottom: 0;
 }
 
-.minima {
-  color: var(--state-ok);
-  font-weight: 600;
-}
 .caro {
   color: var(--state-danger);
 }
@@ -243,14 +326,28 @@
   font-style: italic;
   text-align: center;
 }
+/* La cantidad que trae la oferta, en segunda línea de la celda de importe
+   (O4): pequeña y en secundario; el aviso lo da el icono, en ámbar. */
 .otraCant {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 2px;
-  margin-left: var(--sp-6);
-  color: var(--state-warn);
+  justify-content: flex-end;
+  gap: var(--sp-2);
+  color: var(--text-secondary);
   font-size: var(--fs-caption);
   cursor: help;
+}
+.otraCantIcono {
+  flex-shrink: 0;
+  color: var(--state-warn);
+}
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
 /* partidas sin casar */
@@ -261,7 +358,7 @@
   margin-top: var(--sp-10);
   padding: var(--sp-10) var(--sp-12);
   border: 1px solid var(--border-main);
-  border-radius: 8px;
+  border-radius: var(--radius-lg);
   background: var(--bg-surface);
   font-size: var(--fs-body);
 }

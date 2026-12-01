@@ -259,7 +259,7 @@ export function Primitivas() {
             onChange={setVista}
             items={[
               { id: 'medicion', label: 'Medición', count: 2 },
-              { id: 'precio', label: 'Justificación de precio' },
+              { id: 'precio', label: 'Justificación de precio', count: 1, countTone: 'warn' },
               { id: 'notas', label: 'Notas', disabled: true },
             ]}
           />

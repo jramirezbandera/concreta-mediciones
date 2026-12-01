@@ -1,6 +1,6 @@
 /* ---------- fila de partida de referencia (descripción desplegable) ------ */
 import { useState } from 'react';
-import { Badge, Icon } from '../../../components';
+import { Badge, Button, Icon } from '../../../components';
 import { baseAcumulada, itemImporteRec } from '../../../core/banco';
 import { fmtNum } from '../../../core/money';
 import { REF_DESC, type RefPartida } from '../../../core/refdata';
@@ -102,9 +102,9 @@ export function RefPartidaRow({
             </div>
           )}
           <div className={styles.partDetailActions}>
-            <button type="button" onClick={() => onCopyOne(p)} className={styles.partCopyBig}>
-              <Icon name="arrowLeft" size={14} /> Copiar a mi presupuesto
-            </button>
+            <Button variant="primary" size="sm" icon="arrowLeft" onClick={() => onCopyOne(p)}>
+              Copiar a mi presupuesto
+            </Button>
           </div>
         </div>
       )}

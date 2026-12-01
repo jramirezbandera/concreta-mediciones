@@ -1,6 +1,6 @@
 /* ---------- Modal "Ajusta": K que cuadra el PEM a un objetivo -------------- */
 import { useEffect, useState } from 'react';
-import { Icon, Modal } from '../../components';
+import { Button, Icon, Modal } from '../../components';
 import {
   fmtCents,
   fmtNum,
@@ -69,12 +69,10 @@ export function AjustaModal({
       closeOnOverlay={false}
       footer={
         <>
-          <button type="button" className={styles.ajustaCancel} onClick={onClose}>
-            Cancelar
-          </button>
-          <button type="button" className={styles.ajustaApply} onClick={apply} disabled={k == null}>
+          <Button onClick={onClose}>Cancelar</Button>
+          <Button variant="primary" onClick={apply} disabled={k == null}>
             Aplicar K {k != null ? `×${fmtNum(k, 4)}` : ''}
-          </button>
+          </Button>
         </>
       }
     >

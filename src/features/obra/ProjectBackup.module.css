@@ -94,7 +94,7 @@
   gap: var(--sp-6);
   padding: var(--sp-10);
   border: 1px solid var(--border-main);
-  border-radius: 8px;
+  border-radius: var(--radius-lg);
   background: var(--bg-surface);
 }
 .resumenLista {

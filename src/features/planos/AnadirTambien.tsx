@@ -195,10 +195,10 @@ export function AnadirTambien({
       closeOnOverlay={false}
       footer={
         <>
-          <Button ref={cancelar} size="sm" onClick={onCerrar}>
+          <Button ref={cancelar} onClick={onCerrar}>
             Cancelar
           </Button>
-          <Button variant="primary" size="sm" disabled={!n} onClick={anadir}>
+          <Button variant="primary" disabled={!n} onClick={anadir}>
             {n ? `Añadir a ${n} ${n === 1 ? 'partida' : 'partidas'}` : 'Elige partidas'}
           </Button>
         </>
@@ -226,7 +226,7 @@ export function AnadirTambien({
                   <div className={styles.anadirCab}>
                     <span className="mono">{o.p.pos}</span>
                     <span className={styles.anadirTitulo}>{o.p.title}</span>
-                    <button type="button" className={`icon-btn ${styles.cabIcono}`} aria-label={`Quitar ${o.p.title}`} onClick={() => quitar(o.p.id)}>
+                    <button type="button" className={`tcol ${styles.filaQuitar}`} aria-label={`Quitar ${o.p.title}`} onClick={() => quitar(o.p.id)}>
                       <Icon name="x" size={13} />
                     </button>
                   </div>

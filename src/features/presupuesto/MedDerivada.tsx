@@ -137,17 +137,10 @@ function Dialogo({
       closeOnOverlay={false}
       footer={
         <>
-          <button type="button" className={`tcol ${propios.cancelar}`} onClick={onClose}>
-            Cancelar
-          </button>
-          <button
-            type="button"
-            className={propios.anadir}
-            disabled={!preparada?.ok}
-            onClick={anadir}
-          >
+          <Button onClick={onClose}>Cancelar</Button>
+          <Button variant="primary" disabled={!preparada?.ok} onClick={anadir}>
             Añadir línea
-          </button>
+          </Button>
         </>
       }
     >

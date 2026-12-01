@@ -4,7 +4,7 @@
   position: sticky;
   top: 0;
   height: 0;
-  z-index: 25; /* sobre las tarjetas; por debajo de popovers/menús (300) */
+  z-index: var(--z-sticky); /* sobre las tarjetas; por debajo de menús y diálogos */
 }
 
 .bar {

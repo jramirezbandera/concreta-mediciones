@@ -101,32 +101,40 @@ export function Bc3ErrorCard({ error, diag }: { error: string; diag: string[] })
   );
 }
 
-/** Una fila de dato del resumen de importación. */
-function Stat({ label, value, accent }: { label: string; value: string; accent?: boolean }) {
+/** Un dato del resumen de importación: rótulo encima y cifra debajo, sin caja.
+ *  `total` es el PEM: el único a 600 (las demás cifras, a 500). */
+function Stat({ label, value, total }: { label: string; value: string; total?: boolean }) {
   return (
     <div className={styles.stat}>
-      <div className={`${styles.statLabel}`}>{label}</div>
-      <div className={`mono ${styles.statVal} ${accent ? styles.accent : ''}`}>{value}</div>
+      <dt className={styles.statLabel}>{label}</dt>
+      <dd className={`mono ${styles.statVal} ${total ? styles.statTotal : ''}`}>{value}</dd>
     </div>
   );
 }
 
 /** Resumen del .bc3 parseado (cabecera + stats + gate de PEM + avisos). El slot
  *  `children` es la fila de acción específica de cada superficie (o nada, si la
- *  acción vive en el pie de un modal). */
+ *  acción vive en el pie de un modal). `enDialogo`: sin caja propia, porque el
+ *  diálogo ya lo es (un solo nivel de caja).
+ *
+ *  El programa que generó el fichero se enseña tal como viene en su cabecera:
+ *  es dato del fichero, no texto de la app (decisión del usuario, auditoría de
+ *  UI, R6). */
 export function Bc3ResultSummary({
   result,
   fileName,
+  enDialogo,
   children,
 }: {
   result: Bc3ImportResult;
   fileName: string;
+  enDialogo?: boolean;
   children?: ReactNode;
 }) {
   const r = result.report;
   const deltaEur = r.deltaCents != null ? toEur(r.deltaCents) : null;
   return (
-    <div className={`${styles.card} ${styles.resultCard}`}>
+    <div className={enDialogo ? styles.resultPlano : styles.card}>
       <div className={styles.resultHead}>
         <span className={styles.resultFile}>
           <Icon name="doc" size={15} /> {fileName}
@@ -136,7 +144,7 @@ export function Bc3ResultSummary({
         </span>
       </div>
 
-      <div className={styles.stats}>
+      <dl className={styles.stats}>
         <Stat label="Capítulos" value={String(r.chapters)} />
         <Stat label="Partidas" value={String(r.partidas)} />
         {/* Con medición: sin este contador, un archivo truncado que conserva las
@@ -150,9 +158,9 @@ export function Bc3ResultSummary({
         ) : (
           <Stat label="Coef. K" value={`×${fmtNum(r.coefK, 4)}`} />
         )}
-        <Stat label="PEM" value={fmtCents(r.pemCents)} accent />
+        <Stat label="PEM" value={fmtCents(r.pemCents)} total />
         {r.rootPriceCents != null && <Stat label="PEM en el .bc3" value={fmtCents(r.rootPriceCents)} />}
-      </div>
+      </dl>
 
       {deltaEur != null && (
         <div className={`${styles.gate} ${Math.abs(deltaEur) < 1 ? styles.ok : styles.warn}`}>

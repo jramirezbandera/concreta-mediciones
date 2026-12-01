@@ -14,6 +14,9 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   /** Icono delante del texto. Sin `children`, el botón es de solo icono y
    *  necesita `aria-label`. */
   icon?: IconName;
+  /** Tamaño del icono, si no es el del botón (15 en `md`, 14 en `sm`): la ✕ de
+   *  un diálogo o el «⋯» de la barra van a 17. */
+  iconSize?: number;
   /** Acción destructiva: rojo. Va al final y pide confirmación si no se deshace. */
   danger?: boolean;
   /** Ocupa todo el ancho (pies de hoja en móvil). */
@@ -34,6 +37,7 @@ export function Button({
   variant = 'secondary',
   size = 'md',
   icon,
+  iconSize,
   danger = false,
   block = false,
   className,
@@ -56,7 +60,7 @@ export function Button({
     .join(' ');
   return (
     <button type={type} className={cls} {...rest}>
-      {icon && <Icon name={icon} size={size === 'sm' ? 14 : 15} />}
+      {icon && <Icon name={icon} size={iconSize ?? (size === 'sm' ? 14 : 15)} />}
       {children}
     </button>
   );

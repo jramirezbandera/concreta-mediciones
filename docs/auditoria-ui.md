@@ -461,7 +461,7 @@ node scripts/capturas-ui.mjs docs/auditoria-ui/final
 
 ## 10. Pantallas revisadas con datos (fase 6)
 
-Fecha: 2026-11-30. A 1440, 1000 y 390 px, en oscuro y claro. Datos de prueba creados en el navegador, sin datos de cliente: el plano A3 a 1:50 del sandbox («Planos (ejemplo)»), tres ofertas inventadas sobre las partidas de la obra de ejemplo (una con una cantidad distinta, otra con dos partidas que no son del presupuesto, otra con partidas sin precio), la base pública BCCA 2023 (`docs/spike/samples/BCCA2023_V02.bc3`) como referencia, y los tres estudios empezados sobre la obra de ejemplo. «Corregido» quiere decir que se arregló en esta fase; «Anotado», que queda para otra.
+Fecha: 2026-11-30. A 1440, 1000 y 390 px, en oscuro y claro. Datos de prueba creados en el navegador, sin datos de cliente: el plano A3 a 1:50 del sandbox («Planos (ejemplo)»), tres ofertas inventadas sobre las partidas de la obra de ejemplo (una con una cantidad distinta, otra con dos partidas que no son del presupuesto, otra con partidas sin precio), la base pública BCCA 2023 (`docs/spike/samples/BCCA2023_V02.bc3`) como referencia, y los tres estudios empezados sobre la obra de ejemplo. «Corregido» quiere decir que se arregló en esta fase; «Anotado», que queda para otra. «Hecho (pendientes)»: resuelto el 2026-12-01, al cerrar lo anotado (apartado 11).
 
 ### 10.1 Visor de planos con un plano
 
@@ -470,10 +470,10 @@ Fecha: 2026-11-30. A 1440, 1000 y 390 px, en oscuro y claro. Datos de prueba cre
 | P1 | Los menús de la cabecera (plano, página, ⋯) y los paneles de capas, zonas y «Midiendo en» eran paneles propios, con sus `z-index` (40 y 60) y su cierre a mano | Corregido: `Menu` y `Popover` |
 | P2 | El filtro de «Qué medir» (Todas / Pendientes / Por revisar) eran píldoras con relleno azul | Corregido: `Segmented` |
 | P3 | La lista de planos tenía un bloque de borde discontinuo para soltar el fichero, también con planos ya adjuntos | Corregido: la lista entera recibe el fichero; sin planos, estado vacío en línea; con planos, «Adjuntar otro plano» |
-| P4 | Con «Qué medir» abierto y la barra lateral fija, a 1440 la barra de herramientas del visor parte en dos líneas (zoom y pantalla completa caen abajo) | Anotado: medir el ancho y llevar lo que no quepa a un «⋯», como la barra superior (`useNivelBarra`) |
-| P5 | En estrecho (< 1024, solo ver) y en móvil se siguen viendo las herramientas de medir, desactivadas: una fila de iconos que no hacen nada (dos filas en móvil) | Anotado: ocultarlas en solo ver |
-| P6 | En móvil el nombre del plano se corta («Planta baja (ejemp…») porque comparte cabecera con página, escala, pantalla completa, ⋯ y ✕ | Anotado |
-| P7 | El chip de escala calibrada («1:50») va en azul de acento con fondo: el azul hace de estado («calibrado»), que según `DESIGN.md` no le toca | Anotado: neutro, o `--state-ok` si el estado importa |
+| P4 | Con «Qué medir» abierto y la barra lateral fija, a 1440 la barra de herramientas del visor parte en dos líneas (zoom y pantalla completa caen abajo) | Hecho (pendientes): la barra mide su ancho (`useNivelToolbar.ts`) y lleva a un «⋯» («Más herramientas»), por este orden, exportar, el zoom, restar e imán, calibrar y las herramientas de medir. Mano, capas y zonas no se van. Nunca parte en dos líneas |
+| P5 | En estrecho (< 1024, solo ver) y en móvil se siguen viendo las herramientas de medir, desactivadas: una fila de iconos que no hacen nada (dos filas en móvil) | Hecho (pendientes): en solo ver (estrecho o solo lectura) no se pintan las herramientas de medir ni Mano; quedan capas, zonas, exportar y el zoom. Los atajos siguen dando el aviso |
+| P6 | En móvil el nombre del plano se corta («Planta baja (ejemp…») porque comparte cabecera con página, escala, pantalla completa, ⋯ y ✕ | Hecho (pendientes): en móvil, página, escala y «por revisar» pasan al principio de la barra del visor; la cabecera se queda con el nombre, ⋯ y ✕. Sin «pantalla completa» por debajo de 1024 (no cambiaba nada) |
+| P7 | El chip de escala calibrada («1:50») va en azul de acento con fondo: el azul hace de estado («calibrado»), que según `DESIGN.md` no le toca | Hecho (pendientes): neutro (texto secundario y borde). «No cuadra» sigue en ámbar |
 
 ### 10.2 Ofertas con ofertas
 
@@ -482,10 +482,10 @@ Fecha: 2026-11-30. A 1440, 1000 y 390 px, en oscuro y claro. Datos de prueba cre
 | O1 | Antetítulo «Comparativo de ofertas» sobre el nombre de la obra; botones propios | Corregido: el título es «Comparativo de ofertas»; botones `Button` |
 | O2 | La oferta más baja lleva borde verde y resplandor (8.9) | Corregido: borde tenue; lo dice el rótulo «La más baja» |
 | O3 | El subcapítulo de la tabla sale como «1.1 · Excavaciones» (punto medio entre código y título) | Corregido: código en monoespaciada y título |
-| O4 | Cuando una oferta trae otra cantidad, la celda de importe junta importe, ⚠ y cantidad («894,38 ⚠ 40,00») sin separación | Anotado: la cantidad de la oferta en segunda línea de la celda |
-| O5 | Precio e importe de cada oferta van en verde o rojo además de la desviación: el color dice lo mismo tres veces por fila y la columna de la más baja sale entera en verde | Anotado: color solo en «Desv.» |
-| O6 | En móvil la tabla se desplaza en horizontal y la columna «Partida» no se queda fija: en la tercera oferta ya no se sabe qué partida es | Anotado: columna de partida pegada a la izquierda, o una oferta a la vez en móvil |
-| O7 | En móvil las tarjetas de resumen se apilan a ~150 px cada una antes de la tabla | Anotado: en móvil, una línea por oferta (empresa, total, desviación) |
+| O4 | Cuando una oferta trae otra cantidad, la celda de importe junta importe, ⚠ y cantidad («894,38 ⚠ 40,00») sin separación | Hecho (pendientes): segunda línea de la celda, pequeña y en gris, con la unidad; solo el ⚠ en ámbar y un texto para lectores de pantalla |
+| O5 | Precio e importe de cada oferta van en verde o rojo además de la desviación: el color dice lo mismo tres veces por fila y la columna de la más baja sale entera en verde | Hecho (pendientes): color solo en «Desv.» |
+| O6 | En móvil la tabla se desplaza en horizontal y la columna «Partida» no se queda fija: en la tercera oferta ya no se sabe qué partida es | Hecho (pendientes): columna «Partida» pegada a la izquierda (fondo opaco y filete), 150 px en estrecho |
+| O7 | En móvil las tarjetas de resumen se apilan a ~150 px cada una antes de la tabla | Hecho (pendientes): por debajo de 760 px útiles, una línea por oferta (empresa, total, desviación) con filetes; los avisos, en una segunda línea pequeña |
 
 ### 10.3 Referencia con una base
 
@@ -495,9 +495,9 @@ Fecha: 2026-11-30. A 1440, 1000 y 390 px, en oscuro y claro. Datos de prueba cre
 | R2 | Los códigos de capítulo van en azul | Corregido: color secundario |
 | R3 | El selector de fuente lleva su icono en un cuadro azul (8.2) | Corregido: solo el icono |
 | R4 | En «Añadir base de referencia» cada base oficial es una tarjeta dentro del diálogo | Corregido: lista con filetes |
-| R5 | El resumen del .bc3 leído (capítulos, partidas, recursos, costes indirectos, PEM) es una rejilla de cajas dentro del diálogo | Anotado |
-| R6 | Ese resumen enseña el programa que generó el fichero tal como viene en su cabecera, que puede ser un nombre comercial. Es dato del fichero, no texto de la app, pero choca con la regla de no nombrar programas ajenos | Anotado: decidir si se muestra |
-| R7 | Los botones del diálogo («Descargar y añadir», «Cancelar», «Añadir como referencia») siguen con estilo propio | Anotado: `Button` |
+| R5 | El resumen del .bc3 leído (capítulos, partidas, recursos, costes indirectos, PEM) es una rejilla de cajas dentro del diálogo | Hecho (pendientes): los datos en columnas, rótulo encima y cifra debajo, sin rejilla de cajas; en el diálogo, sin caja propia. El PEM ya no va en azul |
+| R6 | Ese resumen enseña el programa que generó el fichero tal como viene en su cabecera, que puede ser un nombre comercial. Es dato del fichero, no texto de la app, pero choca con la regla de no nombrar programas ajenos | Decidido (usuario): se sigue mostrando tal cual. Es dato del fichero, no texto de la app |
+| R7 | Los botones del diálogo («Descargar y añadir», «Cancelar», «Añadir como referencia») siguen con estilo propio | Hecho en la fase 7: `Button` |
 | R8 | Los nombres de capítulo de la base salen en mayúsculas | Correcto: vienen así del fichero; la app no los fuerza |
 | R9 | Si la fuente guardada en la sesión ya no está en la lista (al cambiar de obra, o tras quitar una base), el selector enseña la primera fuente pero el árbol se queda en «no hay fuentes» | Corregido (fallo, no de estilo): el panel usa la misma fuente que enseña el selector; con su prueba |
 
@@ -507,28 +507,28 @@ Fecha: 2026-11-30. A 1440, 1000 y 390 px, en oscuro y claro. Datos de prueba cre
 |---|---|---|
 | A1 | Antetítulo con el nombre del estudio sobre el nombre de la obra | Corregido: el título es el del estudio |
 | A2 | Tres filas de píldoras apiladas: el anejo (con icono), las partes del estudio y los filtros de la lista | Corregido: anejo y partes son `Tabs` (subrayado); los filtros siguen como píldora, que es lo suyo |
-| A3 | Con `Tabs`, el contador de «Antes de entregar» pierde el ámbar que tenía | Anotado: si el aviso debe destacar, una variante `warn` del contador en `Tabs` |
-| A4 | En residuos y calidad hay dos azules a la vez: «Exportar Word» (cabecera) y «Confirmar las N propuestas» (bloque de partidas) | Anotado: «Exportar Word» secundario mientras haya propuestas sin revisar |
-| A5 | En «Datos» de seguridad y salud las etiquetas de campo van a 11 px (la regla dice 12) y «falta» sale en ámbar dentro del campo vacío | Anotado |
-| A6 | Los tres anejos usan los botones propios de `Residuos.module.css` (`btn`, `btnPrimary`) | Anotado: `Button` (fase 7) |
+| A3 | Con `Tabs`, el contador de «Antes de entregar» pierde el ámbar que tenía | Hecho (pendientes): `Tabs` admite `countTone="warn"`; el contador de «Antes de entregar» de los tres anejos vuelve al ámbar |
+| A4 | En residuos y calidad hay dos azules a la vez: «Exportar Word» (cabecera) y «Confirmar las N propuestas» (bloque de partidas) | Hecho (pendientes): «Exportar Word» es secundario mientras queden propuestas por revisar |
+| A5 | En «Datos» de seguridad y salud las etiquetas de campo van a 11 px (la regla dice 12) y «falta» sale en ámbar dentro del campo vacío | Hecho (pendientes): etiquetas de campo de los tres anejos a 12 px; «falta» en gris dentro del campo (el aviso ya está en «Antes de entregar») |
+| A6 | Los tres anejos usan los botones propios de `Residuos.module.css` (`btn`, `btnPrimary`) | Hecho en la fase 7: `Button` |
 
 ---
 
 ## 11. Cifras antes y después, y lo que queda
 
-Medido sobre `src/` (las hojas CSS y los TSX sin pruebas) con el mismo script en los tres momentos: la auditoría (2026-11-29), el comienzo de la fase 7 (con las fases 0–6 hechas) y el final. «Suelto» quiere decir un valor escrito a mano donde hay token.
+Medido sobre `src/` (las hojas CSS y los TSX sin pruebas) con el mismo script en cuatro momentos: la auditoría (2026-11-29), el comienzo de la fase 7 (con las fases 0–6 hechas), el final de la fase 7 y el cierre de lo anotado (2026-12-01, «Pendientes»). «Suelto» quiere decir un valor escrito a mano donde hay token.
 
-| Qué | Auditoría | Inicio de la fase 7 | Final |
-|---|---|---|---|
-| Radios | 9 valores entre 4 y 12 px | 4 tokens; sueltos: 8 px ×28, 12 ×9, 14 ×2, 5 ×1, 2–3 px ×5, 3 de una esquina; 8 `borderRadius` en línea | Igual en las hojas; 1 `borderRadius` en línea (`AppErrorBoundary`) |
-| Alturas de control | 9 valores (22–40) | 3 tokens; sueltas: 30 px ×16, 34 ×13, 22 ×10, 24 ×6, 26 ×6, 36 ×7, 38 ×2, 40 ×3 | 30 ×12, 34 ×13, 22 ×10, 24 ×6, 26 ×6, 36 ×5, 38 ×1, 40 ×3 |
-| `z-index` | 21 valores, del 1 al 600 | 7 tokens; 14 valores sueltos en 20 reglas | Igual |
-| Pesos de letra | 600 en 214 reglas, 700 en 10 (sin fichero de 600 en la mono) | 400 ×13, 500 ×101, 600 ×177; ningún 700; 10 pesos en línea | 400 ×14, 500 ×97, 600 ×175; ningún 700; 1 en línea (`AppErrorBoundary`) |
-| Estilos en línea | 187 `style={{…}}` | 160 `style={{…}}` y 12 `style={…}` | 34 y 9, todos calculados salvo `AppErrorBoundary` (8) |
-| `!important` | 15 en `tokens.css` | 22 en `tokens.css`, 38 en total | 0 en `tokens.css`, 9 en total (impresión y menos movimiento) |
-| Colores sueltos de interfaz | `#fff` ×13, `#f59e0b` ×4, `#30a46c` ×3, `#2563eb` ×2, `#0284c7`, `#2c3d63` | 6 (`#30a46c` ×3, `#fff`, `#2c3d63`, la sombra de un token inexistente) y 18 literales sin nombre en el lienzo de planos | 0; el lienzo de planos, 6 variables con nombre |
-| Menús y paneles flotantes propios | 15 menús, 19 hojas con panel propio | 1 (`BuscarPartidas`, combobox con el marco de `Menu`) | 1 |
-| Botones propios con texto | Solo existía `GhostBtn` | ~120 (anejos 35, planos 57, diálogos, copia de seguridad, avisos y Sandbox ~30) | 3 (los controles de 44 px de la barra de dibujo del visor) |
+| Qué | Auditoría | Inicio de la fase 7 | Final de la fase 7 | Pendientes |
+|---|---|---|---|---|
+| Radios | 9 valores entre 4 y 12 px | 4 tokens; sueltos: 8 px ×28, 12 ×9, 14 ×2, 5 ×1, 2–3 px ×5, 3 de una esquina; 8 `borderRadius` en línea | Igual en las hojas; 1 `borderRadius` en línea (`AppErrorBoundary`) | 5 tokens (nuevo `--radius-dialog`, 14 px); ninguno suelto en caja ni control. Quedan 7 formas de marca: subrayado de pestaña ×2, barrita de la fila activa, cuadradito de color, pulgar de la barra de desplazamiento y distintivos del impreso ×2 |
+| Alturas de control | 9 valores (22–40) | 3 tokens; sueltas: 30 px ×16, 34 ×13, 22 ×10, 24 ×6, 26 ×6, 36 ×7, 38 ×2, 40 ×3 | 30 ×12, 34 ×13, 22 ×10, 24 ×6, 26 ×6, 36 ×5, 38 ×1, 40 ×3 | 4 tokens (nuevo `--control-xs`, 24 px); ninguna de control suelta. Quedan 17 que no son de un control: barras del marco (40, 30, 24), filas (36 ×3, 24), círculos y tecla (22 ×3), chip (22 ×2), muestras y cuadro de icono (26 ×2) y el selector de fuente de Referencia (38, dos líneas) |
+| `z-index` | 21 valores, del 1 al 600 | 7 tokens; 14 valores sueltos en 20 reglas | Igual | 8 tokens (nuevo `--z-panel`, 80); sueltas solo las 6 capas internas del lienzo de planos (4–7), aisladas con `isolation: isolate` |
+| Pesos de letra | 600 en 214 reglas, 700 en 10 (sin fichero de 600 en la mono) | 400 ×13, 500 ×101, 600 ×177; ningún 700; 10 pesos en línea | 400 ×14, 500 ×97, 600 ×175; ningún 700; 1 en línea (`AppErrorBoundary`) | 400 ×14, 500 ×89, 600 ×168; ningún 700 |
+| Estilos en línea | 187 `style={{…}}` | 160 `style={{…}}` y 12 `style={…}` | 34 y 9, todos calculados salvo `AppErrorBoundary` (8) | 34 y 9 (igual) |
+| `!important` | 15 en `tokens.css` | 22 en `tokens.css`, 38 en total | 0 en `tokens.css`, 9 en total (impresión y menos movimiento) | Igual |
+| Colores sueltos de interfaz | `#fff` ×13, `#f59e0b` ×4, `#30a46c` ×3, `#2563eb` ×2, `#0284c7`, `#2c3d63` | 6 (`#30a46c` ×3, `#fff`, `#2c3d63`, la sombra de un token inexistente) y 18 literales sin nombre en el lienzo de planos | 0; el lienzo de planos, 6 variables con nombre | 0 (igual) |
+| Menús y paneles flotantes propios | 15 menús, 19 hojas con panel propio | 1 (`BuscarPartidas`, combobox con el marco de `Menu`) | 1 | 1 (igual) |
+| Botones propios con texto | Solo existía `GhostBtn` | ~120 (anejos 35, planos 57, diálogos, copia de seguridad, avisos y Sandbox ~30) | 3 (los controles de 44 px de la barra de dibujo del visor) | Los 3 de la barra de dibujo (por diseño). Pasan a `Button` los que quedaban: «Copiar a…» de Referencia, Exportar y los paneles de la barra superior, «Ajusta» del K, «Completar {alcance}» y su diálogo, «Cerrar con lo ejecutado», los `linkBtn` del asistente y de «Añadir base de referencia», y otros 10 que la fase 7 no vio (pies de «Nueva obra», «Línea de otra partida», «Ajustar a un PEM objetivo» y del conflicto de carpeta; la propuesta del asistente; «Copiar a mi presupuesto»; «Pasar a una carpeta…»; «Volver a la app» del Sandbox) |
 
 **Colores que se quedan escritos a mano, y por qué** (todos son datos, no interfaz):
 
@@ -542,20 +542,39 @@ Medido sobre `src/` (las hojas CSS y los TSX sin pruebas) con el mismo script en
 
 **Comparación de capturas.** Las 96 capturas de `docs/auditoria-ui/final/` se sacaron también antes de empezar la fase, con el mismo script, y se compararon píxel a píxel: 83 son idénticas y las otras 13 solo cambian en el punto ámbar de «copia pendiente» del «⋯» o de «Más» (8 × 8 px, depende de la hora) o en el aviso «Guardado». La comparación sacó un fallo, ya corregido: una clase nueva repetía el nombre de otra del mismo módulo (`.globalPct`) y la cifra de «Ejecución global» de la cabecera de certificaciones salía en azul y negrita. Los botones migrados de los anejos, del visor y de los diálogos no salen en esas escenas: el estudio de residuos empezado se revisó aparte en navegador, y el resto lo cubren sus pruebas.
 
-**Lo que queda anotado sin hacer**
+**Comparación de capturas tras cerrar lo anotado (2026-12-01).** Las 96 escenas se sacaron otra vez con `scripts/capturas-ui.mjs` y se compararon píxel a píxel con las de `docs/auditoria-ui/final/`, que no se han tocado (siguen siendo las de la fase 7). Cambian las 96, y todas por lo que se quería:
 
-- Forma y capas (de las fases 1 y 3, a decidir pieza a pieza):
-  - Radios de 8 px (28 usos, entre control y contenedor) y de 12–14 px (11, diálogos y tarjetas grandes).
-  - Alturas sueltas de 30, 34, 22–26, 36–40 px: pasarlas a 28/32 mueve 2 px cada control.
-  - `z-index` sueltos: capas internas del lienzo de planos (4–7), cabeceras pegadas (10, 25, 30), `InfoTip` (40), el aviso de `Toast` (60, queda bajo los diálogos), los paneles a pantalla completa de Planos y Referencia (80–95), `PersistUI` (500) y `UpdatePrompt` (520).
-  - Dos tamaños de letra fuera de escala que salieron de estilos en línea: el título editable del capítulo (23 px; `--fs-hero` es 24) y la descripción de la partida y el título de capítulo de «Toda la obra» (14 px).
-- Botones:
-  - `.icon-btn` (30 px, 26 usos en la barra superior, diálogos, hojas y el visor) sigue como utilidad global. Pasarlo a `Button` de solo icono es elegir entre 28 y 32 px para toda la barra: decisión de diseño.
-  - Controles propios de fila o barra que no son `Button` por su forma: «Copiar a…» de Referencia (36 px a todo el ancho), los botones de panel y «Exportar» de la barra superior, el K de la barra lateral, «Completar» y «Cerrar con lo ejecutado» de certificaciones, los enlaces de texto (`linkBtn`) del asistente y de Importar. Revisarlos uno a uno.
-  - Los pies de los diálogos del visor de planos usan `Button` `sm` (eran de 28 px); los demás diálogos, `md`.
-- Fallos vistos y no tocados (no son de esta fase):
-  - El punto de los distintivos «P.C.» de certificaciones (`.pcDot`) mide 0 × 0 y nunca se ha visto: `.dot` solo tiene tamaño dentro de `.badge`.
-  - En los impresos, las cabeceras numéricas (`th.pd-num`) salen a la izquierda: `.pd-table th` gana a `.pd-num` por especificidad.
-  - `FEATURES[].icon` de `layout/ayudaContent.ts` ya no se pinta (dato sin uso desde la fase 6).
-- Hallazgos de diseño de la fase 6 (apartado 10): P4 (la barra del visor parte en dos con «Qué medir» abierto), P5 (herramientas de medir en solo ver), P6 (nombre del plano cortado en móvil), P7 (chip de escala en azul), O4 (cantidad de la oferta en la celda de importe), O5 (colores de Ofertas), O6 (columna de partida no fija en móvil), O7 (tarjetas de resumen de ofertas en móvil), R5 (rejilla de resumen del .bc3), R6 (programa de origen en ese resumen), A3 (contador ámbar de «Antes de entregar»), A4 (dos azules en residuos y calidad), A5 (etiquetas a 11 px y «falta» en ámbar en Seguridad y salud).
-- No comprobado: con dedo real y `pointer: coarse`; los diálogos de los anejos, del visor (calibrar, copiar escala, liberar espacio…), de conflicto de recursos y de revisión del pegado, y los avisos de `PersistUI`, en navegador (cubiertos por sus pruebas, no por las capturas); la impresión en papel.
+- **En todas, la barra superior:** los botones de panel (Planos, Referencia, Asistente) son `Button` `text` a 13 px (eran de 12) y «Exportar» es `Button` `primary` (peso 500); las pestañas del centro se corren unos píxeles. Deshacer, rehacer y «⋯» miden 32 en vez de 30. Es la única diferencia en Ofertas sin ofertas, en los anejos sin empezar y, en móvil, en Resumen y Presupuesto.
+- **Presupuesto:** el título del capítulo pasa de 23 a 24 px; la columna del «⋮» y las asas, a 24 px (2 px menos y más, respectivamente); en la barra lateral, el «+» de capítulos a 24. En la partida desplegada, «Añadir línea de medición» y «Línea de otra partida» miden 28 en vez de 30; las líneas de medición miden lo mismo (el asa y la papelera pasan a 24 px, con 1 px menos de relleno).
+- **Certificaciones:** el selector de certificación pasa de 34 a 32 px (lo de debajo sube 2 px) y «Completar obra» es `Button` (texto en color principal, sin el borde verde al pasar).
+- **Referencia:** la cabecera del panel sube 6 px porque sus dos botones de icono pasan de 26 a 32; el buscador, de 34 a 32.
+- **Asistente:** los botones de adjuntar, dictar y enviar y el campo de escribir, de 34 a 32 px; la ✕ y los ajustes de la cabecera, de 30 a 32.
+- **Planos:** el chip de escala «1:50» va en neutro (era azul) y los botones de icono de la cabecera miden 32; en móvil, página y escala bajan a la barra del visor y desaparecen las herramientas de medir y «pantalla completa».
+- **Importar:** la zona de soltar tiene radio 10 (era 14).
+- **Diálogos y menús** (Exportar, Datos de la obra, Ayuda, los tres menús): la ✕ mide 32; en móvil, las esquinas de arriba de la hoja son de 14 px (eran 16 en los diálogos y 10 en los menús). En escritorio, el resto de la diferencia es lo de Presupuesto que se ve detrás del velo.
+- Fuera de eso, solo el punto ámbar de «copia pendiente» y el aviso «Guardado», que dependen de la hora.
+
+La comparación sacó dos cosas, ya corregidas: las líneas de medición crecían 2 px con las herramientas de 24 (ver arriba), y una primera pasada enseñó Certificaciones rota («Button is not defined»), pero no era el código: el servidor de desarrollo había perdido un cambio de fichero y servía una versión a medias; reiniciado, la pasada buena es la descrita.
+
+**Lo anotado, cerrado (2026-12-01)**
+
+Todo lo que esta lista dejaba anotado está hecho o decidido; lo que se queda tiene su motivo al lado. Los hallazgos de diseño del apartado 10 están en su tabla («Hecho (pendientes)»).
+
+- **Fallos:**
+  - El punto de «P.C.» de certificaciones (`.pcDot`) tiene su tamaño (5 px, como `.badge .dot`): ya se ve.
+  - Las cabeceras numéricas de los impresos (`th.pd-num`) salen a la derecha: la regla es `.pd-table .pd-num`, que gana a `.pd-table th`.
+  - `FEATURES[].icon` y el tipo `IconName` de `layout/ayudaContent.ts`, fuera.
+- **Botones:**
+  - `.icon-btn` ya no existe. Sus 26 usos son `Button` `text` de solo icono a 32 px (decisión del usuario), con `iconSize` donde el icono no es el de 15 px (la ✕ de los diálogos y el «⋯» a 17). En el visor de planos, los de la cabecera y las bandas (40 px de alto) no crecen a 44 con dedo: amplían solo su área táctil. Los dos «quitar» de fila del visor (Qué medir, Añadir también) y el de un ratio de residuos son herramientas de fila (24 px o `Button` `sm`).
+  - Controles propios revisados uno a uno: pasan a `Button` «Copiar a…» de Referencia (`primary` a todo el ancho, 32 px en vez de 36), «Exportar» (`primary`; en icono, 32 en vez de 36) y los botones de panel de la barra superior (`text` `md`: letra de 13 en vez de 12), «Ajusta» del K (`text` `sm`, sin azul), «Completar {alcance}» y los botones de su diálogo (el de confirmar era verde: ahora `primary`), «Cerrar con lo ejecutado» (`sm`), y los enlaces de texto en azul (`linkBtn`) del asistente y de «Añadir base de referencia» (`text` `sm`; los dos del aviso, `secondary` `sm`). Se quedan como controles propios: la casilla de completar al 100 % (es una casilla, `role="checkbox"`) y el atajo de cerrar que asoma al pasar por la fila (herramienta de fila).
+  - Además, botones con texto que la fase 7 no había visto: los pies de «Nueva obra», «Línea de otra partida», «Ajustar a un PEM objetivo» y del conflicto con la carpeta; «Descartar» y «Aplicar N cambios» de la propuesta del asistente; «Copiar a mi presupuesto» de Referencia; «Pasar a una carpeta…»; «Volver a la app» del Sandbox. La descarga del conector (un `<a download>`) toma el aspecto de `Button` secundario.
+  - Los pies de los diálogos del visor (añadir también, copiar escala, recalcular, liberar espacio, renombrar, etiquetas de página, quitar plano) van a `md`, como los demás. Calibrar y «no disponible» no son diálogos sino bandas del visor, y siguen en `sm`.
+- **Forma y capas:**
+  - Radios: los de 8 px son `--radius-md` en los controles (selectores, buscadores, botones de fila) y `--radius-lg` en los contenedores (burbuja de `InfoTip`, aviso de `Toast`, chip de guardado, avisos, tarjetas). Los de 12 px de tarjetas y zonas de soltar pasan a `--radius-lg` (10). El diálogo, que era de 14, tiene token propio: `--radius-dialog` (14 px), también para las esquinas de arriba de las hojas inferiores (la de `Modal` en móvil era de 16 y la de `Sheet`, de 10). La barra de progreso de la descarga, píldora.
+  - Alturas: las de campo y botón de 34–36 px pasan a 32 (`--control-md`); las de 30 de la barra de la medición, del selector «Medir por», de los campos de los anejos y del comentario del visor, a 28 (`--control-sm`); las herramientas de fila de 22–26 px (asas, «⋮» de la partida, papeleras de línea, copiar de Referencia, «+» y el desplegar de la barra lateral, quitar un ajuste de certificaciones), a un token nuevo, `--control-xs` (24 px). Lo que no es un control se queda (lista en la tabla de arriba).
+  - Capas: las cabeceras pegadas de 25 y 30 (barra compacta, cabecera de certificaciones) y la barra del Sandbox van a `--z-sticky`; la cabecera de la tabla de partidas (10) y la barra de selección de la medición (4), a `--z-raised`, para quedar bajo la cabecera de «Toda la obra», que también se pega; las marcas de soltar sobre el presupuesto (5 y 6), a `--z-sticky` (el orden del DOM las deja encima de la cabecera pegada); `InfoTip` (40) a `--z-popover`. Los paneles a pantalla completa (Referencia superpuesta 80, a pantalla completa 90, planos 95) comparten un token nuevo, `--z-panel` (80): solo hay uno a la vez. Las capas internas del lienzo de planos (4–7) se quedan con su número, pero dentro de un contexto aislado (`isolation: isolate` en `.lienzoWrap`).
+  - **El aviso de `Toast`** pasa de 60 a `--z-toast` (600): antes quedaba bajo el velo de un diálogo, y un aviso que sale de una acción del diálogo (copiar, guardar, error) no se veía. Comprobado en móvil con «Datos de la obra» abierto como hoja: el aviso sale sobre la hoja, encima de su pie, sin tapar «Hecho». El chip de guardado de `PersistUI` (500) y el aviso de versión nueva (520) van a la misma capa: son avisos.
+  - Letra fuera de escala: el título editable del capítulo pasa de 23 a `--fs-hero` (24); el título de capítulo de «Toda la obra», de 14 a `--fs-title` (15); la descripción de la partida, de 14 a `--fs-body` (13).
+- **Lo que se queda, a propósito:** la letra del texto dibujado sobre el plano (11 y 12 px en el SVG, tinta del plano) y la del papel impreso (`print.css`); las alturas que no son de un control y las formas de marca de la tabla; los tres controles de 44 px de la barra de dibujo.
+- **Comprobado en navegador (2026-12-01)**, a 390, 820 y 1440 px, en oscuro y claro, lo que las capturas no cubren: Ofertas con tres ofertas inventadas (una con otra cantidad, otra con partidas que no son del presupuesto, otra con partidas sin precio), desplazando la tabla en móvil; el visor con el plano del sandbox, con «Qué medir» abierto y la barra lateral fija, estrechando la ventana de 1440 a 1024; los tres anejos con el estudio empezado; los diálogos del visor (copiar escala, liberar espacio, renombrar); «Añadir base de referencia» con la BCCA 2023 leída; y el aviso de `Toast` sobre «Datos de la obra» abierto como hoja en móvil. De paso salió un fallo previo, ya corregido: en «Renombrar plano» la etiqueta del segundo campo quedaba pegada al primero.
+- No comprobado: con dedo real y `pointer: coarse`; un dibujo CAD en el visor (capas, Iguales e imán en la barra, y ‹ › de varias páginas en móvil: lo cubren las pruebas); el diálogo de recalcular del visor; los diálogos de conflicto de recursos y de revisión del pegado y los avisos de `PersistUI` (cubiertos por sus pruebas); la impresión en papel (la alineación de `th.pd-num` se ha visto solo en la regla).

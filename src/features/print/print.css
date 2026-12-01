@@ -127,6 +127,8 @@
 .pd-table tr {
   break-inside: avoid;
 }
+/* Con la tabla delante: `.pd-table th` (alineado a la izquierda) ganaba a una clase sola. */
+.pd-table .pd-num,
 .pd-num {
   text-align: right;
   white-space: nowrap;

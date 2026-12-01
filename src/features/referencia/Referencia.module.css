@@ -24,11 +24,6 @@
 .headTitle {
   flex: 1;
 }
-.closeBtn {
-  width: 26px;
-  height: 26px;
-}
-
 /* ---- selector de fuente ---- */
 .srcWrap {
   position: relative;
@@ -41,7 +36,7 @@
   gap: 9px;
   height: 38px;
   padding: 0 var(--sp-10);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   border: 1px solid var(--border-main);
   background: var(--bg-surface);
   cursor: pointer;
@@ -80,9 +75,9 @@
   display: flex;
   align-items: center;
   gap: var(--sp-8);
-  height: 34px;
+  height: var(--control-md);
   padding: 0 var(--sp-10);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--bg-elevated);
   border: 1px solid var(--border-main);
 }
@@ -171,8 +166,8 @@
   color: var(--text-secondary);
 }
 .chapCopy {
-  width: 24px;
-  height: 24px;
+  width: var(--control-xs);
+  height: var(--control-xs);
 }
 .chapCopy:hover,
 .partCopy:hover {
@@ -192,7 +187,7 @@
 
 /* ---- fila de partida ---- */
 .part {
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   border: 1px solid transparent;
   overflow: hidden;
 }
@@ -300,8 +295,8 @@
   flex-shrink: 0;
 }
 .partCopy {
-  width: 26px;
-  height: 26px;
+  width: var(--control-xs);
+  height: var(--control-xs);
 }
 
 /* ---- detalle de partida (descripción + descomposición) ---- */
@@ -360,21 +355,6 @@
   justify-content: flex-end;
   margin-top: var(--sp-8);
 }
-.partCopyBig {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-6);
-  height: 30px;
-  padding: 0 var(--sp-12);
-  border-radius: var(--radius-md);
-  border: 0;
-  cursor: pointer;
-  font-size: var(--fs-table);
-  font-weight: 600;
-  color: var(--on-accent);
-  background: var(--accent);
-  font-family: inherit;
-}
 
 /* ---- barra de acción ---- */
 .actionBar {
@@ -398,33 +378,11 @@
   color: var(--text-secondary);
 }
 .selCount {
-  color: var(--accent);
+  color: var(--text-primary);
   font-weight: 600;
 }
 .selClear {
   margin-left: auto;
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-  font-size: var(--fs-table);
-  color: var(--text-disabled);
-  font-family: inherit;
-}
-.copyToBtn {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  height: 36px;
-  padding: 0 13px;
-  border-radius: var(--radius-md);
-  border: 0;
-  cursor: pointer;
-  font-size: var(--fs-table);
-  font-weight: 600;
-  color: var(--on-accent);
-  background: var(--accent);
-  font-family: inherit;
 }
 .copyToLabel {
   min-width: 0;
@@ -458,7 +416,7 @@
 .overlay {
   position: absolute;
   inset: 0;
-  z-index: 80;
+  z-index: var(--z-panel);
   background: var(--bg-surface);
   box-shadow: var(--shadow-float);
 }
@@ -472,7 +430,7 @@
 .full {
   position: absolute;
   inset: 0;
-  z-index: 90;
+  z-index: var(--z-panel);
   background: var(--bg-surface);
 }
 
@@ -484,7 +442,7 @@
   width: 100%;
   padding: 7px 10px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: none;
   cursor: pointer;
   font-family: inherit;
